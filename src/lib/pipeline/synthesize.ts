@@ -1169,7 +1169,7 @@ export async function synthesizeGuide(params: SynthesizeParams): Promise<Guide> 
     const synthRes = await generateJson({
       model: getPrimaryModel(),
       systemInstruction: [
-        'You synthesize an honest, zero-guesswork OAuth App Readiness Guide strictly from the verified evidence IDs, read-only probe facts, and conflict notes provided.',
+        'You synthesize an honest, evidence-backed OAuth App Readiness Guide strictly from the verified evidence IDs, read-only probe facts, and conflict notes provided.',
         'ABSOLUTE RULES:',
         '1. NEVER invent numbers, review timelines, token expiries, rate limits, endpoints, prices, or URLs.',
         '2. Every claimId MUST come from the provided [ev-...] / [probe-...] / [composio-...] IDs.',

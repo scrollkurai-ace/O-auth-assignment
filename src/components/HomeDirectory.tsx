@@ -451,7 +451,7 @@ export function HomeDirectory({ initialData }: HomeDirectoryProps) {
             <span className="text-slate-300 dark:text-slate-600">/</span>
             <span>Deterministic rubric</span>
             <span className="text-slate-300 dark:text-slate-600">/</span>
-            <span>Verified excerpts</span>
+            <span>Excerpt matching + probes</span>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-[34px] sm:leading-[1.15] dark:text-slate-50">
             Know what it takes to ship any OAuth integration:{' '}

@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     template: '%s · OAuth Readiness Agent',
   },
   description:
-    'Zero-guesswork OAuth readiness research & verification. Evidence-backed setup guides, L1-L4 readiness ladders, deterministic difficulty scoring, and live read-only probes.',
+    'Evidence-backed OAuth readiness research. Shows Not rated whenever official docs are missing, blocked, or unverified, alongside L1-L4 ladders, deterministic rubric scoring, and read-only probes.',
 };
 
 // Zero-flash inline theme initializer (respects localStorage, defaults to system preference)
@@ -58,7 +58,7 @@ export default function RootLayout({
                   OAuth Readiness Agent
                 </span>
                 <span className="hidden truncate text-[11px] leading-tight text-slate-500 sm:block dark:text-slate-400">
-                  Evidence-verified OAuth setup &amp; production readiness
+                  OAuth setup &amp; production readiness research
                 </span>
               </span>
             </Link>

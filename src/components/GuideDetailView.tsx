@@ -257,7 +257,175 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
   const allRungsBlocked =
     evaluation.ladder.length > 0 && evaluation.ladder.every((r) => r.status === 'blocked');
   const isPartialGuide = Boolean(guide.verificationLedger.stats.partial);
-  const isDifficultyUnverified = allRungsBlocked || isPartialGuide;
+  const isUnratedGuide =
+    v.rated === false ||
+    v.difficulty === null ||
+    v.runState === 'failed' ||
+    (guide.verificationLedger.stats.pagesRead === 0 && !v.shortCircuited);
+  const isDifficultyUnverified = allRungsBlocked || isPartialGuide || isUnratedGuide;
+
+  const isBareConsumerUrl = (url: string | null): boolean => {
+    if (!url) return false;
+    try {
+      const parsed = new URL(url);
+      const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+      const pathClean = parsed.pathname.replace(/\/+$/, '');
+      const devPrefix = /^(dev|developer|developers|docs|doc|api|console|platform|apps|portal|cloud|build|partners)\./.test(host);
+      return !devPrefix && pathClean.length === 0;
+    } catch {
+      return true;
+    }
+  };
+  const safeConsolePortal = portalSafe && !isBareConsumerUrl(portalSafe) ? portalSafe : null;
+
+  if (isUnratedGuide) {
+    const reasons = Array.from(
+      new Set([
+        ...(v.missingEvidence ?? []),
+        ...guide.verificationLedger.stats.partialReasons.map((r) => sanitizeDisplayMessage(r)),
+      ])
+    ).filter(Boolean);
+
+    return (
+      <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 pb-14 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-indigo-700 dark:text-slate-300 dark:hover:text-indigo-300"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Back to Directory
+          </Link>
+          <button
+            type="button"
+            onClick={() => setRefreshOpen((o) => !o)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white shadow-xs transition-colors hover:bg-indigo-700 cursor-pointer dark:bg-indigo-500 dark:hover:bg-indigo-400"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            Retry Live
+          </button>
+        </div>
+
+        {refreshOpen && (
+          <LiveGenerationPanel
+            request={{
+              query: guide.appName,
+              slug: guide.slug,
+              useCase: { ...guide.useCase, audience, scopeTier },
+              refresh: true,
+            }}
+            onClose={() => setRefreshOpen(false)}
+            onGuideReady={(g) => handleRefreshedGuide(g)}
+          />
+        )}
+
+        <section
+          aria-labelledby="unrated-heading"
+          className="overflow-hidden rounded-2xl border border-amber-300/80 bg-white shadow-sm dark:border-amber-500/30 dark:bg-[#11141D]"
+        >
+          <div className="border-b border-amber-200/80 bg-amber-50/70 p-5 sm:p-6 dark:border-amber-500/25 dark:bg-amber-500/10">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1
+                id="unrated-heading"
+                className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-50"
+              >
+                {guide.appName}
+              </h1>
+              <span className="rounded-full border border-slate-300 bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-semibold text-slate-700 dark:border-white/15 dark:bg-white/10 dark:text-slate-200">
+                Not rated
+              </span>
+              <span className="rounded-full border border-amber-300 bg-white px-2.5 py-0.5 font-mono text-[11px] font-medium text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300">
+                Run state: {v.runState === 'failed' ? 'Failed' : 'Partial'}
+              </span>
+              <span
+                className={cn(
+                  'rounded-full border px-2.5 py-0.5 text-xs font-medium',
+                  authMeta.bg,
+                  authMeta.text,
+                  authMeta.border
+                )}
+              >
+                {authMeta.label}
+              </span>
+            </div>
+            <p className="mt-2.5 max-w-3xl text-sm text-slate-700 dark:text-slate-300">
+              No verdict was issued because official documentation evidence was insufficient or unreachable. Per our scoring rules, failed or ungrounded runs never receive a difficulty tier, L1-L4 rating, or generic setup drafts.
+            </p>
+          </div>
+
+          <div className="space-y-5 p-5 sm:p-6 text-xs">
+            <div className="rounded-xl border border-rose-200/80 bg-rose-50/70 p-4 dark:border-rose-500/30 dark:bg-rose-500/10">
+              <h2 className="font-semibold text-rose-900 dark:text-rose-200">
+                What failed or is missing
+              </h2>
+              {reasons.length > 0 ? (
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-rose-900 dark:text-rose-200/90">
+                  {reasons.map((r, i) => (
+                    <li key={i}>{r}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-1.5 text-rose-900 dark:text-rose-200/90">
+                  Readable official documentation covering app registration and production access was not retrieved during this run.
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-[#161B27]">
+                <h2 className="font-semibold text-slate-900 dark:text-slate-100">
+                  What is known
+                </h2>
+                <ul className="mt-2 space-y-1.5 text-slate-700 dark:text-slate-300">
+                  <li>
+                    Pages read: <span className="font-mono font-semibold">{guide.verificationLedger.stats.pagesRead}</span> (blocked: <span className="font-mono">{guide.verificationLedger.stats.pagesBlocked}</span>)
+                  </li>
+                  <li>
+                    Claims extracted: <span className="font-mono font-semibold">{guide.verificationLedger.stats.claimsExtracted}</span>
+                  </li>
+                  <li>
+                    Composio managed auth:{' '}
+                    <span className="font-mono font-semibold">{managedStyle.label}</span>
+                  </li>
+                  {safeConsolePortal ? (
+                    <li>
+                      Developer portal:{' '}
+                      <a
+                        href={safeConsolePortal}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                      >
+                        {safeConsolePortal}
+                      </a>
+                    </li>
+                  ) : (
+                    <li>Developer portal URL: Not yet verified</li>
+                  )}
+                </ul>
+              </div>
+
+              <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/70 p-4 dark:border-indigo-500/30 dark:bg-indigo-500/10">
+                <h2 className="font-semibold text-indigo-950 dark:text-indigo-200">
+                  Next step
+                </h2>
+                <p className="mt-2 leading-relaxed text-indigo-900 dark:text-indigo-200/90">
+                  {cleanInlineCitationTokens(v.nextAction)}
+                </p>
+                <p className="mt-2 text-[11px] text-indigo-800/80 dark:text-indigo-300/80">
+                  Last checked: {formatDateShort(v.lastChecked)}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="ledger" className="space-y-4">
+          <VerificationLedgerSection guide={guide} evidenceMap={evidenceMap} />
+        </section>
+      </div>
+    );
+  }
 
   const completedStepCount = guide.steps.filter((s) => checkedSteps.includes(s.number)).length;
   const totalStepCount = guide.steps.length;
@@ -1127,10 +1295,9 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
                     <h3 className="text-sm font-semibold text-[#0F172A]">{meta.label}</h3>
                   </div>
                   <p className="text-xs leading-relaxed text-[#0F172A]">
-                    {cleanInlineCitationTokens(guide.conceptClarification[key])}
-                  </p>
-                  <p className="mt-auto border-t border-slate-200/70 pt-2 text-[10.5px] leading-snug text-slate-500">
-                    {meta.definition}
+                    {cleanInlineCitationTokens(
+                      guide.conceptClarification[key]?.trim() || meta.definition
+                    )}
                   </p>
                 </div>
               );

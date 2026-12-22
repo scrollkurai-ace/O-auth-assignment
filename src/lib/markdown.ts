@@ -15,12 +15,12 @@ export function guideToMarkdown(guide: Guide): string {
 
   lines.push('## Verdict Card');
   lines.push('');
-  lines.push(`- **Difficulty:** **${v.difficulty}**`);
+  lines.push(`- **Difficulty:** **${v.difficulty ?? 'Not rated'}**`);
   lines.push(`- **Auth Type:** \`${v.authType}\`${v.shortCircuited ? ' (short-circuited)' : ''}`);
   lines.push(`- **Triggered Gates:** ${v.triggeredGates.length ? v.triggeredGates.map((g) => GATE_LABELS[g]).join(', ') : 'None'}`);
-  lines.push(`- **Hands-on setup effort:** ${v.timeModel.handsOnEffort.display}: *${v.timeModel.handsOnEffort.basis}*`);
-  lines.push(`- **Provider review/waiting time:** ${v.timeModel.providerReviewWait.display}: *${v.timeModel.providerReviewWait.basis}*`);
-  lines.push(`- **Likely calendar time (with rework):** ${v.timeModel.likelyCalendarTime.display}: *${v.timeModel.likelyCalendarTime.basis}*`);
+  lines.push(`- **Hands-on setup effort:** ${v.timeModel.handsOnEffort.display ?? 'Not published'}: *${v.timeModel.handsOnEffort.basis}*`);
+  lines.push(`- **Provider review/waiting time:** ${v.timeModel.providerReviewWait.display ?? 'Not published'}: *${v.timeModel.providerReviewWait.basis}*`);
+  lines.push(`- **Likely calendar time (with rework):** ${v.timeModel.likelyCalendarTime.display ?? 'Not published'}: *${v.timeModel.likelyCalendarTime.basis}*`);
   lines.push(`- **Costs:** ${v.costs.summary}`);
   lines.push(`- **Biggest blocker:** ${v.biggestBlocker}`);
   lines.push(`- **Next action:** ${v.nextAction}`);
@@ -34,7 +34,7 @@ export function guideToMarkdown(guide: Guide): string {
   lines.push('| --- | --- | --- | --- | --- |');
   for (const r of v.ladder) {
     lines.push(
-      `| **${r.id}**: ${r.title} | \`${r.status}\` | ${r.difficulty} | ${r.summary.replace(/\|/g, '\\|')} | ${(r.blockers.join('; ') || 'None').replace(/\|/g, '\\|')} |`
+      `| **${r.id}**: ${r.title} | \`${r.status ?? 'not_rated'}\` | ${r.difficulty ?? 'Not rated'} | ${r.summary.replace(/\|/g, '\\|')} | ${(r.blockers.join('; ') || 'None').replace(/\|/g, '\\|')} |`
     );
   }
   lines.push('');
@@ -156,7 +156,7 @@ export function guideToCodingAgentInstructions(guide: Guide): string {
   lines.push(`# Coding Agent Task: Integrate ${guide.appName} (${v.authType})`);
   lines.push('');
   lines.push(`Target use case: ${guide.useCase.label}`);
-  lines.push(`Overall difficulty: ${v.difficulty} | Triggered gates: ${v.triggeredGates.join(', ') || 'none'}`);
+  lines.push(`Overall difficulty: ${v.difficulty ?? 'Not rated'} | Triggered gates: ${v.triggeredGates.join(', ') || 'none'}`);
   lines.push(`Biggest blocker: ${v.biggestBlocker}`);
   lines.push('');
   lines.push('## Security Rules (Non-Negotiable)');
