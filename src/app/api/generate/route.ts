@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getGuideBySlug, loadDemoGuideFile } from '@/lib/db';
+import { getGuideBySlug, loadDemoGuideFile, reserveDailyLiveRun } from '@/lib/db';
 import { runPipeline } from '@/lib/pipeline';
 import { checkComposio, probeOAuth } from '@/lib/probes';
 import {
   acquireJobSlot,
   checkRateLimit,
   getClientIp,
+  getMaxDailyLiveRuns,
   safeFetch,
 } from '@/lib/security';
 import {
@@ -154,6 +155,20 @@ export async function POST(req: NextRequest) {
       {
         status: 429,
         headers: { 'Retry-After': '5' },
+      }
+    );
+  }
+
+  const daily = await reserveDailyLiveRun(getMaxDailyLiveRuns());
+  if (!daily.allowed) {
+    slot.release();
+    return NextResponse.json(
+      {
+        error: `Daily live-run quota reached (${daily.count}/${daily.limit}). Cached guides remain available.`,
+      },
+      {
+        status: 429,
+        headers: { 'Retry-After': '3600' },
       }
     );
   }

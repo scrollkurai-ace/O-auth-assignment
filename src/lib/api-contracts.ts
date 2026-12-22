@@ -31,11 +31,17 @@ export interface MergedAppEntry {
   name: string;
   category: string;
   website: string;
+  domain?: string | null;
   docsHint?: string;
   tier: 'demo' | 'library' | 'custom';
   status: GuideProvenance;
   authType?: string;
   difficulty?: string | null;
+  rated?: boolean;
+  partial?: boolean;
+  runState?: 'complete' | 'partial' | 'failed';
+  pagesRead?: number;
+  claimsExtracted?: number;
   useCaseKey?: string;
   updatedAt?: string;
   shortNote?: string;
@@ -48,6 +54,9 @@ export interface GuidesListResponse {
   apps: MergedAppEntry[];
   counts: {
     total: number;
+    rated: number;
+    partialOrUnrated: number;
+    failed: number;
     humanVerified: number;
     agentGenerated: number;
     notYetInvestigated: number;

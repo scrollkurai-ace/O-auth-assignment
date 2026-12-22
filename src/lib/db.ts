@@ -2,11 +2,13 @@ import 'server-only';
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js';
 import fs from 'node:fs';
 import path from 'node:path';
+import { isGuideRated } from './rubric';
 import {
   GuideSchema,
   SeedAppSchema,
   type Guide,
   type GuideProvenance,
+  type RunState,
   type SeedApp,
   type SSEEvent,
 } from './schema';
@@ -63,12 +65,39 @@ export function getSupabaseAdmin(): SupabaseClient | null {
   return _supabaseAdmin;
 }
 
-function toDbLabel(provenance: GuideProvenance): DbLabel {
-  return provenance === 'human_verified' ? 'human_reviewed' : 'agent_generated';
+export function toDbLabel(
+  provenance: GuideProvenance,
+  reviewedBy?: string | null,
+  reviewedAt?: string | null
+): DbLabel {
+  if (provenance === 'human_verified' && reviewedBy?.trim() && reviewedAt?.trim()) {
+    return 'human_reviewed';
+  }
+  return 'agent_generated';
 }
 
-function fromDbLabel(label: string): GuideProvenance {
-  return label === 'human_reviewed' ? 'human_verified' : 'agent_generated';
+export function resolveEffectiveProvenance(
+  label: string,
+  guide: Pick<Guide, 'reviewedBy' | 'reviewedAt'>
+): GuideProvenance {
+  if (label === 'human_reviewed' && guide.reviewedBy?.trim() && guide.reviewedAt?.trim()) {
+    return 'human_verified';
+  }
+  return 'agent_generated';
+}
+
+/**
+ * Prevents partial, failed, or unrated runs from ever overwriting an existing
+ * rated/complete guide in storage.
+ */
+export function shouldOverwriteGuide(existing: Guide | null, incoming: Guide): boolean {
+  if (!existing) return true;
+  const existingGood = isGuideRated(existing) && (existing.verdictCard.runState ?? 'complete') === 'complete';
+  const incomingGood = isGuideRated(incoming) && (incoming.verdictCard.runState ?? 'complete') === 'complete';
+  if (existingGood && !incomingGood) {
+    return false;
+  }
+  return true;
 }
 
 function extractDomain(guide: Guide): string | null {
@@ -210,11 +239,16 @@ export async function reserveDailyLiveRun(
     return { allowed: true, count: 0, limit: dailyLimit };
   }
   const key = dateKey ?? new Date().toISOString().slice(0, 10);
-  const { data: existing } = await supabase
+  const { data: existing, error: readError } = await supabase
     .from('usage_limits')
     .select('live_runs_count')
     .eq('date_key', key)
     .maybeSingle();
+
+  // Fail closed when database state cannot be verified
+  if (readError) {
+    return { allowed: false, count: dailyLimit, limit: dailyLimit };
+  }
 
   const current = Number(existing?.live_runs_count ?? 0);
   if (current >= dailyLimit) {
@@ -227,7 +261,7 @@ export async function reserveDailyLiveRun(
     .upsert({ date_key: key, live_runs_count: nextCount }, { onConflict: 'date_key' });
 
   if (error) {
-    return { allowed: true, count: current, limit: dailyLimit };
+    return { allowed: false, count: current, limit: dailyLimit };
   }
   return { allowed: true, count: nextCount, limit: dailyLimit };
 }
@@ -239,9 +273,17 @@ export interface StoredGuideSummary {
   slug: string;
   useCaseKey: string;
   appName: string;
+  domain: string | null;
   authType: string;
   difficulty: string | null;
   provenance: GuideProvenance;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  runState: RunState;
+  partial: boolean;
+  rated: boolean;
+  pagesRead: number;
+  claimsExtracted: number;
   updatedAt: string;
   ladderPreview?: Array<{ id: string; label: string; status: string | null }>;
   handsOnPreview?: string | null;
@@ -255,13 +297,23 @@ export async function saveGuide(guide: Guide): Promise<void> {
     throw new Error('Supabase is not configured (missing SUPABASE_SERVICE_ROLE_KEY).');
   }
 
+  // Protect existing rated/complete guide from being overwritten by a failed/partial/unrated run
+  const existing = await getGuideBySlug(validated.slug).catch(() => null);
+  if (!shouldOverwriteGuide(existing, validated)) {
+    return;
+  }
+
+  const effectiveProv = toDbLabel(validated.provenance, validated.reviewedBy, validated.reviewedAt);
   const { error } = await supabase.from('guides').upsert(
     {
       slug: validated.slug,
       domain: extractDomain(validated),
       use_case: validated.useCaseKey,
-      guide_json: validated,
-      label: toDbLabel(validated.provenance),
+      guide_json: {
+        ...validated,
+        provenance: effectiveProv === 'human_reviewed' ? 'human_verified' : 'agent_generated',
+      },
+      label: effectiveProv,
     },
     { onConflict: 'slug' }
   );
@@ -295,7 +347,7 @@ export async function listStoredGuides(): Promise<StoredGuideSummary[]> {
 
   const { data, error } = await supabase
     .from('guides')
-    .select('slug, use_case, label, guide_json, updated_at')
+    .select('slug, domain, use_case, label, guide_json, updated_at')
     .order('updated_at', { ascending: false });
 
   if (error || !Array.isArray(data)) return [];
@@ -305,21 +357,32 @@ export async function listStoredGuides(): Promise<StoredGuideSummary[]> {
     const g = GuideSchema.safeParse(row.guide_json);
     if (!g.success) continue;
     const clean = stripLongDashesDeep(g.data);
+    const rated = isGuideRated(clean);
+    const runState: RunState =
+      clean.verdictCard.runState ?? (clean.verificationLedger.stats.partial ? 'partial' : 'complete');
     items.push({
       slug: String(row.slug),
       useCaseKey: String(row.use_case || clean.useCaseKey),
       appName: clean.appName,
+      domain: (row.domain ? String(row.domain) : null) || extractDomain(clean),
       authType: clean.verdictCard.authType,
-      difficulty: clean.verdictCard.difficulty,
-      provenance: fromDbLabel(String(row.label)),
+      difficulty: rated ? clean.verdictCard.difficulty : null,
+      provenance: resolveEffectiveProvenance(String(row.label), clean),
+      reviewedBy: clean.reviewedBy ?? null,
+      reviewedAt: clean.reviewedAt ?? null,
+      runState,
+      partial: Boolean(clean.verificationLedger.stats.partial || !rated),
+      rated,
+      pagesRead: clean.verificationLedger.stats.pagesRead,
+      claimsExtracted: clean.verificationLedger.stats.claimsExtracted,
       updatedAt: String(row.updated_at || clean.generatedAt),
       ladderPreview: clean.verdictCard.ladder.map((r) => ({
         id: r.id,
         label: r.id.slice(0, 2),
-        status: r.status,
+        status: rated ? r.status : null,
       })),
-      handsOnPreview: clean.verdictCard.timeModel.handsOnEffort.display,
-      waitPreview: clean.verdictCard.timeModel.providerReviewWait.display,
+      handsOnPreview: rated ? clean.verdictCard.timeModel.handsOnEffort.display : null,
+      waitPreview: rated ? clean.verdictCard.timeModel.providerReviewWait.display : null,
     });
   }
   return items;
@@ -400,21 +463,35 @@ export function listDemoGuideFiles(): StoredGuideSummary[] {
       const parsed = GuideSchema.safeParse(raw);
       if (parsed.success) {
         const g = parsed.data;
+        const rated = isGuideRated(g);
+        const runState: RunState =
+          g.verdictCard.runState ?? (g.verificationLedger.stats.partial ? 'partial' : 'complete');
         results.push({
           slug: g.slug,
           useCaseKey: g.useCaseKey,
           appName: g.appName,
+          domain: extractDomain(g),
           authType: g.verdictCard.authType,
-          difficulty: g.verdictCard.difficulty,
-          provenance: g.provenance,
+          difficulty: rated ? g.verdictCard.difficulty : null,
+          provenance: resolveEffectiveProvenance(
+            g.provenance === 'human_verified' ? 'human_reviewed' : 'agent_generated',
+            g
+          ),
+          reviewedBy: g.reviewedBy ?? null,
+          reviewedAt: g.reviewedAt ?? null,
+          runState,
+          partial: Boolean(g.verificationLedger.stats.partial || !rated),
+          rated,
+          pagesRead: g.verificationLedger.stats.pagesRead,
+          claimsExtracted: g.verificationLedger.stats.claimsExtracted,
           updatedAt: g.generatedAt,
           ladderPreview: g.verdictCard.ladder.map((r) => ({
             id: r.id,
             label: r.id.slice(0, 2),
-            status: r.status,
+            status: rated ? r.status : null,
           })),
-          handsOnPreview: g.verdictCard.timeModel.handsOnEffort.display,
-          waitPreview: g.verdictCard.timeModel.providerReviewWait.display,
+          handsOnPreview: rated ? g.verdictCard.timeModel.handsOnEffort.display : null,
+          waitPreview: rated ? g.verdictCard.timeModel.providerReviewWait.display : null,
         });
       }
     } catch {

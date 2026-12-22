@@ -36,7 +36,7 @@ interface HomeDirectoryProps {
   initialData: GuidesListResponse;
 }
 
-type StatusFilter = 'all' | 'ready' | 'not_yet_investigated';
+type StatusFilter = 'all' | 'rated' | 'partial_unrated' | 'not_yet_investigated';
 
 const EXAMPLE_CHIPS = [
   { name: 'Linear', slug: 'linear', hint: 'OAuth 2.0' },
@@ -255,10 +255,20 @@ export function HomeDirectory({ initialData }: HomeDirectoryProps) {
         name: guide.appName,
         category: 'Custom',
         website: guide.verdictCard.canonicalUrl ?? '',
+        domain: guide.verdictCard.canonicalUrl
+          ? guide.verdictCard.canonicalUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '')
+          : null,
         tier: 'custom',
-        status: guide.provenance,
+        status: guide.provenance === 'human_verified' && guide.reviewedBy && guide.reviewedAt
+          ? 'human_verified'
+          : 'agent_generated',
         authType: guide.verdictCard.authType,
-        difficulty: guide.verdictCard.difficulty,
+        difficulty: guide.verdictCard.rated ? guide.verdictCard.difficulty : null,
+        rated: Boolean(guide.verdictCard.rated && guide.verdictCard.difficulty),
+        partial: Boolean(guide.verificationLedger.stats.partial),
+        runState: guide.verdictCard.runState ?? (guide.verificationLedger.stats.partial ? 'partial' : 'complete'),
+        pagesRead: guide.verificationLedger.stats.pagesRead,
+        claimsExtracted: guide.verificationLedger.stats.claimsExtracted,
         useCaseKey: guide.useCaseKey,
         updatedAt: guide.generatedAt,
         ladderPreview: guide.verdictCard.ladder.map((r) => ({
@@ -278,6 +288,16 @@ export function HomeDirectory({ initialData }: HomeDirectoryProps) {
         apps: nextApps,
         counts: {
           total: nextApps.length,
+          rated: nextApps.filter(
+            (a) => a.status !== 'not_yet_investigated' && a.rated === true && a.runState === 'complete'
+          ).length,
+          partialOrUnrated: nextApps.filter(
+            (a) =>
+              a.status !== 'not_yet_investigated' &&
+              a.runState !== 'failed' &&
+              !(a.rated === true && a.runState === 'complete')
+          ).length,
+          failed: nextApps.filter((a) => a.status !== 'not_yet_investigated' && a.runState === 'failed').length,
           humanVerified: nextApps.filter((a) => a.status === 'human_verified').length,
           agentGenerated: nextApps.filter((a) => a.status === 'agent_generated').length,
           notYetInvestigated: nextApps.filter((a) => a.status === 'not_yet_investigated').length,
@@ -303,7 +323,8 @@ export function HomeDirectory({ initialData }: HomeDirectoryProps) {
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [data.apps]);
 
-  const readyCount = data.counts.humanVerified + data.counts.agentGenerated;
+  const ratedCount = data.counts.rated;
+  const partialOrUnratedCount = data.counts.partialOrUnrated + data.counts.failed;
 
   const activeFilterCount =
     (searchTerm.trim() ? 1 : 0) +
@@ -355,7 +376,21 @@ export function HomeDirectory({ initialData }: HomeDirectoryProps) {
   const filteredApps = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     return data.apps.filter((app) => {
-      if (statusFilter === 'ready' && app.status === 'not_yet_investigated') return false;
+      if (
+        statusFilter === 'rated' &&
+        !(app.status !== 'not_yet_investigated' && app.rated === true && app.runState === 'complete')
+      ) {
+        return false;
+      }
+      if (
+        statusFilter === 'partial_unrated' &&
+        !(
+          app.status !== 'not_yet_investigated' &&
+          !(app.rated === true && app.runState === 'complete')
+        )
+      ) {
+        return false;
+      }
       if (statusFilter === 'not_yet_investigated' && app.status !== 'not_yet_investigated') {
         return false;
       }
@@ -851,7 +886,7 @@ export function HomeDirectory({ initialData }: HomeDirectoryProps) {
                     </span>
                   ) : (
                     <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] text-slate-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
-                      Unscored
+                      Not rated
                     </span>
                   )}
                 </div>
@@ -976,7 +1011,8 @@ export function HomeDirectory({ initialData }: HomeDirectoryProps) {
             {(
               [
                 { id: 'all', label: 'All', count: data.counts.total },
-                { id: 'ready', label: 'Ready Guides', count: readyCount },
+                { id: 'rated', label: 'Rated Guides', count: ratedCount },
+                { id: 'partial_unrated', label: 'Partial / Unrated', count: partialOrUnratedCount },
                 {
                   id: 'not_yet_investigated',
                   label: 'Not Yet Investigated',
@@ -1347,9 +1383,11 @@ export function HomeDirectory({ initialData }: HomeDirectoryProps) {
                                 )}
                               </div>
                               <span className="block truncate font-mono text-[10.5px] text-slate-400 dark:text-slate-500">
-                                {siteSafe
-                                  ? siteSafe.replace(/^https?:\/\//, '').replace(/\/$/, '')
-                                  : app.slug}
+                                {app.domain
+                                  ? app.domain
+                                  : siteSafe
+                                    ? siteSafe.replace(/^https?:\/\//, '').replace(/\/$/, '')
+                                    : app.slug}
                                 {app.updatedAt ? ` · ${formatDateShort(app.updatedAt)}` : ''}
                               </span>
                             </div>
@@ -1397,6 +1435,10 @@ export function HomeDirectory({ initialData }: HomeDirectoryProps) {
                               )}
                             >
                               {app.difficulty}
+                            </span>
+                          ) : app.status !== 'not_yet_investigated' ? (
+                            <span className="inline-flex whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
+                              Not rated
                             </span>
                           ) : (
                             <span className="text-slate-300 dark:text-slate-600">-</span>
