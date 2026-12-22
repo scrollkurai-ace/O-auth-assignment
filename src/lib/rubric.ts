@@ -9,11 +9,21 @@ import type {
 } from './schema';
 import { READINESS_RUNG_META } from './schema';
 
+export interface RatingEvidenceContext {
+  pagesRead: number;
+  officialClaimCount: number;
+  hasRegistrationEvidence: boolean;
+  hasProductionAccessEvidence: boolean;
+  isShortCircuitedNonOAuth?: boolean;
+}
+
 export interface RubricResult {
-  difficulty: DifficultyTier;
+  difficulty: DifficultyTier | null;
+  rated: boolean;
   triggeredGates: GateKey[];
   rationale: string[];
-  score: number;
+  missingEvidence: string[];
+  score: number | null;
 }
 
 export const GATE_LABELS: Record<GateKey, string> = {
@@ -28,78 +38,148 @@ export const GATE_LABELS: Record<GateKey, string> = {
   no_public_access: 'No public API access',
 };
 
+const ALL_GATE_KEYS: GateKey[] = [
+  'self_serve_signup',
+  'domain_or_business_verification',
+  'manual_review',
+  'demo_video',
+  'security_assessment',
+  'partner_or_contract_gate',
+  'paid_account_required',
+  'enterprise_admin_consent',
+  'no_public_access',
+];
+
+function unratedResult(
+  rationale: string[],
+  missingEvidence: string[],
+  triggeredGates: GateKey[] = []
+): RubricResult {
+  return {
+    difficulty: null,
+    rated: false,
+    triggeredGates,
+    rationale,
+    missingEvidence,
+    score: null,
+  };
+}
+
 /**
  * Deterministic scoring rubric.
- * Always computed in code from explicit boolean gates + authType.
- * Never delegates difficulty classification to an LLM.
+ * Always computed in code from explicit tri-state gates (true | false | null),
+ * authType, and verified official evidence coverage.
+ * Returns difficulty=null ("Not rated") whenever evidence is missing or ambiguous.
+ * Score 0 NEVER maps to "Easy" without verified official evidence confirming all gates.
  */
 export function computeDifficulty(
   gates: BooleanGates,
-  authType: AuthType = 'oauth2'
+  authType: AuthType = 'oauth2',
+  evidenceContext?: RatingEvidenceContext
 ): RubricResult {
   const triggeredGates: GateKey[] = [];
   const rationale: string[] = [];
+  const missingEvidence: string[] = [];
 
-  if (gates.no_public_access) triggeredGates.push('no_public_access');
-  if (gates.partner_or_contract_gate) triggeredGates.push('partner_or_contract_gate');
-  if (gates.security_assessment) triggeredGates.push('security_assessment');
-  if (gates.manual_review) triggeredGates.push('manual_review');
-  if (gates.demo_video) triggeredGates.push('demo_video');
-  if (gates.domain_or_business_verification) triggeredGates.push('domain_or_business_verification');
-  if (gates.paid_account_required) triggeredGates.push('paid_account_required');
-  if (gates.enterprise_admin_consent) triggeredGates.push('enterprise_admin_consent');
-  if (!gates.self_serve_signup) {
-    // Track absence of self-serve signup explicitly in rationale
-    rationale.push('self_serve_signup is false: cannot register a Provider OAuth App via self-serve portal.');
+  if (gates.no_public_access === true) triggeredGates.push('no_public_access');
+  if (gates.partner_or_contract_gate === true) triggeredGates.push('partner_or_contract_gate');
+  if (gates.security_assessment === true) triggeredGates.push('security_assessment');
+  if (gates.manual_review === true) triggeredGates.push('manual_review');
+  if (gates.demo_video === true) triggeredGates.push('demo_video');
+  if (gates.domain_or_business_verification === true) {
+    triggeredGates.push('domain_or_business_verification');
+  }
+  if (gates.paid_account_required === true) triggeredGates.push('paid_account_required');
+  if (gates.enterprise_admin_consent === true) triggeredGates.push('enterprise_admin_consent');
+
+  if (authType === 'unknown') {
+    missingEvidence.push('Authentication mechanism (OAuth 2.0, OAuth 1.0a, API key, partner-only, or no public API)');
+    rationale.push('Not rated: authentication mechanism could not be verified from official docs or discovery probes.');
+    return unratedResult(rationale, missingEvidence, triggeredGates);
+  }
+
+  if (evidenceContext) {
+    if (evidenceContext.pagesRead <= 0) {
+      missingEvidence.push('At least one readable official documentation page');
+    }
+    if (evidenceContext.officialClaimCount <= 0) {
+      missingEvidence.push('Verified OFFICIAL excerpt-backed documentation claims');
+    }
+    if (!evidenceContext.hasRegistrationEvidence) {
+      missingEvidence.push('Official evidence covering app registration / self-serve signup');
+    }
+    if (
+      !evidenceContext.isShortCircuitedNonOAuth &&
+      authType !== 'api_key_only' &&
+      authType !== 'no_public_api' &&
+      authType !== 'partner_only' &&
+      !evidenceContext.hasProductionAccessEvidence
+    ) {
+      missingEvidence.push('Official evidence covering production / external user access rules');
+    }
+
+    if (missingEvidence.length > 0) {
+      rationale.push(
+        `Not rated: insufficient verified official evidence (${missingEvidence.join('; ')}).`
+      );
+      return unratedResult(rationale, missingEvidence, triggeredGates);
+    }
   }
 
   // Weighted transparency score (informational alongside rule tier)
   let score = 0;
-  if (gates.no_public_access || authType === 'no_public_api') score += 100;
-  if (gates.partner_or_contract_gate || authType === 'partner_only') score += 80;
-  if (!gates.self_serve_signup) score += 40;
-  if (gates.security_assessment) score += 40;
-  if (gates.manual_review) score += 20;
-  if (gates.demo_video) score += 15;
-  if (gates.domain_or_business_verification) score += 15;
-  if (gates.enterprise_admin_consent) score += 10;
-  if (gates.paid_account_required) score += 10;
+  if (gates.no_public_access === true || authType === 'no_public_api') score += 100;
+  if (gates.partner_or_contract_gate === true || authType === 'partner_only') score += 80;
+  if (gates.self_serve_signup === false) score += 40;
+  if (gates.security_assessment === true) score += 40;
+  if (gates.manual_review === true) score += 20;
+  if (gates.demo_video === true) score += 15;
+  if (gates.domain_or_business_verification === true) score += 15;
+  if (gates.enterprise_admin_consent === true) score += 10;
+  if (gates.paid_account_required === true) score += 10;
 
-  // Hard deterministic tier precedence
-  if (gates.no_public_access || authType === 'no_public_api') {
+  // Hard deterministic tier precedence (confirmed true gates / confirmed authType)
+  if (gates.no_public_access === true || authType === 'no_public_api') {
     if (!triggeredGates.includes('no_public_access')) {
       triggeredGates.push('no_public_access');
     }
     rationale.push('Gated: no_public_access or authType=no_public_api blocks external authorization.');
-    return { difficulty: 'Gated', triggeredGates, rationale, score };
+    return { difficulty: 'Gated', rated: true, triggeredGates, rationale, missingEvidence, score };
   }
 
-  if (gates.partner_or_contract_gate || authType === 'partner_only') {
+  if (gates.partner_or_contract_gate === true || authType === 'partner_only') {
     if (!triggeredGates.includes('partner_or_contract_gate')) {
       triggeredGates.push('partner_or_contract_gate');
     }
     rationale.push('Gated: partner_or_contract_gate or authType=partner_only requires approval/contract before access.');
-    return { difficulty: 'Gated', triggeredGates, rationale, score };
+    return { difficulty: 'Gated', rated: true, triggeredGates, rationale, missingEvidence, score };
   }
 
-  if (!gates.self_serve_signup) {
-    rationale.push('Gated: self_serve_signup is unavailable, blocking independent setup.');
-    return { difficulty: 'Gated', triggeredGates, rationale, score };
+  if (gates.self_serve_signup === null) {
+    missingEvidence.push('Confirmed self-serve signup availability');
+    rationale.push('Not rated: self_serve_signup is unknown (never treated as Gated or Easy).');
+    return unratedResult(rationale, missingEvidence, triggeredGates);
+  }
+
+  if (gates.self_serve_signup === false) {
+    rationale.push('self_serve_signup is false: cannot register a Provider OAuth App via self-serve portal.');
+    rationale.push('Gated: confirmed self_serve_signup is unavailable, blocking independent setup.');
+    return { difficulty: 'Gated', rated: true, triggeredGates, rationale, missingEvidence, score };
   }
 
   const heavyReviewCombo =
-    gates.manual_review &&
-    gates.demo_video &&
-    gates.domain_or_business_verification;
+    gates.manual_review === true &&
+    gates.demo_video === true &&
+    gates.domain_or_business_verification === true;
 
-  if (gates.security_assessment || heavyReviewCombo) {
-    if (gates.security_assessment) {
+  if (gates.security_assessment === true || heavyReviewCombo) {
+    if (gates.security_assessment === true) {
       rationale.push('Hard: security_assessment (e.g., CASA / third-party audit) is required.');
     }
     if (heavyReviewCombo) {
       rationale.push('Hard: combined manual_review + demo_video + domain_or_business_verification review stack.');
     }
-    return { difficulty: 'Hard', triggeredGates, rationale, score };
+    return { difficulty: 'Hard', rated: true, triggeredGates, rationale, missingEvidence, score };
   }
 
   const moderateGates: GateKey[] = [
@@ -109,19 +189,37 @@ export function computeDifficulty(
     'paid_account_required',
     'enterprise_admin_consent',
   ];
-  const hitModerate = moderateGates.filter((g) => gates[g]);
+  const hitModerate = moderateGates.filter((g) => gates[g] === true);
   if (hitModerate.length > 0) {
     rationale.push(`Moderate: friction gates active (${hitModerate.join(', ')}).`);
-    return { difficulty: 'Moderate', triggeredGates, rationale, score };
+    return { difficulty: 'Moderate', rated: true, triggeredGates, rationale, missingEvidence, score };
   }
 
   if (authType === 'api_key_only') {
-    rationale.push('Instant: self_serve_signup=true, zero review/verification gates, and API-key-only auth (no OAuth app review flow).');
-    return { difficulty: 'Instant', triggeredGates, rationale, score };
+    const unknownBlockers = (['no_public_access', 'partner_or_contract_gate'] as GateKey[]).filter(
+      (g) => gates[g] === null
+    );
+    if (unknownBlockers.length > 0) {
+      missingEvidence.push(...unknownBlockers.map((g) => `${GATE_LABELS[g]} status`));
+      rationale.push('Not rated: could not confirm absence of public/partner gates for API-key provider.');
+      return unratedResult(rationale, missingEvidence, triggeredGates);
+    }
+    rationale.push('Instant: self_serve_signup=true, confirmed zero review/verification gates, and API-key-only auth.');
+    return { difficulty: 'Instant', rated: true, triggeredGates, rationale, missingEvidence, score };
   }
 
-  rationale.push('Easy: self_serve_signup=true with zero verification, review, audit, or partner gates.');
-  return { difficulty: 'Easy', triggeredGates, rationale, score };
+  // Never let unknown gates silently fall through to Easy (score 0)
+  const unknownGates = ALL_GATE_KEYS.filter((g) => gates[g] === null);
+  if (unknownGates.length > 0) {
+    missingEvidence.push(...unknownGates.map((g) => `${GATE_LABELS[g]} (confirmed true/false)`));
+    rationale.push(
+      `Not rated: cannot assign Easy when gates remain unknown (${unknownGates.join(', ')}).`
+    );
+    return unratedResult(rationale, missingEvidence, triggeredGates);
+  }
+
+  rationale.push('Easy: self_serve_signup=true with all verification, review, audit, and partner gates confirmed false.');
+  return { difficulty: 'Easy', rated: true, triggeredGates, rationale, missingEvidence, score };
 }
 
 /**
@@ -167,34 +265,53 @@ export function evaluateForUseCase(
   authType: AuthType,
   baseLadder: ReadinessRung[],
   useCase: Pick<UseCaseContext, 'audience' | 'scopeTier'>,
-  restrictedGatesDelta: GateKey[] = []
+  restrictedGatesDelta: GateKey[] = [],
+  baseRated = true
 ): UseCaseEvaluation {
   const effectiveGates: BooleanGates = { ...baseGates };
   const adjustmentNotes: string[] = [];
 
+  if (!baseRated || authType === 'unknown') {
+    return {
+      effectiveGates,
+      rubric: computeDifficulty(effectiveGates, authType),
+      ladder: enforceLadderInvariant(
+        baseLadder.map((rung) => ({
+          ...rung,
+          definition: READINESS_RUNG_META[rung.id].definition,
+          status: null,
+          difficulty: null,
+        }))
+      ),
+      adjustmentNotes: [
+        'Base guide is not rated due to missing official evidence; use-case simulation is disabled until evidence is gathered.',
+      ],
+    };
+  }
+
   if (useCase.audience === 'internal') {
-    if (effectiveGates.manual_review) {
+    if (effectiveGates.manual_review === true) {
       effectiveGates.manual_review = false;
       adjustmentNotes.push(
-        'Internal audience: public marketplace/external manual review waived for single-org internal use.'
+        'Internal audience (assumption): public marketplace/external manual review waived for single-org internal use.'
       );
     }
-    if (effectiveGates.demo_video) {
+    if (effectiveGates.demo_video === true) {
       effectiveGates.demo_video = false;
       adjustmentNotes.push(
-        'Internal audience: external reviewer demo video waived when only internal users authorize.'
+        'Internal audience (assumption): external reviewer demo video waived when only internal users authorize.'
       );
     }
-    if (effectiveGates.security_assessment) {
+    if (effectiveGates.security_assessment === true) {
       effectiveGates.security_assessment = false;
       adjustmentNotes.push(
-        'Internal audience: third-party public-app security assessment typically does not apply to internal-only apps (confirm with provider policy).'
+        'Internal audience (assumption): third-party public-app security assessment typically does not apply to internal-only apps (confirm with provider policy).'
       );
     }
-    if (effectiveGates.domain_or_business_verification) {
+    if (effectiveGates.domain_or_business_verification === true) {
       effectiveGates.domain_or_business_verification = false;
       adjustmentNotes.push(
-        'Internal audience: public brand/domain verification is usually relaxed for internal workspace apps.'
+        'Internal audience (assumption): public brand/domain verification is usually relaxed for internal workspace apps.'
       );
     }
   } else {
@@ -205,7 +322,7 @@ export function evaluateForUseCase(
 
   if (useCase.scopeTier === 'restricted') {
     for (const gate of restrictedGatesDelta) {
-      if (!effectiveGates[gate] && useCase.audience === 'public') {
+      if (effectiveGates[gate] !== true && useCase.audience === 'public') {
         effectiveGates[gate] = true;
         adjustmentNotes.push(
           `Restricted scopes: enables ${GATE_LABELS[gate]} for public production access.`
@@ -214,7 +331,11 @@ export function evaluateForUseCase(
     }
   } else if (restrictedGatesDelta.length > 0 && useCase.scopeTier === 'narrow') {
     for (const gate of restrictedGatesDelta) {
-      if (effectiveGates[gate] && gate !== 'no_public_access' && gate !== 'partner_or_contract_gate') {
+      if (
+        effectiveGates[gate] === true &&
+        gate !== 'no_public_access' &&
+        gate !== 'partner_or_contract_gate'
+      ) {
         effectiveGates[gate] = false;
         adjustmentNotes.push(
           `Narrow scopes: ${GATE_LABELS[gate]} only applies if requesting restricted/sensitive scopes.`
@@ -227,6 +348,14 @@ export function evaluateForUseCase(
 
   const ladder: ReadinessRung[] = baseLadder.map((rung) => {
     const baseMeta = READINESS_RUNG_META[rung.id];
+    if (!rubric.rated) {
+      return {
+        ...rung,
+        definition: baseMeta.definition,
+        status: rung.status,
+        difficulty: null,
+      };
+    }
     if (authType === 'no_public_api') {
       return {
         ...rung,
@@ -239,7 +368,7 @@ export function evaluateForUseCase(
       return {
         ...rung,
         definition: baseMeta.definition,
-        status: rung.id === 'L1_TEST' ? 'ready' : rung.status,
+        status: rung.status,
         difficulty: rung.id === 'L4_SCALE' ? rung.difficulty : rubric.difficulty,
       };
     }
@@ -256,7 +385,13 @@ export function evaluateForUseCase(
         return {
           ...rung,
           definition: baseMeta.definition,
-          difficulty: effectiveGates.partner_or_contract_gate || effectiveGates.no_public_access ? 'Gated' : 'Easy',
+          difficulty:
+            effectiveGates.partner_or_contract_gate === true ||
+            effectiveGates.no_public_access === true
+              ? 'Gated'
+              : effectiveGates.self_serve_signup === true
+                ? 'Easy'
+                : null,
         };
       }
     }
@@ -370,6 +505,20 @@ export function emptyGateEvidence(defaultClaimId: string) {
   };
 }
 
+export function defaultUnknownGates(): BooleanGates {
+  return {
+    self_serve_signup: null,
+    domain_or_business_verification: null,
+    manual_review: null,
+    demo_video: null,
+    security_assessment: null,
+    partner_or_contract_gate: null,
+    paid_account_required: null,
+    enterprise_admin_consent: null,
+    no_public_access: null,
+  };
+}
+
 export function defaultFalseGates(): BooleanGates {
   return {
     self_serve_signup: false,
@@ -382,4 +531,18 @@ export function defaultFalseGates(): BooleanGates {
     enterprise_admin_consent: false,
     no_public_access: false,
   };
+}
+
+/**
+ * Returns true only when a guide actually holds a grounded rating backed by official evidence.
+ */
+export function isGuideRated(guide: Guide): boolean {
+  const vc = guide.verdictCard;
+  const st = guide.verificationLedger.stats;
+  if (vc.rated === false || vc.difficulty === null) return false;
+  if (vc.authType === 'unknown') return false;
+  if (st.partial) return false;
+  if (st.pagesRead <= 0) return false;
+  const officialClaims = guide.evidence.filter((e) => e.tag === 'OFFICIAL').length;
+  return officialClaims > 0;
 }

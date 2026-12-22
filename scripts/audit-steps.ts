@@ -540,7 +540,7 @@ async function main() {
       appName: guide.appName,
       label,
       authType: guide.verdictCard.authType,
-      difficulty: guide.verdictCard.difficulty,
+      difficulty: guide.verdictCard.difficulty ?? 'Not rated',
       partial: Boolean(guide.verificationLedger.stats.partial),
       stepsCount: guide.steps.length,
       urlsChecked: checkedForGuide.size,

@@ -227,7 +227,7 @@ export const AUTH_TYPE_META: Record<
 };
 
 export const RUNG_STATUS_STYLES: Record<
-  ReadinessRung['status'],
+  NonNullable<ReadinessRung['status']>,
   { label: string; bg: string; text: string; border: string; connector: string }
 > = {
   ready: {

@@ -194,13 +194,13 @@ describe('evaluateForUseCase', () => {
     expect(internal.ladder.find((r) => r.id === 'L1_TEST')?.difficulty).toBe('Gated');
   });
 
-  it('Postmark-like: api_key_only stays Instant with L1_TEST marked ready', () => {
+  it('Postmark-like: api_key_only stays Instant and preserves base ladder L1_TEST status without forcing ready', () => {
     const postmark = evaluateForUseCase(gates(), 'api_key_only', makeLadder(), {
       audience: 'public',
       scopeTier: 'narrow',
     });
     expect(postmark.rubric.difficulty).toBe('Instant');
-    expect(postmark.ladder.find((r) => r.id === 'L1_TEST')?.status).toBe('ready');
+    expect(postmark.ladder.find((r) => r.id === 'L1_TEST')?.status).toBe('conditional');
   });
 
   it('drops non-hard gates in restrictedGatesDelta when scopeTier is narrow', () => {

@@ -466,7 +466,7 @@ async function processOneApp(seed: SeedApp): Promise<BatchAppRecord> {
       name: seed.name,
       status,
       authType: finalGuide.verdictCard.authType,
-      difficulty: finalGuide.verdictCard.difficulty,
+      difficulty: finalGuide.verdictCard.difficulty ?? 'Not rated',
       providerUsed: detectProvider(st.modelUsed, Boolean(st.fallbackUsed)),
       fallbackUsed: Boolean(st.fallbackUsed),
       elapsedMs,

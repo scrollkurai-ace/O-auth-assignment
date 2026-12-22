@@ -51,6 +51,7 @@ import {
   getAppMonogram,
   getAuthTypeMeta,
   getCategoryAccent,
+  getDifficultyStyle,
   MANAGED_AUTH_STYLES,
   OWNER_STYLES,
   PREREQ_STATUS_STYLES,
@@ -204,12 +205,15 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
       guide.verdictCard.authType,
       guide.verdictCard.ladder,
       { audience, scopeTier },
-      guide.scopeComparison?.restrictedGatesDelta ?? []
+      guide.scopeComparison?.restrictedGatesDelta ?? [],
+      guide.verdictCard.rated !== false && guide.verdictCard.difficulty !== null
     );
   }, [
     guide.verdictCard.gates,
     guide.verdictCard.authType,
     guide.verdictCard.ladder,
+    guide.verdictCard.rated,
+    guide.verdictCard.difficulty,
     guide.scopeComparison?.restrictedGatesDelta,
     audience,
     scopeTier,
@@ -233,7 +237,7 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
 
   const v = guide.verdictCard;
   const prov = PROVENANCE_STYLES[guide.provenance];
-  const diffStyle = DIFFICULTY_STYLES[evaluation.rubric.difficulty];
+  const diffStyle = getDifficultyStyle(evaluation.rubric.difficulty ?? undefined);
   const authMeta = getAuthTypeMeta(v.authType);
   const managedStyle = MANAGED_AUTH_STYLES[guide.managedAuthCheck.status];
   const isNonOAuthShortCircuit =
@@ -245,9 +249,11 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
   const portalSafe = safeUrl(v.developerPortalUrl);
   const composioDocsSafe = safeUrl(guide.managedAuthCheck.docsUrl) ?? COMPOSIO_MANAGED_AUTH_URL;
   const appAccent = getCategoryAccent(guide.slug);
-  const isWaitInstant = /\b(none|0\s*(?:min|sec|day|hr|hour|week|business)|instant|no review|not required)\b/i.test(
-    v.timeModel.providerReviewWait.display
-  );
+  const isWaitInstant =
+    v.timeModel.providerReviewWait.display !== null &&
+    /\b(none|0\s*(?:min|sec|day|hr|hour|week|business)|instant|no review|not required)\b/i.test(
+      v.timeModel.providerReviewWait.display
+    );
   const allRungsBlocked =
     evaluation.ladder.length > 0 && evaluation.ladder.every((r) => r.status === 'blocked');
   const isPartialGuide = Boolean(guide.verificationLedger.stats.partial);
@@ -482,7 +488,7 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
                     diffStyle.ring
                   )}
                 >
-                  {evaluation.rubric.difficulty}
+                  {evaluation.rubric.difficulty ?? 'Not rated'}
                 </span>
                 {isDifficultyUnverified && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300">
@@ -636,12 +642,12 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
                     <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">{label}</span>
                     {!range.published && (
                       <span className="shrink-0 rounded-full border border-slate-300/80 bg-white/90 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:border-white/15 dark:bg-white/5 dark:text-slate-300">
-                        {/not published|unknown/i.test(range.display) ? 'Not published' : 'Unverified estimate'}
+                        {!range.display || /not published|unknown/i.test(range.display) ? 'Not published' : 'Unverified estimate'}
                       </span>
                     )}
                   </div>
                   <div className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-50">
-                    {range.display}
+                    {range.display ?? 'Not rated'}
                   </div>
                   <p className="flex-1 text-xs leading-snug text-slate-600 dark:text-slate-300">
                     {cleanInlineCitationTokens(range.basis)}
@@ -722,7 +728,7 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
                 <ShieldCheck className="h-4 w-4 text-slate-500" aria-hidden="true" />
                 <span>Deterministic Scoring Rubric Trace</span>
                 <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[10.5px] text-slate-600 ring-1 ring-inset ring-slate-200">
-                  Tier: {evaluation.rubric.difficulty} · Score: {evaluation.rubric.score}
+                  Tier: {evaluation.rubric.difficulty ?? 'Not rated'} · Score: {evaluation.rubric.score ?? 'N/A'}
                 </span>
               </span>
               {rationaleExpanded ? (
@@ -975,8 +981,8 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
           <div className="flex flex-col gap-3 lg:flex-row lg:items-stretch lg:gap-0">
             {evaluation.ladder.map((rung, idx) => {
               const meta = READINESS_RUNG_META[rung.id];
-              const stStyle = RUNG_STATUS_STYLES[rung.status];
-              const rDiff = DIFFICULTY_STYLES[rung.difficulty];
+              const stStyle = RUNG_STATUS_STYLES[rung.status ?? 'unknown'];
+              const rDiff = getDifficultyStyle(rung.difficulty ?? undefined);
               const StatusIcon =
                 rung.status === 'ready'
                   ? CheckCircle2
@@ -1021,7 +1027,7 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
                             rDiff.border
                           )}
                         >
-                          {rung.difficulty}
+                          {rung.difficulty ?? 'Not rated'}
                         </span>
                       </div>
                     </div>

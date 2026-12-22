@@ -23,7 +23,7 @@ import type { Guide, GuideProvenance, SeedApp } from './schema';
 export interface LadderPreviewDot {
   id: string;
   label: string;
-  status: string;
+  status: string | null;
 }
 
 export interface MergedAppEntry {
@@ -35,13 +35,13 @@ export interface MergedAppEntry {
   tier: 'demo' | 'library' | 'custom';
   status: GuideProvenance;
   authType?: string;
-  difficulty?: string;
+  difficulty?: string | null;
   useCaseKey?: string;
   updatedAt?: string;
   shortNote?: string;
   ladderPreview?: LadderPreviewDot[];
-  handsOnPreview?: string;
-  waitPreview?: string;
+  handsOnPreview?: string | null;
+  waitPreview?: string | null;
 }
 
 export interface GuidesListResponse {

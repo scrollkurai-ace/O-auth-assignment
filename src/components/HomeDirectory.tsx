@@ -500,7 +500,7 @@ export function HomeDirectory({ initialData }: HomeDirectoryProps) {
                   <ul className="divide-y divide-slate-100 dark:divide-white/[0.07]">
                     {autocompleteMatches.map((app) => {
                       const investigated = app.status !== 'not_yet_investigated';
-                      const diffStyle = getDifficultyStyle(app.difficulty);
+                      const diffStyle = getDifficultyStyle(app.difficulty ?? undefined);
                       const catAccent = getCategoryAccent(app.category);
                       return (
                         <li
@@ -797,7 +797,7 @@ export function HomeDirectory({ initialData }: HomeDirectoryProps) {
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {demoApps.map((app) => {
             const prov = PROVENANCE_STYLES[app.status];
-            const diffStyle = getDifficultyStyle(app.difficulty);
+            const diffStyle = getDifficultyStyle(app.difficulty ?? undefined);
             const authMeta = app.authType ? getAuthTypeMeta(app.authType) : null;
             const catAccent = getCategoryAccent(app.category);
             const investigated = app.status !== 'not_yet_investigated';
@@ -878,13 +878,13 @@ export function HomeDirectory({ initialData }: HomeDirectoryProps) {
                       {app.ladderPreview.map((r) => (
                         <span
                           key={r.id}
-                          title={`${r.id}: ${DOT_LABELS[r.status] ?? r.status}`}
+                          title={`${r.id}: ${DOT_LABELS[r.status ?? 'unknown'] ?? r.status ?? 'Unknown'}`}
                           className="inline-flex items-center gap-0.5 font-mono text-[9.5px] text-slate-500 dark:text-slate-400"
                         >
                           <span
                             className={cn(
                               'h-2 w-2 rounded-full ring-1 ring-inset ring-black/10 dark:ring-white/15',
-                              DOT_COLORS[r.status] ?? 'bg-slate-300'
+                              DOT_COLORS[r.status ?? 'unknown'] ?? 'bg-slate-300'
                             )}
                           />
                           {r.label}
@@ -905,7 +905,7 @@ export function HomeDirectory({ initialData }: HomeDirectoryProps) {
                         title={app.handsOnPreview ?? 'Not published'}
                         className="block line-clamp-2 font-mono leading-tight tabular-nums text-slate-700 dark:text-slate-200"
                       >
-                        {shortTime(app.handsOnPreview)}
+                        {shortTime(app.handsOnPreview ?? undefined)}
                       </span>
                     </div>
                     <div className="min-w-0">
@@ -916,7 +916,7 @@ export function HomeDirectory({ initialData }: HomeDirectoryProps) {
                         title={app.waitPreview ?? 'Not published'}
                         className="block line-clamp-2 font-mono leading-tight tabular-nums text-slate-700 dark:text-slate-200"
                       >
-                        {shortTime(app.waitPreview)}
+                        {shortTime(app.waitPreview ?? undefined)}
                       </span>
                     </div>
                   </div>
@@ -1131,7 +1131,7 @@ export function HomeDirectory({ initialData }: HomeDirectoryProps) {
           ) : (
             filteredApps.map((app) => {
               const prov = PROVENANCE_STYLES[app.status];
-              const diffStyle = getDifficultyStyle(app.difficulty);
+              const diffStyle = getDifficultyStyle(app.difficulty ?? undefined);
               const authMeta = app.authType ? getAuthTypeMeta(app.authType) : null;
               const catAccent = getCategoryAccent(app.category);
               const investigated = app.status !== 'not_yet_investigated';
@@ -1300,7 +1300,7 @@ export function HomeDirectory({ initialData }: HomeDirectoryProps) {
                 ) : (
                   filteredApps.map((app) => {
                     const prov = PROVENANCE_STYLES[app.status];
-                    const diffStyle = getDifficultyStyle(app.difficulty);
+                    const diffStyle = getDifficultyStyle(app.difficulty ?? undefined);
                     const authMeta = app.authType ? getAuthTypeMeta(app.authType) : null;
                     const catAccent = getCategoryAccent(app.category);
                     const investigated = app.status !== 'not_yet_investigated';

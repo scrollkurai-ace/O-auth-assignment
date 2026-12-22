@@ -159,17 +159,20 @@ export const GateKeySchema = z.enum([
 export type GateKey = z.infer<typeof GateKeySchema>;
 
 export const BooleanGatesSchema = z.object({
-  self_serve_signup: z.boolean(),
-  domain_or_business_verification: z.boolean(),
-  manual_review: z.boolean(),
-  demo_video: z.boolean(),
-  security_assessment: z.boolean(),
-  partner_or_contract_gate: z.boolean(),
-  paid_account_required: z.boolean(),
-  enterprise_admin_consent: z.boolean(),
-  no_public_access: z.boolean(),
+  self_serve_signup: z.boolean().nullable(),
+  domain_or_business_verification: z.boolean().nullable(),
+  manual_review: z.boolean().nullable(),
+  demo_video: z.boolean().nullable(),
+  security_assessment: z.boolean().nullable(),
+  partner_or_contract_gate: z.boolean().nullable(),
+  paid_account_required: z.boolean().nullable(),
+  enterprise_admin_consent: z.boolean().nullable(),
+  no_public_access: z.boolean().nullable(),
 });
 export type BooleanGates = z.infer<typeof BooleanGatesSchema>;
+
+export const RunStateSchema = z.enum(['complete', 'partial', 'failed']);
+export type RunState = z.infer<typeof RunStateSchema>;
 
 export const GateEvidenceItemSchema = z.object({
   value: z.boolean().nullable(),
@@ -234,6 +237,7 @@ export const ProbeRecordSchema = z.object({
   statusCode: z.number().int().nullable().default(null),
   responseSummary: z.string(),
   findings: z.record(z.string(), z.unknown()).optional(),
+  latencyMs: z.number().nonnegative().nullable().optional(),
   testedAt: z.string(),
   ok: z.boolean(),
 });
@@ -282,7 +286,7 @@ export const TimeRangeSchema = z.object({
   min: z.number().nonnegative().nullable(),
   max: z.number().nonnegative().nullable(),
   unit: z.enum(['minutes', 'hours', 'days', 'weeks', 'months']).nullable(),
-  display: z.string().min(1),
+  display: z.string().nullable(),
   basis: z.string().min(1),
   published: z.boolean(),
   claimIds: z.array(z.string()),
@@ -302,12 +306,21 @@ export type TimeModel = z.infer<typeof TimeModelSchema>;
 export const StepOwnerSchema = z.enum(['AGENT_DONE', 'AGENT_CAN_DO', 'YOU']);
 export type StepOwner = z.infer<typeof StepOwnerSchema>;
 
+export const ReadinessRungStatusSchema = z.enum([
+  'ready',
+  'blocked',
+  'conditional',
+  'not_applicable',
+  'unknown',
+]);
+export type ReadinessRungStatus = z.infer<typeof ReadinessRungStatusSchema>;
+
 export const ReadinessRungSchema = z.object({
   id: ReadinessRungIdSchema,
   title: z.string(),
   definition: z.string(),
-  status: z.enum(['ready', 'blocked', 'conditional', 'not_applicable', 'unknown']),
-  difficulty: DifficultyTierSchema,
+  status: ReadinessRungStatusSchema.nullable(),
+  difficulty: DifficultyTierSchema.nullable(),
   summary: z.string(),
   blockers: z.array(z.string()),
   prerequisites: z.array(z.string()),
@@ -323,7 +336,11 @@ export const VerdictCardSchema = z.object({
   authType: AuthTypeSchema,
   shortCircuited: z.boolean().default(false),
   shortCircuitReason: z.string().nullable().default(null),
-  difficulty: DifficultyTierSchema,
+  runState: RunStateSchema.optional(),
+  rated: z.boolean().optional(),
+  difficulty: DifficultyTierSchema.nullable(),
+  score: z.number().nonnegative().nullable().default(null),
+  missingEvidence: z.array(z.string()).default([]),
   triggeredGates: z.array(GateKeySchema),
   scoringRationale: z.array(z.string()),
   gates: BooleanGatesSchema,
@@ -451,9 +468,14 @@ export const RunStatsSchema = z.object({
   excerptsFailed: z.number().int().nonnegative().default(0),
   judgeSupported: z.number().int().nonnegative().default(0),
   judgeDowngraded: z.number().int().nonnegative().default(0),
+  judgeRejected: z.number().int().nonnegative().default(0),
+  judgeSkipped: z.number().int().nonnegative().default(0),
+  dropped: z.number().int().nonnegative().default(0),
+  nonExcerptItems: z.number().int().nonnegative().default(0),
   probesRun: z.number().int().nonnegative().default(0),
   probeErrors: z.number().int().nonnegative().default(0),
-  durationMs: z.number().nonnegative().default(0),
+  durationMs: z.number().nonnegative().nullable().default(null),
+  isStaticSnapshot: z.boolean().default(false),
   inputTokens: z.number().int().nonnegative().default(0),
   outputTokens: z.number().int().nonnegative().default(0),
   estimatedCostUsd: z.number().nonnegative().nullable().default(null),
@@ -503,6 +525,8 @@ export const GuideSchema = z.object({
   useCase: UseCaseContextSchema,
   useCaseKey: z.string().min(1),
   provenance: GuideProvenanceSchema.default('agent_generated'),
+  reviewedBy: z.string().nullable().default(null),
+  reviewedAt: z.string().nullable().default(null),
   generatedAt: z.string(),
   verdictCard: VerdictCardSchema,
   conceptClarification: ConceptClarificationSchema,

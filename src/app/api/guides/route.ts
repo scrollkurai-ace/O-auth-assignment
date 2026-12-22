@@ -15,13 +15,13 @@ export async function GET() {
     {
       appName: string;
       authType: string;
-      difficulty: string;
+      difficulty: string | null;
       provenance: MergedAppEntry['status'];
       useCaseKey: string;
       updatedAt: string;
       ladderPreview?: MergedAppEntry['ladderPreview'];
-      handsOnPreview?: string;
-      waitPreview?: string;
+      handsOnPreview?: string | null;
+      waitPreview?: string | null;
     }
   >();
 

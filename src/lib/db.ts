@@ -240,12 +240,12 @@ export interface StoredGuideSummary {
   useCaseKey: string;
   appName: string;
   authType: string;
-  difficulty: string;
+  difficulty: string | null;
   provenance: GuideProvenance;
   updatedAt: string;
-  ladderPreview?: Array<{ id: string; label: string; status: string }>;
-  handsOnPreview?: string;
-  waitPreview?: string;
+  ladderPreview?: Array<{ id: string; label: string; status: string | null }>;
+  handsOnPreview?: string | null;
+  waitPreview?: string | null;
 }
 
 export async function saveGuide(guide: Guide): Promise<void> {
