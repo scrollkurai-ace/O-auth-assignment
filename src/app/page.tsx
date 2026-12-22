@@ -19,6 +19,9 @@ async function loadMergedDirectory(): Promise<GuidesListResponse> {
       provenance: MergedAppEntry['status'];
       useCaseKey: string;
       updatedAt: string;
+      ladderPreview?: MergedAppEntry['ladderPreview'];
+      handsOnPreview?: string;
+      waitPreview?: string;
     }
   >();
 
@@ -51,6 +54,9 @@ async function loadMergedDirectory(): Promise<GuidesListResponse> {
       useCaseKey: g?.useCaseKey,
       updatedAt: g?.updatedAt,
       shortNote: s.shortNote,
+      ladderPreview: g?.ladderPreview,
+      handsOnPreview: g?.handsOnPreview,
+      waitPreview: g?.waitPreview,
     });
   }
 
@@ -67,6 +73,9 @@ async function loadMergedDirectory(): Promise<GuidesListResponse> {
       difficulty: g.difficulty,
       useCaseKey: g.useCaseKey,
       updatedAt: g.updatedAt,
+      ladderPreview: g.ladderPreview,
+      handsOnPreview: g.handsOnPreview,
+      waitPreview: g.waitPreview,
     });
   }
 

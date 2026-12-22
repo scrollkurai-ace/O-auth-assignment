@@ -1,5 +1,4 @@
 import crypto from 'node:crypto';
-import { recordGuideRun, saveGuide } from '@/lib/db';
 import type {
   ComposioCheckResult,
   OAuthProbeOutput,
@@ -143,15 +142,16 @@ export async function runPipeline(params: RunPipelineParams): Promise<Guide | nu
       return null;
     }
 
-    // 2. CLASSIFY + PARALLEL COMPOSIO CHECK
+    // 2. CLASSIFY + PARALLEL COMPOSIO CHECK + PARALLEL OAUTH DISCOVERY PROBE
+    // Always run read-only OAuth discovery so TESTED probe evidence overrides ungrounded LLM guesses.
     emit({
       type: 'stage_start',
       stage: 'classify',
-      message: `Classifying auth model & checking Composio managed auth for ${resolved.canonicalName}...`,
+      message: `Classifying auth model, probing OAuth discovery & checking Composio for ${resolved.canonicalName}...`,
       timestamp: new Date().toISOString(),
     });
 
-    const [classifySettled, composioSettled] = await Promise.allSettled([
+    const [classifySettled, composioSettled, preProbeSettled] = await Promise.allSettled([
       classifyApp({
         resolved,
         safeFetch: params.deps.safeFetch,
@@ -160,7 +160,17 @@ export async function runPipeline(params: RunPipelineParams): Promise<Guide | nu
         emit,
       }),
       params.deps.checkComposio(resolved.canonicalName, resolved.slug, signal),
+      signal.aborted
+        ? Promise.resolve(emptyProbeOutput())
+        : params.deps.probeOAuth(resolved, signal),
     ]);
+
+    const probeOutput: OAuthProbeOutput =
+      preProbeSettled.status === 'fulfilled' ? preProbeSettled.value : emptyProbeOutput();
+
+    if (preProbeSettled.status === 'rejected') {
+      partialReasons.push('Read-only OAuth endpoint probe failed safely.');
+    }
 
     const classification =
       classifySettled.status === 'fulfilled'
@@ -179,6 +189,22 @@ export async function runPipeline(params: RunPipelineParams): Promise<Guide | nu
       partialReasons.push('Auth classification failed; treated as unknown.');
     }
 
+    // Override false non-OAuth LLM classification when live RFC 8414/OIDC discovery succeeds
+    const liveOAuthDiscovered = Boolean(
+      probeOutput.authorizationEndpoint && probeOutput.tokenEndpoint
+    );
+    if (
+      liveOAuthDiscovered &&
+      (classification.authType === 'api_key_only' ||
+        classification.authType === 'no_public_api' ||
+        classification.authType === 'unknown')
+    ) {
+      classification.authType = 'oauth2';
+      classification.supportsOAuth2 = true;
+      classification.shortCircuit = false;
+      classification.reason = `Live read-only discovery probe confirmed OAuth 2.0 endpoints (${probeOutput.authorizationEndpoint}), overriding LLM guess.`;
+    }
+
     const composioResult: ComposioCheckResult =
       composioSettled.status === 'fulfilled'
         ? composioSettled.value
@@ -194,7 +220,15 @@ export async function runPipeline(params: RunPipelineParams): Promise<Guide | nu
       timestamp: new Date().toISOString(),
     });
 
-    // Early Partial Verdict immediately after Classify + Composio check
+    for (const probe of probeOutput.probes) {
+      emit({
+        type: 'probe_result',
+        probe,
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    // Early Partial Verdict immediately after Classify + Probe + Composio check
     emit({
       type: 'partial_verdict',
       slug: resolved.slug,
@@ -207,12 +241,17 @@ export async function runPipeline(params: RunPipelineParams): Promise<Guide | nu
       timestamp: new Date().toISOString(),
     });
 
-    // 3. RESEARCH & PROBE (parallelized where appropriate)
+    // 3. RESEARCH
     let research: ResearchOutput | null = null;
-    let probeOutput: OAuthProbeOutput = emptyProbeOutput();
+
+    emit({
+      type: 'stage_start',
+      stage: 'probe',
+      message: `Completed ${probeOutput.probes.length} read-only OAuth/OIDC & portal probes.`,
+      timestamp: new Date().toISOString(),
+    });
 
     if (classification.shortCircuit) {
-      // Focused lightweight official doc fetch so short-circuit verdicts have real verified excerpts!
       emit({
         type: 'stage_start',
         stage: 'research',
@@ -235,12 +274,6 @@ export async function runPipeline(params: RunPipelineParams): Promise<Guide | nu
           partialReasons.push('Focused official doc check during short-circuit did not complete.');
         }
       }
-      emit({
-        type: 'stage_start',
-        stage: 'probe',
-        message: `Skipped OAuth endpoint probes because authType is ${classification.authType}.`,
-        timestamp: new Date().toISOString(),
-      });
     } else {
       emit({
         type: 'stage_start',
@@ -248,46 +281,19 @@ export async function runPipeline(params: RunPipelineParams): Promise<Guide | nu
         message: `Researching official docs & community reports for ${resolved.canonicalName}...`,
         timestamp: new Date().toISOString(),
       });
-      emit({
-        type: 'stage_start',
-        stage: 'probe',
-        message: `Running read-only OAuth/OIDC discovery & portal probes...`,
-        timestamp: new Date().toISOString(),
-      });
-
-      const [researchSettled, probeSettled] = await Promise.allSettled([
-        signal.aborted
-          ? Promise.resolve(null)
-          : researchApp({
-              resolved,
-              useCase: params.useCase,
-              safeFetch: params.deps.safeFetch,
-              tracker,
-              signal,
-              emit,
-            }),
-        signal.aborted
-          ? Promise.resolve(emptyProbeOutput())
-          : params.deps.probeOAuth(resolved, signal),
-      ]);
-
-      if (researchSettled.status === 'fulfilled') {
-        research = researchSettled.value;
-      } else {
-        partialReasons.push('Research stage encountered an error and returned partial results.');
-      }
-
-      if (probeSettled.status === 'fulfilled') {
-        probeOutput = probeSettled.value;
-        for (const probe of probeOutput.probes) {
-          emit({
-            type: 'probe_result',
-            probe,
-            timestamp: new Date().toISOString(),
+      if (!signal.aborted) {
+        try {
+          research = await researchApp({
+            resolved,
+            useCase: params.useCase,
+            safeFetch: params.deps.safeFetch,
+            tracker,
+            signal,
+            emit,
           });
+        } catch {
+          partialReasons.push('Research stage encountered an error and returned partial results.');
         }
-      } else {
-        partialReasons.push('Read-only OAuth endpoint probe failed safely.');
       }
     }
 
@@ -353,7 +359,8 @@ export async function runPipeline(params: RunPipelineParams): Promise<Guide | nu
     });
 
     try {
-      await saveGuide(guide);
+      const saveFn = params.deps.saveGuide ?? (await import('@/lib/db')).saveGuide;
+      await saveFn(guide);
     } catch (dbErr) {
       emit({
         type: 'error',
@@ -364,7 +371,8 @@ export async function runPipeline(params: RunPipelineParams): Promise<Guide | nu
       });
     }
 
-    await recordGuideRun({
+    const recordFn = params.deps.recordGuideRun ?? (await import('@/lib/db')).recordGuideRun;
+    await recordFn({
       id: runId,
       slug: guide.slug,
       query: params.query,
@@ -410,7 +418,8 @@ export async function runPipeline(params: RunPipelineParams): Promise<Guide | nu
       recoverable: false,
       timestamp: new Date().toISOString(),
     });
-    await recordGuideRun({
+    const recordFn = params.deps.recordGuideRun ?? (await import('@/lib/db')).recordGuideRun;
+    await recordFn({
       id: runId,
       slug: params.slug ?? 'unknown',
       query: params.query,

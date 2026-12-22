@@ -19,6 +19,9 @@ export async function GET() {
       provenance: MergedAppEntry['status'];
       useCaseKey: string;
       updatedAt: string;
+      ladderPreview?: MergedAppEntry['ladderPreview'];
+      handsOnPreview?: string;
+      waitPreview?: string;
     }
   >();
 
@@ -51,6 +54,9 @@ export async function GET() {
       useCaseKey: g?.useCaseKey,
       updatedAt: g?.updatedAt,
       shortNote: s.shortNote,
+      ladderPreview: g?.ladderPreview,
+      handsOnPreview: g?.handsOnPreview,
+      waitPreview: g?.waitPreview,
     });
   }
 
@@ -67,6 +73,9 @@ export async function GET() {
       difficulty: g.difficulty,
       useCaseKey: g.useCaseKey,
       updatedAt: g.updatedAt,
+      ladderPreview: g.ladderPreview,
+      handsOnPreview: g.handsOnPreview,
+      waitPreview: g.waitPreview,
     });
   }
 

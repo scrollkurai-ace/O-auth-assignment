@@ -1,0 +1,5640 @@
+{
+  "summary": {
+    "auditedAt": "2026-12-22T17:02:18.510Z",
+    "totalGuidesAudited": 101,
+    "uniqueUrlsChecked": 491,
+    "urlStatusTotals": {
+      "OK": 295,
+      "AUTH_WALL": 52,
+      "RATE_LIMITED": 3,
+      "EXPECTED_PROBE": 133,
+      "BROKEN": 8,
+      "PLACEHOLDER": 0,
+      "INVALID": 0
+    },
+    "guidesWithBrokenUrls": 4,
+    "totalBrokenUrlFlags": 8,
+    "totalThirdPartyAsOfficial": 0,
+    "totalStale2026Flags": 0,
+    "totalVagueOrMissingDoneWhen": 0,
+    "totalWallOfTextSteps": 0,
+    "totalUncitedSteps": 0,
+    "totalUnprovenAgentDone": 0,
+    "totalNonExcerptLongDashes": 0,
+    "partialGuidesCount": 23
+  },
+  "urlChecks": [
+    {
+      "url": "https://developers.activecampaign.com/reference/overview",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://developers.activecampaign.com/reference/overview",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.activecampaign.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.activecampaign.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.activecampaign.com/.well-known/api-catalog",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.activecampaign.com/.well-known/api-catalog",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.activecampaign.com/pricing",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.activecampaign.com/pricing",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/active_campaign",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.composio.dev/toolkits/active_campaign",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://activecampaign.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.activecampaign.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://activecampaign.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.activecampaign.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://airtable.com/developers",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://airtable.com/developers/agents",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://airtable.com/pricing",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://airtable.com/pricing",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.airtable.com/company/trust-and-security",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.airtable.com/company/trust-and-security",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://github.com/Airtable/airtable.js/issues",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://github.com/Airtable/airtable.js/issues",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://airtable.com/developers/web/api/rate-limits",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://airtable.com/developers/web/api/rate-limits",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://airtable.com/developers/web/api/authentication",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://airtable.com/developers/web/api/authentication",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://airtable.com/developers/web/api/apps",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://airtable.com/developers/web/api/apps",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://airtable.com/marketplace",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://airtable.com/marketplace",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://stackoverflow.com/questions/tagged/airtable",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://stackoverflow.com/questions/tagged/airtable",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/managed-auth",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.composio.dev/toolkits/managed-auth",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://airtable.com/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://airtable.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://airtable.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://airtable.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://airtable.com/oauth2/v1/authorize",
+      "status": "AUTH_WALL",
+      "httpStatus": 200,
+      "finalUrl": "https://airtable.com/login?continue=%2Foauth2%2Fv1%2Fauthorize",
+      "note": "Redirected to login gate (https://airtable.com/login?continue=%2Foauth2%2Fv1%2Fauthorize)"
+    },
+    {
+      "url": "https://airtable.com/oauth2/v1/token",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://airtable.com/oauth2/v1/token",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://amplitude.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://amplitude.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://amplitude.com/pricing?siteLocation=nav",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://amplitude.com/pricing?siteLocation=nav",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://amplitude.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://amplitude.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://amplitude.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://amplitude.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.apollo.io/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.apollo.io/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://app.apollo.io/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://app.apollo.io/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://apollo.io/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.apollo.io/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://apollo.io/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.apollo.io/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://asana.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://asana.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://asana.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://asana.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://asana.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://asana.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://attio.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://attio.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://attio.com/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://attio.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://attio.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://attio.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://app.attio.com/authorize",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://app.attio.com/authorize",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://app.attio.com/oauth/token",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://app.attio.com/oauth/token",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.bamboohr.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.bamboohr.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://bamboohr.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.bamboohr.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://bamboohr.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.bamboohr.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://basecamp.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://basecamp.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://basecamp.com/pricing",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://basecamp.com/pricing",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://basecamp.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://basecamp.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://basecamp.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://basecamp.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://bitbucket.org/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://bitbucket.org/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://bitbucket.org/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://bitbucket.org/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://bitbucket.org/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://bitbucket.org/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.box.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.box.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://developer.box.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://developer.box.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.box.com/pricing/developer",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://www.box.com/pricing/developer",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://www.box.com/pricing",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://www.box.com/pricing",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://box.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://box.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://box.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://box.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.brevo.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.brevo.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://brevo.com/.well-known/oauth-authorization-server",
+      "status": "BROKEN",
+      "httpStatus": 500,
+      "finalUrl": "https://www.brevo.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 500"
+    },
+    {
+      "url": "https://brevo.com/.well-known/openid-configuration",
+      "status": "BROKEN",
+      "httpStatus": 500,
+      "finalUrl": "https://www.brevo.com/.well-known/openid-configuration",
+      "note": "HTTP 500"
+    },
+    {
+      "url": "https://www.brex.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.brex.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.brex.com/product/api",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.brex.com/product/api",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://brex.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.brex.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://brex.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.brex.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://cal.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://cal.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/cal",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.composio.dev/toolkits/cal",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://cal.com/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://cal.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://cal.com/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://cal.com/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://app.cal.com/auth/oauth2/authorize",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://app.cal.com/auth/oauth2/authorize",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://api.cal.com/v2/auth/oauth2/token",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://api.cal.com/v2/auth/oauth2/token",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://calendly.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://calendly.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://calendly.com/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://calendly.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://calendly.com/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://calendly.com/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://calendly.com/oauth/authorize",
+      "status": "AUTH_WALL",
+      "httpStatus": 200,
+      "finalUrl": "https://calendly.com/app/login",
+      "note": "Redirected to login gate (https://calendly.com/app/login)"
+    },
+    {
+      "url": "https://calendly.com/oauth/token",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://calendly.com/oauth/token",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.canva.com/",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://www.canva.com/",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://canva.com/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.canva.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://canva.com/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.canva.com/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.canva.com/api/oauth/authorize",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://www.canva.com/api/oauth/authorize",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://api.canva.com/auth/v1/oauth/token",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://api.canva.com/auth/v1/oauth/token",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://clickup.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://clickup.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://clickup.com/.well-known/oauth-authorization-server",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://clickup.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://clickup.com/.well-known/openid-configuration",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://clickup.com/.well-known/openid-configuration",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://www.close.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://close.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://close.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://close.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://close.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://close.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://close.com/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://close.com/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://app.close.com/oauth2/authorize",
+      "status": "OK",
+      "httpStatus": 400,
+      "finalUrl": "https://app.close.com/oauth2/authorize/",
+      "note": "HTTP 400"
+    },
+    {
+      "url": "https://api.close.com/oauth2/token",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://api.close.com/oauth2/token",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.cloudflare.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.cloudflare.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://dash.cloudflare.com/profile/api-tokens",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://dash.cloudflare.com/profile/api-tokens",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://cloudflare.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.cloudflare.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://cloudflare.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.cloudflare.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://coda.io/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://coda.io/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://coda.io/@emmeline-kim/talent-review-toolkit",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://coda.io/@emmeline-kim/talent-review-toolkit",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://coda.io/developers/apis/v1",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://coda.io/developers/apis/v1",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://superhuman.com/plans/docs?source=coda.io",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://superhuman.com/plans/docs?source=coda.io",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/coda",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.composio.dev/toolkits/coda",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://coda.io/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://coda.io/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://coda.io/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://coda.io/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://coda.io/v4/api/oauth2/authorize",
+      "status": "AUTH_WALL",
+      "httpStatus": 401,
+      "finalUrl": "https://coda.io/v4/api/oauth2/authorize",
+      "note": "HTTP 401 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://coda.io/v4/api/oauth2/token",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 405,
+      "finalUrl": "https://coda.io/v4/api/oauth2/token",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 405)"
+    },
+    {
+      "url": "https://www.atlassian.com/software/confluence",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.atlassian.com/software/confluence",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://atlassian.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.atlassian.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://atlassian.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.atlassian.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.contentful.com/",
+      "status": "RATE_LIMITED",
+      "httpStatus": 429,
+      "finalUrl": "https://www.contentful.com/",
+      "note": "HTTP 429 rate limited"
+    },
+    {
+      "url": "https://contentful.com/.well-known/oauth-authorization-server",
+      "status": "RATE_LIMITED",
+      "httpStatus": 429,
+      "finalUrl": "https://contentful.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 429 rate limited"
+    },
+    {
+      "url": "https://contentful.com/.well-known/openid-configuration",
+      "status": "RATE_LIMITED",
+      "httpStatus": 429,
+      "finalUrl": "https://contentful.com/.well-known/openid-configuration",
+      "note": "HTTP 429 rate limited"
+    },
+    {
+      "url": "https://crisp.chat/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://crisp.chat/en/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://crisp.chat/en/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://crisp.chat/en/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://crisp.chat/en/pricing/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://crisp.chat/en/pricing/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/crisp",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.composio.dev/toolkits/crisp",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://crisp.chat/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://crisp.chat/en/.well-known/oauth-authorization-server/",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://crisp.chat/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://crisp.chat/en/.well-known/openid-configuration/",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://customer.io/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://customer.io/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://customer.io/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://customer.io/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://customer.io/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://customer.io/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.datadoghq.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.datadoghq.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://datadoghq.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://datadoghq.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://datadoghq.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://datadoghq.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.digitalocean.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.digitalocean.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.digitalocean.com/pricing",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.digitalocean.com/pricing",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.digitalocean.com/api/static-content/v1/design_tokens/css",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.digitalocean.com/api/static-content/v1/design_tokens/css",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.digitalocean.com/resources/articles/what-is-tokenmaxxing",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.digitalocean.com/resources/articles/what-is-tokenmaxxing",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://digitalocean.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.digitalocean.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://digitalocean.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.digitalocean.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://discord.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://discord.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://discord.com/developers/applications",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://discord.com/developers/applications",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://discord.com/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://discord.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://discord.com/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://discord.com/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://discord.com/api/oauth2/authorize",
+      "status": "OK",
+      "httpStatus": 400,
+      "finalUrl": "https://discord.com/api/oauth2/authorize",
+      "note": "HTTP 400"
+    },
+    {
+      "url": "https://discord.com/api/oauth2/token",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 405,
+      "finalUrl": "https://discord.com/api/oauth2/token",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 405)"
+    },
+    {
+      "url": "https://www.docusign.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.docusign.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docusign.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.docusign.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://docusign.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.docusign.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.dropbox.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.dropbox.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://dropbox.com/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.dropbox.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://dropbox.com/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.dropbox.com/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.dropbox.com/oauth2/authorize",
+      "status": "AUTH_WALL",
+      "httpStatus": 200,
+      "finalUrl": "https://www.dropbox.com/oauth2/authorize_error?error_detail=Missing+client_id.&error_name=missing_client_id",
+      "note": "Redirected to login gate (https://www.dropbox.com/oauth2/authorize_error?error_detail=Missing+client_id.&error_name=missing_client_id)"
+    },
+    {
+      "url": "https://api.dropboxapi.com/oauth2/token",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://api.dropboxapi.com/oauth2/token",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://dub.co/docs",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://dub.co/docs",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://dub.co/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://dub.co/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://dub.co/docs/api-reference/introduction",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://dub.co/docs/api-reference/introduction",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://dub.co/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://dub.co/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://dub.co/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://dub.co/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://dub.sh/.well-known/oauth-authorization-server",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://dub.sh/.well-known/oauth-authorization-server",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://dub.sh/.well-known/openid-configuration",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://dub.sh/.well-known/openid-configuration",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://www.figma.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.figma.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://figma.com/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://api.figma.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://figma.com/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.figma.com/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.figma.com/oauth/mcp",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 400,
+      "finalUrl": "https://www.figma.com/oauth/mcp",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 400)"
+    },
+    {
+      "url": "https://api.figma.com/v1/oauth/token",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://api.figma.com/v1/oauth/token",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.freshworks.com/freshdesk",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.freshworks.com/freshdesk/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.freshworks.com/freshdesk/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.freshworks.com/freshdesk/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/freshdesk",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.composio.dev/toolkits/freshdesk",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://freshworks.com/.well-known/oauth-authorization-server",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://freshworks.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://freshworks.com/.well-known/openid-configuration",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://freshworks.com/.well-known/openid-configuration",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://front.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://front.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://front.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://front.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://front.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://front.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://github.com/settings/developers",
+      "status": "AUTH_WALL",
+      "httpStatus": 200,
+      "finalUrl": "https://github.com/login?return_to=https%3A%2F%2Fgithub.com%2Fsettings%2Fdevelopers",
+      "note": "Redirected to login gate (https://github.com/login?return_to=https%3A%2F%2Fgithub.com%2Fsettings%2Fdevelopers)"
+    },
+    {
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/github",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.composio.dev/toolkits/github",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://gitlab.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://about.gitlab.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://gitlab.com/-/user_settings/applications",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://gitlab.com/users/sign_in",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://about.gitlab.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://about.gitlab.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://about.gitlab.com/pricing/premium/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://about.gitlab.com/pricing/premium/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://about.gitlab.com/pricing/ultimate/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://about.gitlab.com/pricing/ultimate/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://about.gitlab.com/pricing/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://about.gitlab.com/pricing/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://gitlab.com/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://gitlab.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://gitlab.com/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://gitlab.com/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://gitlab.com/oauth/authorize",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://gitlab.com/users/sign_in",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://gitlab.com/oauth/token",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://gitlab.com/users/sign_in",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://console.cloud.google.com/auth/overview",
+      "status": "AUTH_WALL",
+      "httpStatus": 200,
+      "finalUrl": "https://accounts.google.com/v3/signin/identifier?continue=https://console.cloud.google.com/auth/overview&followup=https://console.cloud.google.com/auth/overview&osid=1&passive=1209600&service=cloudconsole&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S1913898183:1797958905460923",
+      "note": "Redirected to login gate (https://accounts.google.com/v3/signin/identifier?continue=https://console.cloud.google.com/auth/overview&followup=https://console.cloud.google.com/auth/overview&osid=1&passive=1209600&service=cloudconsole&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S1913898183:1797958905460923)"
+    },
+    {
+      "url": "https://accounts.google.com/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://accounts.google.com/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://console.cloud.google.com/auth/clients",
+      "status": "AUTH_WALL",
+      "httpStatus": 200,
+      "finalUrl": "https://accounts.google.com/v3/signin/identifier?continue=https://console.cloud.google.com/auth/clients&followup=https://console.cloud.google.com/auth/clients&osid=1&passive=1209600&service=cloudconsole&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S1814216493:1797958905638138",
+      "note": "Redirected to login gate (https://accounts.google.com/v3/signin/identifier?continue=https://console.cloud.google.com/auth/clients&followup=https://console.cloud.google.com/auth/clients&osid=1&passive=1209600&service=cloudconsole&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S1814216493:1797958905638138)"
+    },
+    {
+      "url": "https://search.google.com/search-console",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://search.google.com/search-console/about",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://console.cloud.google.com/auth/verification",
+      "status": "AUTH_WALL",
+      "httpStatus": 200,
+      "finalUrl": "https://accounts.google.com/v3/signin/identifier?continue=https://console.cloud.google.com/auth/verification&followup=https://console.cloud.google.com/auth/verification&osid=1&passive=1209600&service=cloudconsole&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S353048038:1797958905857933",
+      "note": "Redirected to login gate (https://accounts.google.com/v3/signin/identifier?continue=https://console.cloud.google.com/auth/verification&followup=https://console.cloud.google.com/auth/verification&osid=1&passive=1209600&service=cloudconsole&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S353048038:1797958905857933)"
+    },
+    {
+      "url": "https://support.google.com/cloud/answer/15549945?hl=en",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://support.google.com/cloud/answer/15549945?hl=en",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://developers.google.com/identity/protocols/oauth2?hl=en",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://developers.google.com/identity/protocols/oauth2?hl=en",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification?hl=en",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification?hl=en",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://support.google.com/cloud/answer/7454865?hl=en",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://support.google.com/cloud/answer/7454865?hl=en",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.appdefensealliance.org/standards/casa",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.appdefensealliance.org/standards/casa",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/gmail",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.composio.dev/toolkits/gmail",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.gong.io/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.gong.io/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/gong.md",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.composio.dev/toolkits/gong.md",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://gong.io/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.gong.io/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://gong.io/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.gong.io/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://calendar.google.com/",
+      "status": "AUTH_WALL",
+      "httpStatus": 200,
+      "finalUrl": "https://accounts.google.com/v3/signin/identifier?continue=https://calendar.google.com/calendar/u/0/r&emr=1&followup=https://calendar.google.com/calendar/u/0/r&osid=1&passive=1209600&service=cl&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S2083801187:1797958907497246",
+      "note": "Redirected to login gate (https://accounts.google.com/v3/signin/identifier?continue=https://calendar.google.com/calendar/u/0/r&emr=1&followup=https://calendar.google.com/calendar/u/0/r&osid=1&passive=1209600&service=cl&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S2083801187:1797958907497246)"
+    },
+    {
+      "url": "https://accounts.google.com/v3/signin/identifier?continue=https://calendar.google.com/calendar/u/0/r&emr=1&followup=https://calendar.google.com/calendar/u/0/r&osid=1&passive=1209600&service=cl&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S-1306710118:1797951646168576",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://accounts.google.com/v3/signin/identifier?continue=https://calendar.google.com/calendar/u/0/r&emr=1&followup=https://calendar.google.com/calendar/u/0/r&osid=1&passive=1209600&service=cl&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S-1306710118:1797951646168576",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://calendar.google.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://calendar.google.com/calendar/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://calendar.google.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://calendar.google.com/calendar/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://docs.google.com/",
+      "status": "AUTH_WALL",
+      "httpStatus": 200,
+      "finalUrl": "https://accounts.google.com/v3/signin/identifier?continue=https://docs.google.com/&emr=1&followup=https://docs.google.com/&osid=1&passive=1209600&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S1177112709:1797958907216455",
+      "note": "Redirected to login gate (https://accounts.google.com/v3/signin/identifier?continue=https://docs.google.com/&emr=1&followup=https://docs.google.com/&osid=1&passive=1209600&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S1177112709:1797958907216455)"
+    },
+    {
+      "url": "https://accounts.google.com/v3/signin/identifier?continue=https://docs.google.com/&emr=1&followup=https://docs.google.com/&osid=1&passive=1209600&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S-367892155:1797951703196284",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://accounts.google.com/v3/signin/identifier?continue=https://docs.google.com/&emr=1&followup=https://docs.google.com/&osid=1&passive=1209600&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S-367892155:1797951703196284",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.google.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://docs.google.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://docs.google.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://docs.google.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://drive.google.com/",
+      "status": "AUTH_WALL",
+      "httpStatus": 200,
+      "finalUrl": "https://accounts.google.com/v3/signin/identifier?continue=https://drive.google.com/&emr=1&followup=https://drive.google.com/&osid=1&passive=1209600&service=wise&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S1177112709:1797958907535791",
+      "note": "Redirected to login gate (https://accounts.google.com/v3/signin/identifier?continue=https://drive.google.com/&emr=1&followup=https://drive.google.com/&osid=1&passive=1209600&service=wise&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S1177112709:1797958907535791)"
+    },
+    {
+      "url": "https://accounts.google.com/v3/signin/identifier?continue=https://drive.google.com/&emr=1&followup=https://drive.google.com/&osid=1&passive=1209600&service=wise&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S1814216493:1797953862268776",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://accounts.google.com/v3/signin/identifier?continue=https://drive.google.com/&emr=1&followup=https://drive.google.com/&osid=1&passive=1209600&service=wise&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S1814216493:1797953862268776",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://drive.google.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://drive.google.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://drive.google.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://drive.google.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://sheets.google.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://workspace.google.com/products/sheets/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://console.cloud.google.com/",
+      "status": "AUTH_WALL",
+      "httpStatus": 200,
+      "finalUrl": "https://accounts.google.com/v3/signin/identifier?continue=https://console.cloud.google.com/&followup=https://console.cloud.google.com/&osid=1&passive=1209600&service=cloudconsole&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S721659622:1797958907887679",
+      "note": "Redirected to login gate (https://accounts.google.com/v3/signin/identifier?continue=https://console.cloud.google.com/&followup=https://console.cloud.google.com/&osid=1&passive=1209600&service=cloudconsole&flowName=WebLiteSignIn&flowEntry=ServiceLogin&dsh=S721659622:1797958907887679)"
+    },
+    {
+      "url": "https://workspace.google.com/products/sheets/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://workspace.google.com/products/sheets/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://sheets.google.com/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://workspace.google.com/products/sheets/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://sheets.google.com/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://workspace.google.com/products/sheets/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.granola.ai/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.granola.ai/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.granola.ai/pricing",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.granola.ai/pricing",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://granola.ai/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.granola.ai/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://granola.ai/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.granola.ai/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.greenhouse.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.greenhouse.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://greenhouse.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://greenhouse.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://greenhouse.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://greenhouse.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://gusto.com/",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://gusto.com/",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://gusto.com/.well-known/oauth-authorization-server",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://gusto.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://gusto.com/.well-known/openid-configuration",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://gusto.com/.well-known/openid-configuration",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://www.helpscout.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.helpscout.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://helpscout.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.helpscout.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://helpscout.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.helpscout.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.hubspot.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.hubspot.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://hubspot.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.hubspot.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://hubspot.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.hubspot.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.instagram.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.instagram.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://instagram.com/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.instagram.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://instagram.com/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.instagram.com/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.instagram.com/oauth/dialog",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.instagram.com/oauth/dialog",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.intercom.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.intercom.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://intercom.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.intercom.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://intercom.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.intercom.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.atlassian.com/software/jira",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.atlassian.com/software/jira",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://developer.atlassian.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://developer.atlassian.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.klaviyo.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.klaviyo.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://klaviyo.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.klaviyo.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://klaviyo.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.klaviyo.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.lever.co/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.lever.co/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/lever.md",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.composio.dev/toolkits/lever.md",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.lever.co/pricing",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.lever.co/pricing",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.lever.co/marketplace",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.lever.co/marketplace",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://lever.co/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.lever.co/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://lever.co/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.lever.co/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://linear.app/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://linear.app/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://linear.app/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://linear.app/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://linear.app/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://linear.app/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.linkedin.com/developers/apps",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.linkedin.com/developers/apps",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.linkedin.com/oauth/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.linkedin.com/oauth/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authentication",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authentication",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/sign-in-with-linkedin-v2",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/sign-in-with-linkedin-v2",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management/community-management-overview?view=li-lms-2026-11",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management/community-management-overview?view=li-lms-2026-11",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/getting-started?view=li-lms-2026-11",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://learn.microsoft.com/en-us/linkedin/marketing/getting-started?view=li-lms-2026-11",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/linkedin",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.composio.dev/toolkits/linkedin",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.loom.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.loom.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.loom.com/pricing",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.loom.com/pricing",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://loom.com/.well-known/oauth-authorization-server",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://loom.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://loom.com/.well-known/openid-configuration",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://loom.com/.well-known/openid-configuration",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://mailchimp.com/developer/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://mailchimp.com/developer/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://mailchimp.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://mailchimp.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://mailchimp.com/integrations/zapier/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://mailchimp.com/integrations/zapier/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://mailchimp.com/developer/marketing/api/root/list",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://mailchimp.com/developer/marketing/api/root/list",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://mailchimp.com/pricing/marketing/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://mailchimp.com/pricing/marketing/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://mailchimp.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://mailchimp.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://mailchimp.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://mailchimp.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.microsoft.com/en-us/microsoft-teams",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.microsoft.com/en-us/microsoft-teams/group-chat-software",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://entra.microsoft.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://entra.microsoft.com/Error/UE_404?aspxerrorpath=/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://app.composio.dev/",
+      "status": "OK",
+      "httpStatus": 302,
+      "finalUrl": "https://workos.composio.dev/user_management/authorize?client_id=client_01JY0ZDGPXMB4R2FBRVZAK1TKP&code_challenge=Vanu3xUoNgHS1nE1zdfIryzjDyJp6oojI7XOk6iYQx0&code_challenge_method=S256&provider=authkit&redirect_uri=https%3A%2F%2Fdashboard.composio.dev%2Fauth%2Fcallback&response_type=code&screen_hint=sign-in&state=Fe26.2%2A1%2Ae7e3034ab0a7764b3a65d014787681bd200002ef1c496654701c4f3dbea947fa%2APCFcEYDGSN4Rg4GTdUArvA%2Aq_G47XzlBziUwSWNrGOZwN1yIOh6KiEu0jjfFgpSLctmo3D4DH8jisaOvXu88Ao_WpxF282O0U2D_JWBSN-_8cozpKG8FFPuJyXSGj_TlOFyyZzYQnUcoaJszwku2_x8bXoAjd-PRPRNVg7mDuvBu9Oemei_HSsAQ1GKqFntkogz61ELSpiVY6mlyBtTrROuiz9VhD4zxj_s_ZLZjSZP3g%2A1797959513418%2Abc4a575cf697d46e20983b9d6d6ff31a82001d80fc137f7e8b589cc97737b47f%2ABKGbrPMppOnpesGHSiACuFUhCE6z6OYbQqBgYlSidnc~2",
+      "note": "HTTP 302"
+    },
+    {
+      "url": "https://www.microsoft.com/en-us/microsoft-teams/group-chat-software",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.microsoft.com/en-us/microsoft-teams/group-chat-software",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://microsoft.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.microsoft.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://microsoft.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.microsoft.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://miro.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://miro.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://miro.com/.well-known/oauth-authorization-server",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://miro.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://miro.com/.well-known/openid-configuration",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://miro.com/.well-known/openid-configuration",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://mixpanel.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://mixpanel.com/home/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://mixpanel.com/home/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://mixpanel.com/home/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://mixpanel.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://mixpanel.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://mixpanel.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://mixpanel.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://monday.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://monday.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://monday.com/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://monday.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://monday.com/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://monday.com/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://auth.monday.com/oauth2/authorize",
+      "status": "OK",
+      "httpStatus": 400,
+      "finalUrl": "https://auth.monday.com/oauth2/authorize",
+      "note": "HTTP 400"
+    },
+    {
+      "url": "https://auth.monday.com/oauth2/token",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://auth.monday.com/oauth2/token",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.netlify.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.netlify.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.netlify.com/pricing/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.netlify.com/pricing/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.netlify.com/platform/deploy-previews/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.netlify.com/platform/deploy-previews/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://netlify.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://netlify.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://netlify.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://netlify.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.notion.so/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.notion.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.notion.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.notion.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.notion.com/pricing",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.notion.com/pricing",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://notion.so/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.notion.so/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://notion.so/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.notion.so/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.microsoft.com/en-us/microsoft-365/onedrive",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.microsoft.com/en-us/microsoft-365/onedrive/online-cloud-storage",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.microsoft.com/en-us/microsoft-365/onedrive/online-cloud-storage",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.microsoft.com/en-us/microsoft-365/onedrive/online-cloud-storage",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://outlook.office.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://outlook.cloud.microsoft/mail/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://portal.azure.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://portal.azure.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://outlook.cloud.microsoft/mail/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://outlook.cloud.microsoft/mail/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://outlook.office.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://outlook.office.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://outlook.office.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://outlook.office.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.pagerduty.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.pagerduty.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.pagerduty.com/pricing/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.pagerduty.com/pricing/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://pagerduty.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.pagerduty.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://pagerduty.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.pagerduty.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.pandadoc.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.pandadoc.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://pandadoc.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.pandadoc.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://pandadoc.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.pandadoc.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.paypal.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.paypal.com/in/home",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://developer.paypal.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://developer.paypal.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.paypal.com/in/home",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.paypal.com/in/home",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://paypal.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.paypalobjects.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://paypal.com/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.paypal.com/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.paypal.com/signin/authorize",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.paypal.com/signin/authorize",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://api.paypal.com/v1/oauth2/token",
+      "status": "AUTH_WALL",
+      "httpStatus": 401,
+      "finalUrl": "https://api.paypal.com/v1/oauth2/token",
+      "note": "HTTP 401 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://www.pipedrive.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.pipedrive.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.pipedrive.com/en/features/permissions-visibility",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.pipedrive.com/en/features/permissions-visibility",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.pipedrive.com/en/marketplace",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.pipedrive.com/en/marketplace",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.pipedrive.com/en/pricing",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.pipedrive.com/en/pricing",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://pipedrive.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.pipedrive.com/en/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://pipedrive.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.pipedrive.com/en/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://plaid.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://plaid.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://dashboard.plaid.com/signup",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://dashboard.plaid.com/signup",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://app.composio.dev/integrations",
+      "status": "OK",
+      "httpStatus": 302,
+      "finalUrl": "https://workos.composio.dev/user_management/authorize?client_id=client_01JY0ZDGPXMB4R2FBRVZAK1TKP&code_challenge=NUTwn-MuJsus_ByLayCsuzSgGX7xQq3DITbZ-9yz3PQ&code_challenge_method=S256&provider=authkit&redirect_uri=https%3A%2F%2Fdashboard.composio.dev%2Fauth%2Fcallback&response_type=code&screen_hint=sign-in&state=Fe26.2%2A1%2A93d41d1758c5434d235b36f2b263fb3f430928e96d3df991eab4b0d48178d4d7%2AZxPB5204WkAy4fqLqn2jug%2As1HA7qMvWlrEz62RRfnG6MZLbrZVuy9GxLCKsWryNnkfPSDLgqywRjxFXBzCjxcCgn6D_2_DhdBbFrvSstyjKsvqa-Ii9PtSXHyYDz_iO9IIEfPQGW36amo-uGzlcmK6OIUhFGT0dwRBugMVUSk5mJw4X7SnZyp7X4eTpOhi6-IZ9XeZvzLNTTjiXMVetzSaT9_mcO-63qXviFkK3MGDNg%2A1797959519378%2Acc49f8d2fabb5c67dbd4238d9f35a807aa42cfbd51007cc2927840d0e778e78f%2A-QGQ5sKPv6lmHOhnLREBD_E-eZf36n3z-EFvKtTFD8s~2",
+      "note": "HTTP 302"
+    },
+    {
+      "url": "https://plaid.com/pricing/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://plaid.com/pricing/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://plaid.com/products/auth/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://plaid.com/products/auth/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://plaid.com/use-cases/instant-onboarding-identity-verification/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://plaid.com/use-cases/instant-onboarding-identity-verification/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://plaid.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://plaid.com/.well-known/oauth-authorization-server/",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://plaid.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://plaid.com/.well-known/openid-configuration/",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://posthog.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://posthog.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://posthog.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://posthog.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://posthog.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://posthog.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.postman.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.postman.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.postman.com/product/api-client/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.postman.com/product/api-client/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.postman.com/product/api-catalog/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.postman.com/product/api-catalog/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://postman.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.postman.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://postman.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.postman.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://postmarkapp.com/developer/api/overview",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://postmarkapp.com/developer/api/overview",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://api.postmarkapp.com/server",
+      "status": "AUTH_WALL",
+      "httpStatus": 401,
+      "finalUrl": "https://api.postmarkapp.com/server",
+      "note": "HTTP 401 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://account.postmarkapp.com",
+      "status": "AUTH_WALL",
+      "httpStatus": 200,
+      "finalUrl": "https://account.postmarkapp.com/login",
+      "note": "Redirected to login gate (https://account.postmarkapp.com/login)"
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/postmark",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.composio.dev/toolkits/postmark",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://quickbooks.intuit.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://quickbooks.intuit.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://quickbooks.intuit.com/.well-known/oauth-authorization-server",
+      "status": "BROKEN",
+      "httpStatus": 502,
+      "finalUrl": "https://quickbooks.intuit.com/.well-known/oauth-authorization-server/",
+      "note": "HTTP 502"
+    },
+    {
+      "url": "https://quickbooks.intuit.com/.well-known/openid-configuration",
+      "status": "BROKEN",
+      "httpStatus": 502,
+      "finalUrl": "https://quickbooks.intuit.com/.well-known/openid-configuration/",
+      "note": "HTTP 502"
+    },
+    {
+      "url": "https://ramp.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://ramp.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://ramp.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://ramp.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://ramp.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://ramp.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.reddit.com/prefs/apps",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://www.reddit.com/prefs/apps",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://www.reddit.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.reddit.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.reddit.com/oauth2/v1/authorize",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.reddit.com/oauth2/v1/authorize",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://reddit.com/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.reddit.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://reddit.com/.well-known/openid-configuration",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://www.reddit.com/.well-known/openid-configuration",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://www.reddit.com/oauth2/v1/token",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.reddit.com/oauth2/v1/token",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://resend.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://resend.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://resend.com/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://resend.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://resend.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://resend.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://api.resend.com/oauth/authorize",
+      "status": "OK",
+      "httpStatus": 400,
+      "finalUrl": "https://api.resend.com/oauth/authorize",
+      "note": "HTTP 400"
+    },
+    {
+      "url": "https://api.resend.com/oauth/token",
+      "status": "AUTH_WALL",
+      "httpStatus": 401,
+      "finalUrl": "https://api.resend.com/oauth/token",
+      "note": "HTTP 401 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://www.salesforce.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.salesforce.com/in/?ir=1",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.salesforce.com/in/?ir=1",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.salesforce.com/in/?ir=1",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://salesforce.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.salesforce.com/.well-known/oauth-authorization-server/",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://salesforce.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.salesforce.com/.well-known/openid-configuration/",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://sendgrid.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.twilio.com/en-us/sendgrid",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://app.sendgrid.com/settings/api_keys",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://app.sendgrid.com/settings/api_keys",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.twilio.com/en-us/sendgrid",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.twilio.com/en-us/sendgrid",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/sendgrid",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.composio.dev/toolkits/sendgrid",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://sendgrid.com/.well-known/oauth-authorization-server",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://sendgrid.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://sendgrid.com/.well-known/openid-configuration",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://sendgrid.com/.well-known/openid-configuration",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://sentry.io/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://sentry.io/welcome/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://sentry.io/welcome/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://sentry.io/welcome/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://sentry.io/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://sentry.io/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://sentry.io/.well-known/openid-configuration",
+      "status": "AUTH_WALL",
+      "httpStatus": 200,
+      "finalUrl": "https://sentry.io/auth/login/.well-known/",
+      "note": "Redirected to login gate (https://sentry.io/auth/login/.well-known/)"
+    },
+    {
+      "url": "https://sentry.io/oauth/authorize/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://sentry.io/oauth/authorize/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://sentry.io/oauth/token/",
+      "status": "OK",
+      "httpStatus": 405,
+      "finalUrl": "https://sentry.io/oauth/token/",
+      "note": "HTTP 405"
+    },
+    {
+      "url": "https://www.microsoft.com/en-us/microsoft-365/sharepoint",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.microsoft.com/en-us/microsoft-365/sharepoint/collaboration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.microsoft.com/en-us/microsoft-365/sharepoint/collaboration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.microsoft.com/en-us/microsoft-365/sharepoint/collaboration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.microsoft.com/en-us/microsoft-365/sharepoint/sharepoint-business-plans-and-pricing",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.microsoft.com/en-us/microsoft-365/sharepoint/sharepoint-business-plans-and-pricing",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.microsoft.com/en-us/microsoft-365/business/microsoft-365-plans-and-pricing",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.microsoft.com/en-us/microsoft-365/business/microsoft-365-plans-and-pricing",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.shopify.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.shopify.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://shopify.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.shopify.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://shopify.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.shopify.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.shortcut.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.shortcut.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.shortcut.com/pricing/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.shortcut.com/pricing/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/shortcut",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.composio.dev/toolkits/shortcut",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://shortcut.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.shortcut.com/.well-known/oauth-authorization-server/",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://shortcut.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.shortcut.com/.well-known/openid-configuration/",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://api.slack.com/apps",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://api.slack.com/apps",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://slack.com/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://slack.com/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.slack.dev/authentication/installing-with-oauth/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.slack.dev/authentication/installing-with-oauth/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.slack.dev/authentication/using-token-rotation/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.slack.dev/authentication/using-token-rotation/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/slack",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.composio.dev/toolkits/slack",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.snowflake.com/",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://www.snowflake.com/en/",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://www.snowflake.com/en/",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://www.snowflake.com/en/",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://snowflake.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.snowflake.com/.well-known/oauth-authorization-server/",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://snowflake.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.snowflake.com/.well-known/openid-configuration/",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://open.spotify.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://open.spotify.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://open.spotify.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://open.spotify.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://open.spotify.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://open.spotify.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://squareup.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://squareup.com/us/en",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://squareup.com/us/en",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://squareup.com/us/en",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://squareup.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://squareup.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://squareup.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://squareup.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://stripe.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://stripe.com/in",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://stripe.com/in",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://stripe.com/in",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://stripe.com/in/pricing",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://stripe.com/in/pricing",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://stripe.com/in/authorization-boost",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://stripe.com/in/authorization-boost",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://stripe.com/in/capital",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://stripe.com/in/capital",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://stripe.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://stripe.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://stripe.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://stripe.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://supabase.com/docs",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://supabase.com/docs",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://supabase.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://supabase.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://supabase.com/auth",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://supabase.com/auth",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://supabase.com/docs/guides/api",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://supabase.com/docs/guides/api",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://supabase.com/pricing",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://supabase.com/pricing",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://supabase.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://supabase.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://supabase.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://supabase.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://developers.tally.so/api-reference/introduction",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://developers.tally.so/api-reference/introduction",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://tally.so/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://tally.so/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://tally.so/pricing",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://tally.so/pricing",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://tally.so/help/api",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://tally.so/help/api",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://tally.so/help/zapier-integration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://tally.so/help/zapier-integration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://tally.so/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://tally.so/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://tally.so/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://tally.so/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://todoist.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.todoist.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.todoist.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.todoist.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.todoist.com/integrations/apps/zapier",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.todoist.com/integrations/apps/zapier",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.todoist.com/pricing",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.todoist.com/pricing",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://todoist.com/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://todoist.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://todoist.com/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://todoist.com/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://todoist.com/oauth/authorize",
+      "status": "OK",
+      "httpStatus": 400,
+      "finalUrl": "https://todoist.com/oauth/authorize",
+      "note": "HTTP 400"
+    },
+    {
+      "url": "https://todoist.com/oauth/access_token",
+      "status": "OK",
+      "httpStatus": 405,
+      "finalUrl": "https://todoist.com/oauth/access_token",
+      "note": "HTTP 405"
+    },
+    {
+      "url": "https://trello.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://trello.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://trello.com/pricing",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://trello.com/pricing",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://trello.com/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://trello.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://trello.com/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://trello.com/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.twilio.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.twilio.com/en-us",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.twilio.com/console",
+      "status": "AUTH_WALL",
+      "httpStatus": 200,
+      "finalUrl": "https://www.twilio.com/login?g=%2Fconsole%3F&t=2b1c98334b25c1a785ef15b6556396290e3c704a9b57fc40687cbccd79c46a8c",
+      "note": "Redirected to login gate (https://www.twilio.com/login?g=%2Fconsole%3F&t=2b1c98334b25c1a785ef15b6556396290e3c704a9b57fc40687cbccd79c46a8c)"
+    },
+    {
+      "url": "https://www.twilio.com/en-us",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.twilio.com/en-us",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://twilio.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.twilio.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://twilio.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.twilio.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.typeform.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.typeform.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.typeform.com/pricing",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.typeform.com/pricing",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.typeform.com/pricing?taboption=talent",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.typeform.com/pricing?taboption=talent",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://typeform.com/.well-known/oauth-authorization-server",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://typeform.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://typeform.com/.well-known/openid-configuration",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://typeform.com/.well-known/openid-configuration",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://vercel.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://vercel.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://vercel.com/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://vercel.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://vercel.com/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://vercel.com/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://vercel.com/oauth/authorize",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://vercel.com/oauth/authorize",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://api.vercel.com/login/oauth/token",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://api.vercel.com/login/oauth/token",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.webex.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.webex.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://developer.webex.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://developer.webex.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://webex.com/.well-known/oauth-authorization-server",
+      "status": "BROKEN",
+      "httpStatus": 500,
+      "finalUrl": "https://webex.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 500"
+    },
+    {
+      "url": "https://webex.com/.well-known/openid-configuration",
+      "status": "BROKEN",
+      "httpStatus": 500,
+      "finalUrl": "https://webex.com/.well-known/openid-configuration",
+      "note": "HTTP 500"
+    },
+    {
+      "url": "https://webflow.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://webflow.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://webflow.com/.well-known/oauth-authorization-server",
+      "status": "BROKEN",
+      "httpStatus": null,
+      "finalUrl": "https://webflow.com/.well-known/oauth-authorization-server",
+      "note": "fetch failed"
+    },
+    {
+      "url": "https://webflow.com/.well-known/openid-configuration",
+      "status": "BROKEN",
+      "httpStatus": null,
+      "finalUrl": "https://webflow.com/.well-known/openid-configuration",
+      "note": "fetch failed"
+    },
+    {
+      "url": "https://www.workday.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.workday.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://workday.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.workday.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://workday.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.workday.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://developer.x.com/en/portal/dashboard",
+      "status": "AUTH_WALL",
+      "httpStatus": 200,
+      "finalUrl": "https://x.com/login?redirect_after_login=https%3A%2F%2Fdeveloper.x.com%2Fen%2Fportal%2Fdashboard",
+      "note": "Redirected to login gate (https://x.com/login?redirect_after_login=https%3A%2F%2Fdeveloper.x.com%2Fen%2Fportal%2Fdashboard)"
+    },
+    {
+      "url": "https://x.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://x.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/twitter",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.composio.dev/toolkits/twitter",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://x.com/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://x.com/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://x.com/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://x.com/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.xero.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.xero.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.xero.com/pricing-plans/standard/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.xero.com/pricing-plans/standard/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.xero.com/pricing-plans/starter/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.xero.com/pricing-plans/starter/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.xero.com/pricing-plans/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.xero.com/pricing-plans/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://xero.com/.well-known/oauth-authorization-server",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://www.xero.com/.well-known/oauth-authorization-server/",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://xero.com/.well-known/openid-configuration",
+      "status": "AUTH_WALL",
+      "httpStatus": 403,
+      "finalUrl": "https://www.xero.com/.well-known/openid-configuration/",
+      "note": "HTTP 403 (likely auth/bot gate, valid console entry point)"
+    },
+    {
+      "url": "https://www.youtube.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.youtube.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://youtube.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.youtube.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://youtube.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.youtube.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://www.zendesk.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.zendesk.com/in/#georedirect",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.zendesk.com/in/#georedirect",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.zendesk.com/in/#georedirect",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://zendesk.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.zendesk.com/in/.well-known/oauth-authorization-server#georedirect",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://zendesk.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.zendesk.com/in/.well-known/openid-configuration#georedirect",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://api-console.zoho.com/",
+      "status": "AUTH_WALL",
+      "httpStatus": 200,
+      "finalUrl": "https://accounts.zoho.com/signin?servicename=AaaServer&context=&serviceurl=https%3A%2F%2Fapi-console.zoho.com%2F",
+      "note": "Redirected to login gate (https://accounts.zoho.com/signin?servicename=AaaServer&context=&serviceurl=https%3A%2F%2Fapi-console.zoho.com%2F)"
+    },
+    {
+      "url": "https://www.zoho.com/crm",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.zoho.com/en-in/crm/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.zoho.com/en-in/crm/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.zoho.com/en-in/crm/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.zoho.com/crm/zohocrm-pricing.html?source_from=crm_home",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.zoho.com/crm/zohocrm-pricing.html?source_from=crm_home",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/zoho",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.composio.dev/toolkits/zoho",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://zoho.com/.well-known/oauth-authorization-server",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.zoho.com/.well-known/oauth-authorization-server",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://zoho.com/.well-known/openid-configuration",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 404,
+      "finalUrl": "https://www.zoho.com/.well-known/openid-configuration",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 404)"
+    },
+    {
+      "url": "https://zoom.us/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.zoom.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.zoom.com/",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.zoom.com/",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://www.zoom.com/en/customer-stories/capital-one/?cms_guid=false",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://www.zoom.com/en/customer-stories/capital-one/?cms_guid=false",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://zoom.us/.well-known/oauth-authorization-server",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://zoom.us/.well-known/oauth-authorization-server",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://zoom.us/.well-known/openid-configuration",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://zoom.us/.well-known/openid-configuration",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://zoom.us/oauth/authorize",
+      "status": "OK",
+      "httpStatus": 200,
+      "finalUrl": "https://zoom.us/oauth/authorize",
+      "note": "HTTP 200"
+    },
+    {
+      "url": "https://zoom.us/oauth/token",
+      "status": "EXPECTED_PROBE",
+      "httpStatus": 405,
+      "finalUrl": "https://zoom.us/oauth/token",
+      "note": "Expected discovery/POST-only endpoint probe response (HTTP 405)"
+    }
+  ],
+  "guides": [
+    {
+      "slug": "quickbooks",
+      "appName": "QuickBooks Online",
+      "label": "agent_generated",
+      "authType": "unknown",
+      "difficulty": "Gated",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 2,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 2,
+      "weightedScore": 13,
+      "flags": [
+        {
+          "kind": "BROKEN_URL",
+          "severity": "medium",
+          "location": "sources(probe)",
+          "detail": "https://quickbooks.intuit.com/.well-known/oauth-authorization-server -> HTTP 502"
+        },
+        {
+          "kind": "BROKEN_URL",
+          "severity": "medium",
+          "location": "sources(probe)",
+          "detail": "https://quickbooks.intuit.com/.well-known/openid-configuration -> HTTP 502"
+        }
+      ]
+    },
+    {
+      "slug": "brevo",
+      "appName": "Brevo",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 2,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 2,
+      "weightedScore": 10,
+      "flags": [
+        {
+          "kind": "BROKEN_URL",
+          "severity": "medium",
+          "location": "sources(probe)",
+          "detail": "https://brevo.com/.well-known/oauth-authorization-server -> HTTP 500"
+        },
+        {
+          "kind": "BROKEN_URL",
+          "severity": "medium",
+          "location": "sources(probe)",
+          "detail": "https://brevo.com/.well-known/openid-configuration -> HTTP 500"
+        }
+      ]
+    },
+    {
+      "slug": "webex",
+      "appName": "Webex",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 2,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 2,
+      "weightedScore": 10,
+      "flags": [
+        {
+          "kind": "BROKEN_URL",
+          "severity": "medium",
+          "location": "sources(probe)",
+          "detail": "https://webex.com/.well-known/oauth-authorization-server -> HTTP 500"
+        },
+        {
+          "kind": "BROKEN_URL",
+          "severity": "medium",
+          "location": "sources(probe)",
+          "detail": "https://webex.com/.well-known/openid-configuration -> HTTP 500"
+        }
+      ]
+    },
+    {
+      "slug": "webflow",
+      "appName": "Webflow",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 5,
+      "urlsChecked": 4,
+      "brokenUrls": 2,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 2,
+      "weightedScore": 10,
+      "flags": [
+        {
+          "kind": "BROKEN_URL",
+          "severity": "medium",
+          "location": "sources(probe)",
+          "detail": "https://webflow.com/.well-known/oauth-authorization-server -> fetch failed"
+        },
+        {
+          "kind": "BROKEN_URL",
+          "severity": "medium",
+          "location": "sources(probe)",
+          "detail": "https://webflow.com/.well-known/openid-configuration -> fetch failed"
+        }
+      ]
+    },
+    {
+      "slug": "activecampaign",
+      "appName": "ActiveCampaign",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 7,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "amplitude",
+      "appName": "Amplitude",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "asana",
+      "appName": "Asana",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "basecamp",
+      "appName": "Basecamp",
+      "label": "agent_generated",
+      "authType": "unknown",
+      "difficulty": "Gated",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "bitbucket",
+      "appName": "Bitbucket",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "brex",
+      "appName": "Brex",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "cal-com",
+      "appName": "Cal.com",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 6,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "close",
+      "appName": "Close CRM",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 7,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "coda",
+      "appName": "Coda",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 9,
+      "brokenUrls": 0,
+      "authWalls": 1,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "contentful",
+      "appName": "Contentful",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "customer-io",
+      "appName": "Customer.io",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "datadog",
+      "appName": "Datadog",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "freshdesk",
+      "appName": "Freshdesk",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 2,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "instagram",
+      "appName": "Instagram",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "klaviyo",
+      "appName": "Klaviyo",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "mixpanel",
+      "appName": "Mixpanel",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "pagerduty",
+      "appName": "PagerDuty",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "posthog",
+      "appName": "PostHog",
+      "label": "agent_generated",
+      "authType": "unknown",
+      "difficulty": "Gated",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "postman",
+      "appName": "Postman",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 6,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "snowflake",
+      "appName": "Snowflake",
+      "label": "agent_generated",
+      "authType": "unknown",
+      "difficulty": "Gated",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 2,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "spotify",
+      "appName": "Spotify",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "zoom",
+      "appName": "Zoom",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": true,
+      "stepsCount": 2,
+      "urlsChecked": 8,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 3,
+      "flags": []
+    },
+    {
+      "slug": "airtable",
+      "appName": "Airtable",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 1,
+      "urlsChecked": 14,
+      "brokenUrls": 0,
+      "authWalls": 2,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "apollo",
+      "appName": "Apollo.io",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "attio",
+      "appName": "Attio",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 6,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "bamboohr",
+      "appName": "BambooHR",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "box",
+      "appName": "Box",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 7,
+      "brokenUrls": 0,
+      "authWalls": 2,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "calendly",
+      "appName": "Calendly",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 5,
+      "urlsChecked": 6,
+      "brokenUrls": 0,
+      "authWalls": 1,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "canva",
+      "appName": "Canva",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 6,
+      "brokenUrls": 0,
+      "authWalls": 2,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "clickup",
+      "appName": "ClickUp",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 2,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "cloudflare",
+      "appName": "Cloudflare",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 1,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "confluence",
+      "appName": "Confluence",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 5,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "crisp",
+      "appName": "Crisp",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": false,
+      "stepsCount": 4,
+      "urlsChecked": 6,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "digitalocean",
+      "appName": "DigitalOcean",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 5,
+      "urlsChecked": 7,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "discord",
+      "appName": "Discord",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 7,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "docusign",
+      "appName": "DocuSign",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 1,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "dropbox",
+      "appName": "Dropbox",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 6,
+      "brokenUrls": 0,
+      "authWalls": 1,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "dub",
+      "appName": "Dub",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 8,
+      "brokenUrls": 0,
+      "authWalls": 2,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "figma",
+      "appName": "Figma",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 6,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "front",
+      "appName": "Front",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "github",
+      "appName": "GitHub",
+      "label": "human_reviewed",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 4,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 1,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "gitlab",
+      "appName": "GitLab",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 11,
+      "brokenUrls": 0,
+      "authWalls": 3,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "gmail",
+      "appName": "Gmail",
+      "label": "human_reviewed",
+      "authType": "oauth2",
+      "difficulty": "Hard",
+      "partial": false,
+      "stepsCount": 6,
+      "urlsChecked": 15,
+      "brokenUrls": 0,
+      "authWalls": 3,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "gong",
+      "appName": "Gong",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "google-calendar",
+      "appName": "Google Calendar",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 1,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "google-docs",
+      "appName": "Google Docs",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 1,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "google-drive",
+      "appName": "Google Drive",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 6,
+      "brokenUrls": 0,
+      "authWalls": 2,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "google-sheets",
+      "appName": "Google Sheets",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 3,
+      "urlsChecked": 7,
+      "brokenUrls": 0,
+      "authWalls": 2,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "granola",
+      "appName": "Granola",
+      "label": "agent_generated",
+      "authType": "no_public_api",
+      "difficulty": "Gated",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "greenhouse",
+      "appName": "Greenhouse",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "gusto",
+      "appName": "Gusto",
+      "label": "agent_generated",
+      "authType": "unknown",
+      "difficulty": "Gated",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 3,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "helpscout",
+      "appName": "Help Scout",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "hubspot",
+      "appName": "HubSpot",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 1,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "intercom",
+      "appName": "Intercom",
+      "label": "agent_generated",
+      "authType": "unknown",
+      "difficulty": "Gated",
+      "partial": false,
+      "stepsCount": 3,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "jira",
+      "appName": "Jira",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "lever",
+      "appName": "Lever",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Hard",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 7,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "linear",
+      "appName": "Linear",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 5,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "linkedin",
+      "appName": "LinkedIn",
+      "label": "human_reviewed",
+      "authType": "oauth2",
+      "difficulty": "Gated",
+      "partial": false,
+      "stepsCount": 4,
+      "urlsChecked": 9,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "loom",
+      "appName": "Loom",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Hard",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 2,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "mailchimp",
+      "appName": "Mailchimp",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Moderate",
+      "partial": false,
+      "stepsCount": 3,
+      "urlsChecked": 8,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "microsoft-teams",
+      "appName": "Microsoft Teams",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Moderate",
+      "partial": false,
+      "stepsCount": 3,
+      "urlsChecked": 7,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "miro",
+      "appName": "Miro",
+      "label": "agent_generated",
+      "authType": "unknown",
+      "difficulty": "Gated",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 2,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "monday",
+      "appName": "monday.com",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 1,
+      "urlsChecked": 6,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "netlify",
+      "appName": "Netlify",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 6,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "notion",
+      "appName": "Notion",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 6,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "onedrive",
+      "appName": "Microsoft OneDrive",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Moderate",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "outlook",
+      "appName": "Microsoft Outlook",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 6,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "pandadoc",
+      "appName": "PandaDoc",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "paypal",
+      "appName": "PayPal",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 8,
+      "brokenUrls": 0,
+      "authWalls": 1,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "pipedrive",
+      "appName": "Pipedrive",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Hard",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 7,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "plaid",
+      "appName": "Plaid",
+      "label": "agent_generated",
+      "authType": "unknown",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 5,
+      "urlsChecked": 9,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "postmark",
+      "appName": "Postmark",
+      "label": "human_reviewed",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": false,
+      "stepsCount": 3,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 2,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "ramp",
+      "appName": "Ramp",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 1,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "reddit",
+      "appName": "Reddit",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 3,
+      "urlsChecked": 7,
+      "brokenUrls": 0,
+      "authWalls": 2,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "resend",
+      "appName": "Resend",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 6,
+      "urlsChecked": 6,
+      "brokenUrls": 0,
+      "authWalls": 1,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "salesforce",
+      "appName": "Salesforce",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "sendgrid",
+      "appName": "SendGrid",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 6,
+      "brokenUrls": 0,
+      "authWalls": 2,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "sentry",
+      "appName": "Sentry",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 7,
+      "brokenUrls": 0,
+      "authWalls": 1,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "sharepoint",
+      "appName": "SharePoint",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Moderate",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 7,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "shopify",
+      "appName": "Shopify",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "shortcut",
+      "appName": "Shortcut",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "slack",
+      "appName": "Slack",
+      "label": "human_reviewed",
+      "authType": "oauth2",
+      "difficulty": "Moderate",
+      "partial": false,
+      "stepsCount": 5,
+      "urlsChecked": 8,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "square",
+      "appName": "Square",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "stripe",
+      "appName": "Stripe",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 8,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "supabase",
+      "appName": "Supabase",
+      "label": "agent_generated",
+      "authType": "unknown",
+      "difficulty": "Hard",
+      "partial": false,
+      "stepsCount": 1,
+      "urlsChecked": 8,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "tally",
+      "appName": "Tally",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 8,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "todoist",
+      "appName": "Todoist",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 1,
+      "urlsChecked": 9,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "trello",
+      "appName": "Trello",
+      "label": "agent_generated",
+      "authType": "unknown",
+      "difficulty": "Gated",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "twilio",
+      "appName": "Twilio",
+      "label": "agent_generated",
+      "authType": "api_key_only",
+      "difficulty": "Instant",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 6,
+      "brokenUrls": 0,
+      "authWalls": 1,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "typeform",
+      "appName": "Typeform",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 6,
+      "brokenUrls": 0,
+      "authWalls": 2,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "vercel",
+      "appName": "Vercel",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 6,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "workday",
+      "appName": "Workday",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Gated",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "x-twitter",
+      "appName": "X (Twitter)",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 1,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "xero",
+      "appName": "Xero",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 7,
+      "brokenUrls": 0,
+      "authWalls": 2,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "youtube",
+      "appName": "YouTube",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 4,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "zendesk",
+      "appName": "Zendesk",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 5,
+      "brokenUrls": 0,
+      "authWalls": 0,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    },
+    {
+      "slug": "zoho-crm",
+      "appName": "Zoho CRM",
+      "label": "agent_generated",
+      "authType": "oauth2",
+      "difficulty": "Easy",
+      "partial": false,
+      "stepsCount": 2,
+      "urlsChecked": 7,
+      "brokenUrls": 0,
+      "authWalls": 1,
+      "staleFlags": 0,
+      "vagueSteps": 0,
+      "wallOfTextSteps": 0,
+      "uncitedSteps": 0,
+      "unprovenAgentDone": 0,
+      "longDashCount": 0,
+      "totalFlags": 0,
+      "weightedScore": 0,
+      "flags": []
+    }
+  ]
+}

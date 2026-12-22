@@ -458,6 +458,9 @@ export const RunStatsSchema = z.object({
   outputTokens: z.number().int().nonnegative().default(0),
   estimatedCostUsd: z.number().nonnegative().nullable().default(null),
   modelUsed: z.string().nullable().default(null),
+  llmProvider: z.enum(['gemini', 'groq', 'none']).optional(),
+  fallbackUsed: z.boolean().optional(),
+  searchGrounded: z.boolean().optional(),
   partial: z.boolean().default(false),
   partialReasons: z.array(z.string()).default([]),
 });

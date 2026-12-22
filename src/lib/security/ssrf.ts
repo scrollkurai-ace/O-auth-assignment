@@ -3,9 +3,10 @@ import net from 'node:net';
 import type { SafeFetchOptions, SafeFetchResult } from '../interfaces';
 
 export const SAFE_FETCH_USER_AGENT = 'OAuthReadinessAgent/0.1 (+read-only-probe)';
-export const DEFAULT_TIMEOUT_MS = 8_000;
-export const DEFAULT_MAX_BYTES = 512 * 1024; // 512 KB
+export const DEFAULT_TIMEOUT_MS = 5_000;
+export const DEFAULT_MAX_BYTES = 2 * 1024 * 1024; // 2 MB
 export const MAX_ALLOWED_REDIRECTS = 5;
+const ALLOWED_PORTS = new Set(['', '80', '443']);
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
@@ -250,6 +251,10 @@ export async function validateTargetUrl(
 
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     return { ok: false, reason: `Blocked URL scheme: ${parsed.protocol}` };
+  }
+
+  if (!ALLOWED_PORTS.has(parsed.port)) {
+    return { ok: false, reason: `Blocked non-standard port: ${parsed.port} (only 80/443 allowed)` };
   }
 
   if (parsed.username || parsed.password) {

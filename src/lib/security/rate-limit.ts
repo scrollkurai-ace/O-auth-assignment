@@ -1,6 +1,7 @@
 const WINDOW_MS = 60 * 60 * 1000; // 1 hour sliding window
-const DEFAULT_RATE_LIMIT_MAX_PER_HOUR = 20;
-const DEFAULT_MAX_CONCURRENT_JOBS = 4;
+const DEFAULT_RATE_LIMIT_MAX_PER_HOUR = 5;
+const DEFAULT_MAX_CONCURRENT_JOBS = 2;
+const DEFAULT_MAX_DAILY_LIVE_RUNS = 50;
 const MAX_TRACKED_IPS = 10_000;
 
 const ipHits = new Map<string, number[]>();
@@ -19,6 +20,10 @@ export function getRateLimitMaxPerHour(): number {
 
 export function getMaxConcurrentJobs(): number {
   return parsePositiveInt(process.env.MAX_CONCURRENT_JOBS, DEFAULT_MAX_CONCURRENT_JOBS);
+}
+
+export function getMaxDailyLiveRuns(): number {
+  return parsePositiveInt(process.env.MAX_DAILY_LIVE_RUNS, DEFAULT_MAX_DAILY_LIVE_RUNS);
 }
 
 /**

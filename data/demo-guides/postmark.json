@@ -1,0 +1,668 @@
+{
+  "version": "1.0",
+  "slug": "postmark",
+  "appName": "Postmark",
+  "useCase": {
+    "label": "Public multi-tenant AI agent, server-side token storage",
+    "audience": "public",
+    "scopeTier": "narrow",
+    "tokenStorage": "server_side",
+    "appType": "ai_agent"
+  },
+  "useCaseKey": "public__narrow__server_side__ai_agent",
+  "provenance": "agent_generated",
+  "generatedAt": "2026-12-22T13:44:23.380Z",
+  "verdictCard": {
+    "appName": "Postmark",
+    "slug": "postmark",
+    "canonicalUrl": "https://postmarkapp.com",
+    "developerPortalUrl": "https://postmarkapp.com/developer/api/overview",
+    "authType": "api_key_only",
+    "shortCircuited": true,
+    "shortCircuitReason": "Postmark authenticates API requests with static Server API Tokens (X-Postmark-Server-Token) and Account API Tokens (X-Postmark-Account-Token) instead of OAuth 2.0. There is no Provider OAuth App registration, consent screen, or OAuth review flow.",
+    "difficulty": "Instant",
+    "triggeredGates": [],
+    "scoringRationale": [
+      "Instant: self_serve_signup=true, zero review/verification gates, and API-key-only auth (no OAuth app review flow)."
+    ],
+    "gates": {
+      "self_serve_signup": true,
+      "domain_or_business_verification": false,
+      "manual_review": false,
+      "demo_video": false,
+      "security_assessment": false,
+      "partner_or_contract_gate": false,
+      "paid_account_required": false,
+      "enterprise_admin_consent": false,
+      "no_public_access": false
+    },
+    "gateEvidence": {
+      "self_serve_signup": {
+        "value": true,
+        "status": "confirmed",
+        "claimIds": [
+          "pm-o1",
+          "pm-o2"
+        ],
+        "note": "Tokens are created directly inside the Postmark API Tokens tab."
+      },
+      "domain_or_business_verification": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "pm-o1"
+        ],
+        "note": "No OAuth brand/domain verification gate (note: sender signature / DKIM applies to email deliverability, not OAuth)."
+      },
+      "manual_review": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "pm-o1",
+          "pm-t3"
+        ],
+        "note": "No OAuth app review exists because Postmark does not use OAuth 2.0."
+      },
+      "demo_video": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "pm-o1"
+        ],
+        "note": "No OAuth demo video required."
+      },
+      "security_assessment": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "pm-o1"
+        ],
+        "note": "No OAuth security assessment required."
+      },
+      "partner_or_contract_gate": {
+        "value": false,
+        "status": "confirmed",
+        "claimIds": [
+          "pm-o1",
+          "pm-o3"
+        ],
+        "note": "No partner gate for API token auth."
+      },
+      "paid_account_required": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "pm-o3"
+        ],
+        "note": "POSTMARK_API_TEST works without billing; production volume pricing applies separately."
+      },
+      "enterprise_admin_consent": {
+        "value": false,
+        "status": "confirmed",
+        "claimIds": [
+          "pm-o1"
+        ],
+        "note": "Tokens are pasted manually by account/server admins."
+      },
+      "no_public_access": {
+        "value": false,
+        "status": "confirmed",
+        "claimIds": [
+          "pm-o1"
+        ],
+        "note": "Public API available via Server and Account API Tokens."
+      }
+    },
+    "ladder": [
+      {
+        "id": "L1_TEST",
+        "title": "Test (Your Own Account)",
+        "definition": "Your own developer or test account can complete authorization and call the API.",
+        "status": "ready",
+        "difficulty": "Instant",
+        "summary": "Use POSTMARK_API_TEST in the X-Postmark-Server-Token header to validate payloads immediately without sending real email.",
+        "blockers": [],
+        "prerequisites": [
+          "None for sandbox validation; Postmark account for Server Token"
+        ],
+        "claimIds": [
+          "pm-o3",
+          "pm-o4"
+        ]
+      },
+      {
+        "id": "L2_PILOT",
+        "title": "Pilot (Limited External Users)",
+        "definition": "A bounded set of external pilot users (often allowlisted test users) can authorize.",
+        "status": "ready",
+        "difficulty": "Instant",
+        "summary": "No OAuth flow or test-user cap exists. Each customer creates a Server API Token in their Postmark dashboard and stores it in your encrypted secret store.",
+        "blockers": [],
+        "prerequisites": [
+          "Encrypted per-tenant API token input field in your UI"
+        ],
+        "claimIds": [
+          "pm-o1",
+          "pm-o2",
+          "pm-t3"
+        ]
+      },
+      {
+        "id": "L3_PRODUCTION",
+        "title": "Production (Any External User)",
+        "definition": "Any external user can authorize without test-user caps, unverified warnings, or manual allowlists.",
+        "status": "not_applicable",
+        "difficulty": "Instant",
+        "summary": "Not applicable to OAuth review: Postmark has no Provider OAuth App review flow. Note that email sender verification / account approval for live deliverability is separate.",
+        "blockers": [
+          "Check Postmark account approval / sender signature requirements separately for live outbound sending."
+        ],
+        "prerequisites": [
+          "Sender signature / domain DNS for email deliverability (outside OAuth scope)"
+        ],
+        "claimIds": [
+          "pm-o1",
+          "pm-u1"
+        ]
+      },
+      {
+        "id": "L4_SCALE",
+        "title": "Scale (Production Hardened)",
+        "definition": "Rate limits, token lifetimes, listing rules, and enterprise admin consent do not break production.",
+        "status": "conditional",
+        "difficulty": "Instant",
+        "summary": "Rotate Server vs Account tokens cleanly (prefer least-privilege Server Tokens over Account Tokens) and never embed tokens in client code.",
+        "blockers": [
+          "Account Token has broad account-level privileges; avoid requesting it unless creating servers/domains."
+        ],
+        "prerequisites": [
+          "Per-tenant encrypted secret storage",
+          "Token rotation instructions in UI"
+        ],
+        "claimIds": [
+          "pm-o1",
+          "pm-o2"
+        ]
+      }
+    ],
+    "timeModel": {
+      "handsOnEffort": {
+        "min": null,
+        "max": null,
+        "unit": null,
+        "display": "Not published by Postmark (API header auth only)",
+        "basis": "Short-circuited: no OAuth app setup exists. Effort consists only of reading a Server/Account API token header.",
+        "published": false,
+        "claimIds": [
+          "pm-o1"
+        ]
+      },
+      "providerReviewWait": {
+        "min": 0,
+        "max": 0,
+        "unit": "days",
+        "display": "0 days (no OAuth app review)",
+        "basis": "Postmark uses API tokens rather than OAuth 2.0, so there is no OAuth provider review wait. Separate account anti-spam approval for sending live email is outside OAuth scope.",
+        "published": false,
+        "claimIds": [
+          "pm-o1",
+          "pm-u1"
+        ]
+      },
+      "likelyCalendarTime": {
+        "min": null,
+        "max": null,
+        "unit": null,
+        "display": "Not applicable to OAuth setup",
+        "basis": "No OAuth consent screen or app review workflow exists; refer to Postmark account approval docs for live sending readiness.",
+        "published": false,
+        "claimIds": [
+          "pm-u1"
+        ]
+      }
+    },
+    "costs": {
+      "summary": "No OAuth app registration fee exists. Payload testing via POSTMARK_API_TEST requires no paid plan; production email sending plans are separate.",
+      "tiers": [
+        "Payload test token (POSTMARK_API_TEST): works without live sending."
+      ],
+      "claimIds": [
+        "pm-o3"
+      ]
+    },
+    "biggestBlocker": "None for OAuth: Postmark does not use OAuth 2.0. You must collect per-tenant API tokens securely via a form instead of a \"Connect with Postmark\" OAuth redirect.",
+    "nextAction": "Skip OAuth setup completely. Build an encrypted Server Token input field (`X-Postmark-Server-Token`) and test payload validation against `POSTMARK_API_TEST`.",
+    "lastChecked": "2026-12-22T13:44:23.380Z",
+    "summary": "Short-circuited (non-OAuth): Postmark uses API Key auth (X-Postmark-Server-Token / X-Postmark-Account-Token), not OAuth 2.0. Zero Provider OAuth App registration or review friction: Instant setup.",
+    "claimIds": [
+      "pm-o1",
+      "pm-o2",
+      "pm-t3",
+      "pm-c1"
+    ]
+  },
+  "conceptClarification": {
+    "provider_oauth_app": "Not applicable: Postmark does not offer Provider OAuth App registration.",
+    "integration": "Your server-side HTTP client sending HTTPS requests to https://api.postmarkapp.com with X-Postmark-Server-Token (preferred least privilege) or X-Postmark-Account-Token.",
+    "user_connection": "One tenant’s pasted Postmark Server API Token (or Account Token) stored encrypted server-side: no OAuth refresh token or expiry handshake.",
+    "managed_oauth_app": "Not applicable: Composio lists Postmark as \"API Key\" auth (46 tools), not managed OAuth."
+  },
+  "managedAuthCheck": {
+    "provider": "composio",
+    "status": "not_available",
+    "docsUrl": "https://docs.composio.dev/toolkits/postmark",
+    "toolkitSlug": "postmark",
+    "managedAuthNote": "Composio lists Postmark as \"API Key\" authentication (46 tools) rather than Composio-managed OAuth, consistent with Postmark’s official docs.",
+    "pros": [
+      "Consistent tool wrappers (46 Postmark actions) if you already use Composio for agent tool execution."
+    ],
+    "cons": [
+      "Still requires collecting and entering a Postmark API token: no OAuth bypass exists because Postmark has no OAuth."
+    ],
+    "tradeoffs": [
+      "For direct SaaS integrations, calling https://api.postmarkapp.com directly with a per-tenant encrypted Server Token is minimal and avoids extra intermediaries."
+    ],
+    "claimIds": [
+      "pm-c1"
+    ],
+    "checkedAt": "2026-12-22T13:44:23.380Z"
+  },
+  "prerequisites": [
+    {
+      "id": "pm-p1",
+      "category": "technical",
+      "title": "Per-tenant encrypted token input UI",
+      "requiredForRung": "L2_PILOT",
+      "status": "required",
+      "detail": "Collect X-Postmark-Server-Token (least privilege) via HTTPS form and store encrypted at rest.",
+      "owner": "AGENT_CAN_DO",
+      "claimIds": [
+        "pm-o1"
+      ]
+    },
+    {
+      "id": "pm-p2",
+      "category": "account",
+      "title": "Postmark account & Server API Token",
+      "requiredForRung": "L2_PILOT",
+      "status": "required",
+      "detail": "Accessible from the API Tokens tab inside the Postmark server (Account Owners, Account Admins, or Server Admins).",
+      "owner": "YOU",
+      "claimIds": [
+        "pm-o1"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "number": 1,
+      "title": "Confirm absence of OAuth/OIDC discovery and verify Server Token 401 behavior",
+      "consoleUrl": "https://api.postmarkapp.com/server",
+      "exactInputs": [],
+      "owner": "AGENT_DONE",
+      "ownerProof": "Executed read-only probes at 2026-12-22T13:44:23.380Z: GET /.well-known/oauth-authorization-server -> HTTP 404; GET /.well-known/openid-configuration -> HTTP 404; GET https://api.postmarkapp.com/server (unauth) -> HTTP 401 {\"ErrorCode\":10,\"Message\":\"Request does not contain a valid Server token.\"}.",
+      "doneWhen": "Confirmed API-token-only auth scheme and short-circuited OAuth flow honestly.",
+      "targetRung": "L1_TEST",
+      "concept": "integration",
+      "notes": "Zero credentials sent.",
+      "claimIds": [
+        "pm-t1",
+        "pm-t2",
+        "pm-t3"
+      ]
+    },
+    {
+      "number": 2,
+      "title": "Validate request payloads with POSTMARK_API_TEST",
+      "consoleUrl": "https://postmarkapp.com/developer/api/overview",
+      "exactInputs": [
+        {
+          "key": "Header",
+          "value": "X-Postmark-Server-Token: POSTMARK_API_TEST",
+          "isPlaceholder": false
+        },
+        {
+          "key": "Base URL",
+          "value": "https://api.postmarkapp.com",
+          "isPlaceholder": false
+        }
+      ],
+      "owner": "AGENT_CAN_DO",
+      "ownerProof": null,
+      "doneWhen": "Integration tests verify request serialization and 401/404 handling without sending live emails.",
+      "targetRung": "L1_TEST",
+      "concept": "integration",
+      "notes": "Never use POSTMARK_API_TEST expecting actual message delivery.",
+      "claimIds": [
+        "pm-o3",
+        "pm-o4"
+      ]
+    },
+    {
+      "number": 3,
+      "title": "Collect customer Server API Token (prefer over Account Token)",
+      "consoleUrl": "https://account.postmarkapp.com",
+      "exactInputs": [
+        {
+          "key": "Server Token header",
+          "value": "X-Postmark-Server-Token: [CUSTOMER_SERVER_TOKEN]",
+          "isPlaceholder": true
+        }
+      ],
+      "owner": "YOU",
+      "ownerProof": null,
+      "doneWhen": "Customer token stored encrypted server-side and validated via GET /server.",
+      "targetRung": "L2_PILOT",
+      "concept": "user_connection",
+      "notes": "Only request X-Postmark-Account-Token if your product must manage servers/domains account-wide.",
+      "claimIds": [
+        "pm-o1",
+        "pm-o2"
+      ]
+    }
+  ],
+  "drafts": [
+    {
+      "id": "pm-d1",
+      "title": "Server Token Setup Instruction (for your customer UI)",
+      "kind": "other",
+      "status": "DRAFT",
+      "placeholders": [
+        "[YOUR_APP_NAME]"
+      ],
+      "content": "Open your Postmark Server -> API Tokens tab, copy a Server API Token, and paste it into [YOUR_APP_NAME]. Do not share your Account Token unless account-level provisioning is requested.",
+      "note": "Server Tokens scope blast radius to a single Postmark server."
+    }
+  ],
+  "gotchas": [
+    {
+      "id": "pm-g1",
+      "symptom": "Engineers look for a \"Connect with Postmark\" OAuth authorize URL.",
+      "workaround": "None exists: Postmark authenticates strictly via API token HTTP headers.",
+      "escalationPath": "Provide an encrypted API token entry field and verify with GET /server.",
+      "severity": "low",
+      "claimIds": [
+        "pm-o1",
+        "pm-t1",
+        "pm-t2"
+      ]
+    },
+    {
+      "id": "pm-g2",
+      "symptom": "Over-privileged X-Postmark-Account-Token used for simple email sending.",
+      "workaround": "Sending only needs server-level privileges.",
+      "escalationPath": "Switch to X-Postmark-Server-Token to enforce least privilege.",
+      "severity": "medium",
+      "claimIds": [
+        "pm-o1",
+        "pm-o2"
+      ]
+    }
+  ],
+  "verificationLedger": {
+    "testedItems": [
+      {
+        "probeType": "well_known_oauth",
+        "method": "GET",
+        "url": "https://postmarkapp.com/.well-known/oauth-authorization-server",
+        "requestSummary": "GET https://postmarkapp.com/.well-known/oauth-authorization-server",
+        "statusCode": 404,
+        "responseSummary": "HTTP 404 text/html (\"Postmark | Page not found\"). No OAuth authorization server metadata published.",
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": false
+      },
+      {
+        "probeType": "well_known_oidc",
+        "method": "GET",
+        "url": "https://postmarkapp.com/.well-known/openid-configuration",
+        "requestSummary": "GET https://postmarkapp.com/.well-known/openid-configuration",
+        "statusCode": 404,
+        "responseSummary": "HTTP 404 text/html (\"Postmark | Page not found\"). No OIDC discovery document published.",
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": false
+      },
+      {
+        "probeType": "api_root",
+        "method": "GET",
+        "url": "https://api.postmarkapp.com/server",
+        "requestSummary": "GET https://api.postmarkapp.com/server with no auth token header",
+        "statusCode": 401,
+        "responseSummary": "HTTP 401 application/json: {\"ErrorCode\":10,\"Message\":\"Request does not contain a valid Server token.\"}",
+        "findings": {
+          "ErrorCode": 10
+        },
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      },
+      {
+        "probeType": "composio_docs",
+        "method": "GET",
+        "url": "https://docs.composio.dev/toolkits/postmark",
+        "requestSummary": "GET https://docs.composio.dev/toolkits/postmark",
+        "statusCode": 200,
+        "responseSummary": "HTTP 200 text/html. Lists Authentication Details: \"API Key\" (46 tools): confirms no Composio-managed OAuth app.",
+        "findings": {
+          "authMethod": "API Key",
+          "managedOAuthAvailable": false
+        },
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      }
+    ],
+    "notTestedItems": [
+      "Postmark account anti-spam approval and live email sending deliverability (outside OAuth readiness scope)."
+    ],
+    "openQuestions": [
+      "Account-level sending approval timelines and domain DKIM verification steps (check Postmark deliverability docs separately)."
+    ],
+    "conflicts": [],
+    "uncitedFlags": [],
+    "stats": {
+      "pagesRead": 2,
+      "pagesBlocked": 0,
+      "claimsExtracted": 9,
+      "excerptsVerified": 5,
+      "excerptsFailed": 0,
+      "judgeSupported": 0,
+      "judgeDowngraded": 0,
+      "probesRun": 4,
+      "probeErrors": 0,
+      "durationMs": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "estimatedCostUsd": null,
+      "modelUsed": null,
+      "partial": false,
+      "partialReasons": []
+    }
+  },
+  "sources": [
+    {
+      "url": "https://postmarkapp.com/developer/api/overview",
+      "title": "Overview | Postmark Developer Documentation",
+      "type": "official",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 4,
+      "blockedReason": null
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/postmark",
+      "title": "Postmark - Composio Toolkit",
+      "type": "composio",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 1,
+      "blockedReason": null
+    }
+  ],
+  "evidence": [
+    {
+      "id": "pm-t1",
+      "tag": "TESTED",
+      "claim": "Postmark returns HTTP 404 at /.well-known/oauth-authorization-server.",
+      "excerpt": null,
+      "sourceUrl": "https://postmarkapp.com/.well-known/oauth-authorization-server",
+      "sourceTitle": "Read-only HTTP probe (well_known_oauth)",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "probe": {
+        "probeType": "well_known_oauth",
+        "method": "GET",
+        "url": "https://postmarkapp.com/.well-known/oauth-authorization-server",
+        "requestSummary": "GET https://postmarkapp.com/.well-known/oauth-authorization-server",
+        "statusCode": 404,
+        "responseSummary": "HTTP 404 text/html (\"Postmark | Page not found\"). No OAuth authorization server metadata published.",
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": false
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "pm-t2",
+      "tag": "TESTED",
+      "claim": "Postmark returns HTTP 404 at /.well-known/openid-configuration.",
+      "excerpt": null,
+      "sourceUrl": "https://postmarkapp.com/.well-known/openid-configuration",
+      "sourceTitle": "Read-only HTTP probe (well_known_oidc)",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "probe": {
+        "probeType": "well_known_oidc",
+        "method": "GET",
+        "url": "https://postmarkapp.com/.well-known/openid-configuration",
+        "requestSummary": "GET https://postmarkapp.com/.well-known/openid-configuration",
+        "statusCode": 404,
+        "responseSummary": "HTTP 404 text/html (\"Postmark | Page not found\"). No OIDC discovery document published.",
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": false
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "pm-t3",
+      "tag": "TESTED",
+      "claim": "Unauthenticated call to https://api.postmarkapp.com/server returns HTTP 401 requesting a valid Server token.",
+      "excerpt": "{\"ErrorCode\":10,\"Message\":\"Request does not contain a valid Server token.\"}",
+      "sourceUrl": "https://api.postmarkapp.com/server",
+      "sourceTitle": "Read-only HTTP probe (api_root)",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "probe": {
+        "probeType": "api_root",
+        "method": "GET",
+        "url": "https://api.postmarkapp.com/server",
+        "requestSummary": "GET https://api.postmarkapp.com/server with no auth token header",
+        "statusCode": 401,
+        "responseSummary": "HTTP 401 application/json: {\"ErrorCode\":10,\"Message\":\"Request does not contain a valid Server token.\"}",
+        "findings": {
+          "ErrorCode": 10
+        },
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "pm-o1",
+      "tag": "OFFICIAL",
+      "claim": "Postmark authenticates API requests using static HTTP headers with either a Server Token (X-Postmark-Server-Token) or Account Token (X-Postmark-Account-Token).",
+      "excerpt": "Postmark has two types of API tokens: Server Token — X-Postmark-Server-Token Used for requests that require server level privileges.",
+      "sourceUrl": "https://postmarkapp.com/developer/api/overview",
+      "sourceTitle": "Overview | Postmark Developer Documentation",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "pm-o2",
+      "tag": "OFFICIAL",
+      "claim": "Account-level requests use X-Postmark-Account-Token found in the API Tokens tab of the Postmark account.",
+      "excerpt": "Account Token — X-Postmark-Account-Token Used for requests that require account level privileges.",
+      "sourceUrl": "https://postmarkapp.com/developer/api/overview",
+      "sourceTitle": "Overview | Postmark Developer Documentation",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "pm-o3",
+      "tag": "OFFICIAL",
+      "claim": "Postmark provides the POSTMARK_API_TEST value in X-Postmark-Server-Token for non-sending payload validation.",
+      "excerpt": "You can do this by passing the POSTMARK_API_TEST value in the X-Postmark-Server-Token header field.",
+      "sourceUrl": "https://postmarkapp.com/developer/api/overview",
+      "sourceTitle": "Overview | Postmark Developer Documentation",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "pm-o4",
+      "tag": "OFFICIAL",
+      "claim": "Postmark enforces TLS encryption over HTTPS at https://api.postmarkapp.com.",
+      "excerpt": "We enforce TLS encryption by issuing requests via HTTPS. https://api.postmarkapp.com",
+      "sourceUrl": "https://postmarkapp.com/developer/api/overview",
+      "sourceTitle": "Overview | Postmark Developer Documentation",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "pm-c1",
+      "tag": "THIRD_PARTY",
+      "claim": "Composio lists Postmark authentication as \"API Key\" (46 tools), not OAuth.",
+      "excerpt": "Authentication Details API Key Tools ( 46 )",
+      "sourceUrl": "https://docs.composio.dev/toolkits/postmark",
+      "sourceTitle": "Postmark - Composio Toolkit",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched Composio documentation snapshot.",
+        "originalTag": "THIRD_PARTY",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "pm-u1",
+      "tag": "UNKNOWN",
+      "claim": "Postmark account approval / outbound sending limits for new accounts (anti-spam review) are outside OAuth app setup and were not checked in this API-auth run.",
+      "excerpt": null,
+      "sourceUrl": null,
+      "sourceTitle": null,
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "reasoning": null,
+      "howToVerify": "Check Postmark account approval and sender signature docs before sending live production mail."
+    }
+  ],
+  "scopeComparison": {
+    "narrowNotes": "Server Token (X-Postmark-Server-Token) limits access to one Postmark server.",
+    "restrictedNotes": "Account Token (X-Postmark-Account-Token) grants account-wide privileges; request only if managing servers/domains.",
+    "internalNotes": "Same static token model applies internally and externally.",
+    "publicNotes": "Public SaaS apps collect each customer’s Server API Token via an encrypted settings form rather than an OAuth consent redirect.",
+    "restrictedGatesDelta": []
+  }
+}

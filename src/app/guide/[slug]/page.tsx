@@ -37,14 +37,14 @@ export async function generateMetadata({ params, searchParams }: GuidePageProps)
 
   if (guide) {
     return {
-      title: `${guide.appName} — ${guide.verdictCard.difficulty} (${guide.verdictCard.authType})`,
+      title: `${guide.appName}: ${guide.verdictCard.difficulty} (${guide.verdictCard.authType})`,
       description: guide.verdictCard.summary,
     };
   }
 
   const name = seed?.name ?? slug.replace(/-/g, ' ');
   return {
-    title: `${name} — Not Yet Investigated`,
+    title: `${name}: Not Yet Investigated`,
     description: `Run live OAuth readiness research and verification probes for ${name}.`,
   };
 }

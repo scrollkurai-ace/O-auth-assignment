@@ -1,0 +1,915 @@
+{
+  "version": "1.0",
+  "slug": "linkedin",
+  "appName": "LinkedIn",
+  "useCase": {
+    "label": "Public multi-tenant AI agent (restricted/sensitive scopes), server-side token storage",
+    "audience": "public",
+    "scopeTier": "restricted",
+    "tokenStorage": "server_side",
+    "appType": "ai_agent"
+  },
+  "useCaseKey": "public__restricted__server_side__ai_agent",
+  "provenance": "agent_generated",
+  "generatedAt": "2026-12-22T13:44:23.380Z",
+  "verdictCard": {
+    "appName": "LinkedIn",
+    "slug": "linkedin",
+    "canonicalUrl": "https://www.linkedin.com",
+    "developerPortalUrl": "https://www.linkedin.com/developers/apps",
+    "authType": "oauth2",
+    "shortCircuited": false,
+    "shortCircuitReason": null,
+    "difficulty": "Gated",
+    "triggeredGates": [
+      "partner_or_contract_gate",
+      "manual_review",
+      "demo_video"
+    ],
+    "scoringRationale": [
+      "Gated: partner_or_contract_gate or authType=partner_only requires approval/contract before access."
+    ],
+    "gates": {
+      "self_serve_signup": true,
+      "domain_or_business_verification": false,
+      "manual_review": true,
+      "demo_video": true,
+      "security_assessment": false,
+      "partner_or_contract_gate": true,
+      "paid_account_required": false,
+      "enterprise_admin_consent": false,
+      "no_public_access": false
+    },
+    "gateEvidence": {
+      "self_serve_signup": {
+        "value": true,
+        "status": "confirmed",
+        "claimIds": [
+          "li-o4",
+          "li-o5"
+        ],
+        "note": "Developer Portal app creation plus Sign In with LinkedIn (OIDC) and Share on LinkedIn products are self-serve."
+      },
+      "domain_or_business_verification": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "li-c1"
+        ],
+        "note": "Apps must link a LinkedIn Company Page (Company Page verification applies in portal UI; verify during browser walkthrough)."
+      },
+      "manual_review": {
+        "value": true,
+        "status": "confirmed",
+        "claimIds": [
+          "li-o6"
+        ],
+        "note": "Community Management API and Advertising API are Vetted Products requiring manual application review."
+      },
+      "demo_video": {
+        "value": true,
+        "status": "confirmed",
+        "claimIds": [
+          "li-o7"
+        ],
+        "note": "Standard Tier upgrade for Community Management API requires a screencast video of every requested use case."
+      },
+      "security_assessment": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "li-o6"
+        ],
+        "note": "No third-party CASA-style audit requirement mentioned on the fetched Microsoft Learn overview pages."
+      },
+      "partner_or_contract_gate": {
+        "value": true,
+        "status": "confirmed",
+        "claimIds": [
+          "li-o3",
+          "li-o6",
+          "li-o8"
+        ],
+        "note": "Vetted Product / partner approval required for Community Management API, Advertising API, and programmatic refresh tokens."
+      },
+      "paid_account_required": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "li-o5",
+          "li-o8"
+        ],
+        "note": "Developer Portal access is free; advertising spend applies only to real ad accounts."
+      },
+      "enterprise_admin_consent": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "li-o1"
+        ],
+        "note": "Member authorization uses 3-legged OAuth consent per member."
+      },
+      "no_public_access": {
+        "value": false,
+        "status": "confirmed",
+        "claimIds": [
+          "li-o4",
+          "li-o6"
+        ],
+        "note": "Public member auth is available for approved Products."
+      }
+    },
+    "ladder": [
+      {
+        "id": "L1_TEST",
+        "title": "Test (Your Own Account)",
+        "definition": "Your own developer or test account can complete authorization and call the API.",
+        "status": "ready",
+        "difficulty": "Easy",
+        "summary": "Self-serve Developer Portal lets you immediately add \"Sign In with LinkedIn using OpenID Connect\" (openid/profile/email) and \"Share on LinkedIn\" (w_member_social).",
+        "blockers": [],
+        "prerequisites": [
+          "LinkedIn account + associated Company Page"
+        ],
+        "claimIds": [
+          "li-o4",
+          "li-o5",
+          "li-t1"
+        ]
+      },
+      {
+        "id": "L2_PILOT",
+        "title": "Pilot (Limited External Users)",
+        "definition": "A bounded set of external pilot users (often allowlisted test users) can authorize.",
+        "status": "conditional",
+        "difficulty": "Moderate",
+        "summary": "Self-serve OIDC and personal sharing work for external users, but access tokens expire after 60 days and programmatic refresh tokens are restricted to limited approved partners.",
+        "blockers": [
+          "60-day access token expiry with no self-serve refresh token",
+          "No PKCE advertised in OIDC discovery (confidential client_secret required)"
+        ],
+        "prerequisites": [
+          "Plan 60-day re-authentication UX for non-partner apps"
+        ],
+        "claimIds": [
+          "li-o2",
+          "li-o3",
+          "li-t3"
+        ]
+      },
+      {
+        "id": "L3_PRODUCTION",
+        "title": "Production (Any External User)",
+        "definition": "Any external user can authorize without test-user caps, unverified warnings, or manual allowlists.",
+        "status": "blocked",
+        "difficulty": "Gated",
+        "summary": "Company Page / Community Management API and Advertising API are Vetted Products requiring formal application approval; upgrading Community Management to Standard Tier requires a screencast video matching each use case.",
+        "blockers": [
+          "Vetted Product / partner approval gate",
+          "Screencast video required for Standard Tier",
+          "Unpublished approval timeline"
+        ],
+        "prerequisites": [
+          "Formal LinkedIn Product access application",
+          "Screencast video of each use case (Standard Tier)",
+          "Legal/business details"
+        ],
+        "claimIds": [
+          "li-o6",
+          "li-o7",
+          "li-o8",
+          "li-u1",
+          "li-u2"
+        ]
+      },
+      {
+        "id": "L4_SCALE",
+        "title": "Scale (Production Hardened)",
+        "definition": "Rate limits, token lifetimes, listing rules, and enterprise admin consent do not break production.",
+        "status": "blocked",
+        "difficulty": "Gated",
+        "summary": "Scaling requires Standard Tier upgrades (Advertising Dev Tier blocks creating ad accounts; Community Management Dev Tier limits call volume) and partner-enabled programmatic refresh tokens.",
+        "blockers": [
+          "Dev Tier volume / account caps",
+          "Programmatic refresh tokens limited to approved partners"
+        ],
+        "prerequisites": [
+          "Approved Standard Tier upgrade",
+          "Partner-enabled refresh tokens (if granted)"
+        ],
+        "claimIds": [
+          "li-o3",
+          "li-o6",
+          "li-o8"
+        ]
+      }
+    ],
+    "timeModel": {
+      "handsOnEffort": {
+        "min": null,
+        "max": null,
+        "unit": null,
+        "display": "Not published by LinkedIn",
+        "basis": "Microsoft Learn LinkedIn docs do not publish setup hours; self-serve Products add in minutes, while vetted Marketing/Community Management applications require forms + screencast prep.",
+        "published": false,
+        "claimIds": [
+          "li-u1"
+        ]
+      },
+      "providerReviewWait": {
+        "min": null,
+        "max": null,
+        "unit": null,
+        "display": "Not published (self-serve Products: instant; vetted Products: variable)",
+        "basis": "Microsoft Learn overview pages do not publish an SLA for Community Management API or Advertising API review.",
+        "published": false,
+        "claimIds": [
+          "li-u1",
+          "li-u2"
+        ]
+      },
+      "likelyCalendarTime": {
+        "min": null,
+        "max": null,
+        "unit": null,
+        "display": "Not published",
+        "basis": "Vetted Product approvals and Development -> Standard Tier upgrades depend on LinkedIn review discretion and screencast iterations.",
+        "published": false,
+        "claimIds": [
+          "li-o6",
+          "li-o7",
+          "li-u1"
+        ]
+      }
+    },
+    "costs": {
+      "summary": "No Developer Portal registration fee is stated on the fetched Microsoft Learn authentication pages; access to marketing/community APIs is gated by product approval rather than a published self-serve API fee.",
+      "tiers": [
+        "Self-serve Products (Sign In with LinkedIn OIDC, Share on LinkedIn): immediate Product tab access.",
+        "Vetted Products (Community Management API, Advertising API): Development Tier -> Standard Tier approval required."
+      ],
+      "claimIds": [
+        "li-o4",
+        "li-o5",
+        "li-o6",
+        "li-o8"
+      ]
+    },
+    "biggestBlocker": "LinkedIn gates high-value B2B APIs (Community Management API, Advertising API) AND programmatic refresh tokens behind Vetted Product / partner approval.",
+    "nextAction": "Confirm whether self-serve Products (Sign In with LinkedIn OIDC + Share on LinkedIn w_member_social) cover your use case: or immediately submit the Development Tier application for Community Management / Advertising API.",
+    "lastChecked": "2026-12-22T13:44:23.380Z",
+    "summary": "Two-speed platform: Easy self-serve for Sign In with LinkedIn (OIDC) and Share on LinkedIn (w_member_social), but Gated for Company Page / Community Management API, Advertising API, and programmatic refresh tokens (60-day access tokens otherwise).",
+    "claimIds": [
+      "li-o2",
+      "li-o3",
+      "li-o4",
+      "li-o5",
+      "li-o6"
+    ]
+  },
+  "conceptClarification": {
+    "provider_oauth_app": "The LinkedIn App created in the LinkedIn Developer Portal, linked to a Company Page, with individual Products (self-serve vs vetted) enabled under its Products tab.",
+    "integration": "Your server-side confidential OAuth 2.0 client redirecting to /oauth/v2/authorization and exchanging codes with client_secret at /oauth/v2/accessToken (no PKCE advertised in OIDC metadata).",
+    "user_connection": "One LinkedIn member’s 3-legged OAuth grant (access token with 60-day lifespan; refresh token issued only for approved partners).",
+    "managed_oauth_app": "Composio’s pre-registered LinkedIn OAuth app (\"Composio-managed OAuth available\"), which avoids registering your own app for supported scopes, though shared rate limits and Composio consent branding apply."
+  },
+  "managedAuthCheck": {
+    "provider": "composio",
+    "status": "available_with_limits",
+    "docsUrl": "https://docs.composio.dev/toolkits/linkedin",
+    "toolkitSlug": "linkedin",
+    "managedAuthNote": "Composio lists \"Composio-managed OAuth available\" (OAuth2) for LinkedIn and recommends creating your own LinkedIn app in production to avoid shared rate limits and show your own app name/logo.",
+    "pros": [
+      "Skips creating and verifying a LinkedIn Developer Portal app for initial prototypes.",
+      "Manages user connection links and encrypted token custody."
+    ],
+    "cons": [
+      "Shared rate limits and Composio branding on the LinkedIn consent screen.",
+      "Still constrained by LinkedIn’s underlying API scope permissions and 60-day token lifecycle unless partner-enabled."
+    ],
+    "tradeoffs": [
+      "Confirm the specific LinkedIn actions/scopes you need (personal posting vs Company Page/Ads) are included in the managed app before committing."
+    ],
+    "claimIds": [
+      "li-c1"
+    ],
+    "checkedAt": "2026-12-22T13:44:23.380Z"
+  },
+  "prerequisites": [
+    {
+      "id": "li-p1",
+      "category": "account",
+      "title": "LinkedIn account + Company Page URL",
+      "requiredForRung": "L1_TEST",
+      "status": "required",
+      "detail": "Creating an app in LinkedIn Developers requires associating a Company Page.",
+      "owner": "YOU",
+      "claimIds": [
+        "li-c1"
+      ]
+    },
+    {
+      "id": "li-p2",
+      "category": "technical",
+      "title": "Confidential server-side client_secret handling",
+      "requiredForRung": "L1_TEST",
+      "status": "required",
+      "detail": "Token endpoint rejects exchanges missing client_secret with HTTP 400.",
+      "owner": "AGENT_CAN_DO",
+      "claimIds": [
+        "li-t3"
+      ]
+    },
+    {
+      "id": "li-p3",
+      "category": "review",
+      "title": "Vetted Product access application",
+      "requiredForRung": "L3_PRODUCTION",
+      "status": "conditional",
+      "detail": "Required for Community Management API (company pages) and Advertising API.",
+      "owner": "YOU",
+      "claimIds": [
+        "li-o6",
+        "li-o8"
+      ]
+    },
+    {
+      "id": "li-p4",
+      "category": "video",
+      "title": "Use-case screencast video (Standard Tier)",
+      "requiredForRung": "L3_PRODUCTION",
+      "status": "conditional",
+      "detail": "Required when upgrading Community Management API from Development Tier to Standard Tier.",
+      "owner": "YOU",
+      "claimIds": [
+        "li-o7"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "number": 1,
+      "title": "Run read-only probes on LinkedIn OIDC discovery and OAuth endpoints",
+      "consoleUrl": "https://www.linkedin.com/oauth/.well-known/openid-configuration",
+      "exactInputs": [],
+      "owner": "AGENT_DONE",
+      "ownerProof": "Executed read-only probes at 2026-12-22T13:44:23.380Z: GET /oauth/.well-known/openid-configuration -> HTTP 200 JSON (openid/profile/email; no PKCE/DCR); GET /oauth/v2/authorization dummy -> HTTP 200 HTML; POST /oauth/v2/accessToken missing client_secret -> HTTP 400 invalid_request.",
+      "doneWhen": "Verified OAuth endpoints and confidential-client requirement without credentials.",
+      "targetRung": "L1_TEST",
+      "concept": "integration",
+      "notes": "No LinkedIn app was created during probe.",
+      "claimIds": [
+        "li-t1",
+        "li-t2",
+        "li-t3"
+      ]
+    },
+    {
+      "number": 2,
+      "title": "Create LinkedIn App and add self-serve Products",
+      "consoleUrl": "https://www.linkedin.com/developers/apps",
+      "exactInputs": [
+        {
+          "key": "Company Page URL",
+          "value": "https://www.linkedin.com/company/[YOUR_COMPANY]",
+          "isPlaceholder": true
+        },
+        {
+          "key": "Authorized redirect URL",
+          "value": "https://[YOUR_DOMAIN]/api/oauth/linkedin/callback",
+          "isPlaceholder": true
+        },
+        {
+          "key": "Self-serve Products",
+          "value": "Sign In with LinkedIn using OpenID Connect; Share on LinkedIn",
+          "isPlaceholder": false
+        }
+      ],
+      "owner": "YOU",
+      "ownerProof": null,
+      "doneWhen": "Auth tab shows openid, profile, email, and/or w_member_social scopes.",
+      "targetRung": "L1_TEST",
+      "concept": "provider_oauth_app",
+      "notes": "Self-serve Products unlock immediately without partner approval.",
+      "claimIds": [
+        "li-o4",
+        "li-o5",
+        "li-c1"
+      ]
+    },
+    {
+      "number": 3,
+      "title": "Implement 3-legged OAuth flow with 60-day expiry handling",
+      "consoleUrl": null,
+      "exactInputs": [
+        {
+          "key": "Authorize URL",
+          "value": "https://www.linkedin.com/oauth/v2/authorization",
+          "isPlaceholder": false
+        },
+        {
+          "key": "Token URL",
+          "value": "https://www.linkedin.com/oauth/v2/accessToken",
+          "isPlaceholder": false
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/x-www-form-urlencoded",
+          "isPlaceholder": false
+        }
+      ],
+      "owner": "AGENT_CAN_DO",
+      "ownerProof": null,
+      "doneWhen": "Server exchanges code with client_secret, stores expires_in (60 days), and prompts member re-authentication if refresh tokens are not enabled.",
+      "targetRung": "L2_PILOT",
+      "concept": "integration",
+      "notes": "Do not assume refresh_token is returned unless LinkedIn enables programmatic refresh tokens for your app.",
+      "claimIds": [
+        "li-o1",
+        "li-o2",
+        "li-o3",
+        "li-t3"
+      ]
+    },
+    {
+      "number": 4,
+      "title": "Apply for Vetted Products (Community Management / Advertising API) if needed",
+      "consoleUrl": "https://www.linkedin.com/developers/apps",
+      "exactInputs": [
+        {
+          "key": "Target Tier",
+          "value": "Development Tier first, then Standard Tier upgrade + screencast video",
+          "isPlaceholder": false
+        }
+      ],
+      "owner": "YOU",
+      "ownerProof": null,
+      "doneWhen": "LinkedIn approves Product access under the Products tab.",
+      "targetRung": "L3_PRODUCTION",
+      "concept": "provider_oauth_app",
+      "notes": "Skip this step if you only need Sign In with LinkedIn OIDC or personal-profile sharing.",
+      "claimIds": [
+        "li-o6",
+        "li-o7",
+        "li-o8"
+      ]
+    }
+  ],
+  "drafts": [
+    {
+      "id": "li-d1",
+      "title": "Redirect URL Configuration",
+      "kind": "redirect_uri",
+      "status": "DRAFT",
+      "placeholders": [
+        "[YOUR_DOMAIN]"
+      ],
+      "content": "https://[YOUR_DOMAIN]/api/oauth/linkedin/callback",
+      "note": "Must match the exact redirect_uri parameter sent in authorization and token exchange requests."
+    },
+    {
+      "id": "li-d2",
+      "title": "Community Management API Screencast Outline (Standard Tier)",
+      "kind": "reviewer_instructions",
+      "status": "DRAFT",
+      "placeholders": [
+        "[YOUR_APP_NAME]",
+        "[COMPANY_PAGE_NAME]"
+      ],
+      "content": "1. Show member authentication via [YOUR_APP_NAME] OAuth consent.\n2. Demonstrate every use case listed in your Standard Tier access request form against [COMPANY_PAGE_NAME].\n3. Highlight how data is surfaced strictly inside your product and revoked on disconnect.",
+      "note": "Use cases in the video must match the access request form verbatim."
+    }
+  ],
+  "gotchas": [
+    {
+      "id": "li-g1",
+      "symptom": "No refresh_token returned in token exchange response.",
+      "workaround": "Expected unless your app is in LinkedIn’s limited approved-partner program for programmatic refresh tokens.",
+      "escalationPath": "Schedule proactive user notifications before the 60-day access token expires so members re-authorize cleanly.",
+      "severity": "high",
+      "claimIds": [
+        "li-o2",
+        "li-o3"
+      ]
+    },
+    {
+      "id": "li-g2",
+      "symptom": "App cannot manage Company Pages or create ad accounts despite working OAuth login.",
+      "workaround": "OIDC and Share on LinkedIn only cover member identity and personal posts (w_member_social). Company Pages require Community Management API; Ad creation requires Advertising API Standard Tier.",
+      "escalationPath": "Apply for the specific Vetted Product under the Products tab in LinkedIn Developers.",
+      "severity": "blocker",
+      "claimIds": [
+        "li-o5",
+        "li-o6",
+        "li-o8"
+      ]
+    },
+    {
+      "id": "li-g3",
+      "symptom": "Legacy r_liteprofile / r_emailaddress scopes fail on new apps.",
+      "workaround": "Microsoft Learn overview still references legacy scope examples while newer self-serve onboarding uses Sign In with LinkedIn using OpenID Connect (openid, profile, email).",
+      "escalationPath": "Enable OpenID Connect under Products and verify exact scope names shown in your app’s Auth tab.",
+      "severity": "medium",
+      "claimIds": [
+        "li-o4",
+        "li-t1"
+      ]
+    }
+  ],
+  "verificationLedger": {
+    "testedItems": [
+      {
+        "probeType": "well_known_oidc",
+        "method": "GET",
+        "url": "https://www.linkedin.com/oauth/.well-known/openid-configuration",
+        "requestSummary": "GET https://www.linkedin.com/oauth/.well-known/openid-configuration",
+        "statusCode": 200,
+        "responseSummary": "HTTP 200 application/json. Advertises issuer https://www.linkedin.com/oauth, authorization_endpoint /oauth/v2/authorization, token_endpoint /oauth/v2/accessToken, userinfo_endpoint https://api.linkedin.com/v2/userinfo, scopes [\"openid\",\"profile\",\"email\"]. No code_challenge_methods_supported or registration_endpoint advertised.",
+        "findings": {
+          "issuer": "https://www.linkedin.com/oauth",
+          "pkceAdvertised": false,
+          "dcrAdvertised": false
+        },
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      },
+      {
+        "probeType": "auth_endpoint",
+        "method": "GET",
+        "url": "https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=oauth-readiness-probe-invalid&redirect_uri=https%3A%2F%2Fexample.com%2Fcallback&scope=openid",
+        "requestSummary": "GET LinkedIn OAuth v2 authorization endpoint with dummy client_id=oauth-readiness-probe-invalid",
+        "statusCode": 200,
+        "responseSummary": "HTTP 200 text/html (LinkedIn error/authorization shell page). Endpoint reachable.",
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      },
+      {
+        "probeType": "token_endpoint",
+        "method": "POST",
+        "url": "https://www.linkedin.com/oauth/v2/accessToken",
+        "requestSummary": "POST dummy authorization_code exchange without client_secret",
+        "statusCode": 400,
+        "responseSummary": "HTTP 400 application/json: {\"error\":\"invalid_request\",\"error_description\":\"A required parameter \\\"client_secret\\\" is missing\"}",
+        "findings": {
+          "error": "invalid_request"
+        },
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      },
+      {
+        "probeType": "composio_docs",
+        "method": "GET",
+        "url": "https://docs.composio.dev/toolkits/linkedin",
+        "requestSummary": "GET https://docs.composio.dev/toolkits/linkedin",
+        "statusCode": 200,
+        "responseSummary": "HTTP 200 text/html. Lists \"Composio-managed OAuth available\" (OAuth2). Notes creating your own LinkedIn app avoids shared rate limits and shows your own app name/logo.",
+        "findings": {
+          "managedOAuthAvailable": true
+        },
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      }
+    ],
+    "notTestedItems": [
+      "LinkedIn Developer Portal app creation and Company Page verification UI.",
+      "Vetted Product application form questions and review response time."
+    ],
+    "openQuestions": [
+      "Exact review turnaround SLA for Community Management API and Advertising API (not published on fetched Microsoft Learn pages).",
+      "Exact eligibility rules for programmatic refresh tokens beyond \"limited set of partners\"."
+    ],
+    "conflicts": [],
+    "uncitedFlags": [],
+    "stats": {
+      "pagesRead": 6,
+      "pagesBlocked": 0,
+      "claimsExtracted": 14,
+      "excerptsVerified": 9,
+      "excerptsFailed": 0,
+      "judgeSupported": 0,
+      "judgeDowngraded": 0,
+      "probesRun": 4,
+      "probeErrors": 0,
+      "durationMs": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "estimatedCostUsd": null,
+      "modelUsed": null,
+      "partial": false,
+      "partialReasons": []
+    }
+  },
+  "sources": [
+    {
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authentication",
+      "title": "Authenticating with OAuth 2.0 Overview - LinkedIn",
+      "type": "official",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 1,
+      "blockedReason": null
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow",
+      "title": "LinkedIn 3-Legged OAuth Flow",
+      "type": "official",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 2,
+      "blockedReason": null
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/sign-in-with-linkedin-v2",
+      "title": "Sign In with LinkedIn using OpenID Connect",
+      "type": "official",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 1,
+      "blockedReason": null
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin",
+      "title": "Share on LinkedIn",
+      "type": "official",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 1,
+      "blockedReason": null
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management/community-management-overview?view=li-lms-2026-11",
+      "title": "Community Management - Overview",
+      "type": "official",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 2,
+      "blockedReason": null
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/linkedin/marketing/getting-started?view=li-lms-2026-11",
+      "title": "LinkedIn Marketing Key Concepts",
+      "type": "official",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 1,
+      "blockedReason": null
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/linkedin",
+      "title": "LinkedIn - Composio Toolkit",
+      "type": "composio",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 1,
+      "blockedReason": null
+    }
+  ],
+  "evidence": [
+    {
+      "id": "li-t1",
+      "tag": "TESTED",
+      "claim": "LinkedIn OIDC discovery endpoint responds HTTP 200 JSON listing openid/profile/email scopes and does not advertise PKCE or DCR.",
+      "excerpt": "\"issuer\" : \"https://www.linkedin.com/oauth\"",
+      "sourceUrl": "https://www.linkedin.com/oauth/.well-known/openid-configuration",
+      "sourceTitle": "Read-only HTTP probe (well_known_oidc)",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "probe": {
+        "probeType": "well_known_oidc",
+        "method": "GET",
+        "url": "https://www.linkedin.com/oauth/.well-known/openid-configuration",
+        "requestSummary": "GET https://www.linkedin.com/oauth/.well-known/openid-configuration",
+        "statusCode": 200,
+        "responseSummary": "HTTP 200 application/json. Advertises issuer https://www.linkedin.com/oauth, authorization_endpoint /oauth/v2/authorization, token_endpoint /oauth/v2/accessToken, userinfo_endpoint https://api.linkedin.com/v2/userinfo, scopes [\"openid\",\"profile\",\"email\"]. No code_challenge_methods_supported or registration_endpoint advertised.",
+        "findings": {
+          "issuer": "https://www.linkedin.com/oauth",
+          "pkceAdvertised": false,
+          "dcrAdvertised": false
+        },
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "li-t2",
+      "tag": "TESTED",
+      "claim": "LinkedIn OAuth v2 authorization endpoint is reachable via HTTP GET with a dummy client_id.",
+      "excerpt": null,
+      "sourceUrl": "https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=oauth-readiness-probe-invalid&redirect_uri=https%3A%2F%2Fexample.com%2Fcallback&scope=openid",
+      "sourceTitle": "Read-only HTTP probe (auth_endpoint)",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "probe": {
+        "probeType": "auth_endpoint",
+        "method": "GET",
+        "url": "https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=oauth-readiness-probe-invalid&redirect_uri=https%3A%2F%2Fexample.com%2Fcallback&scope=openid",
+        "requestSummary": "GET LinkedIn OAuth v2 authorization endpoint with dummy client_id=oauth-readiness-probe-invalid",
+        "statusCode": 200,
+        "responseSummary": "HTTP 200 text/html (LinkedIn error/authorization shell page). Endpoint reachable.",
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "li-t3",
+      "tag": "TESTED",
+      "claim": "LinkedIn token endpoint responds HTTP 400 JSON rejecting requests missing client_secret (confidential client flow).",
+      "excerpt": "client_secret",
+      "sourceUrl": "https://www.linkedin.com/oauth/v2/accessToken",
+      "sourceTitle": "Read-only HTTP probe (token_endpoint)",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "probe": {
+        "probeType": "token_endpoint",
+        "method": "POST",
+        "url": "https://www.linkedin.com/oauth/v2/accessToken",
+        "requestSummary": "POST dummy authorization_code exchange without client_secret",
+        "statusCode": 400,
+        "responseSummary": "HTTP 400 application/json: {\"error\":\"invalid_request\",\"error_description\":\"A required parameter \\\"client_secret\\\" is missing\"}",
+        "findings": {
+          "error": "invalid_request"
+        },
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "li-o1",
+      "tag": "OFFICIAL",
+      "claim": "LinkedIn supports Member Authorization (3-legged OAuth) and Application Authorization (2-legged OAuth Client Credentials Flow; not supported by all APIs).",
+      "excerpt": "There are two types of Authorization Flows available: Member Authorization (3-legged OAuth) Application Authorization (2-legged OAuth)",
+      "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authentication",
+      "sourceTitle": "Authenticating with OAuth 2.0 Overview - LinkedIn | Microsoft Learn",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "li-o2",
+      "tag": "OFFICIAL",
+      "claim": "LinkedIn issues access tokens with a 60-day lifespan (expires_in: 5184000).",
+      "excerpt": "Currently, all access tokens are issued with a 60-day lifespan.",
+      "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow",
+      "sourceTitle": "LinkedIn 3-Legged OAuth Flow - LinkedIn | Microsoft Learn",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "li-o3",
+      "tag": "OFFICIAL",
+      "claim": "Programmatic refresh tokens are restricted to a limited set of approved partners; other apps must re-authenticate users after 60 days.",
+      "excerpt": "Programmatic refresh tokens are available for a limited set of partners.",
+      "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow",
+      "sourceTitle": "LinkedIn 3-Legged OAuth Flow - LinkedIn | Microsoft Learn",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "li-o4",
+      "tag": "OFFICIAL",
+      "claim": "Sign In with LinkedIn using OpenID Connect is a self-serve Product under /consumer/integrations/self-serve providing openid/profile/email scopes (and does not verify user identities).",
+      "excerpt": "OpenID Connect (OIDC) is an identity layer built on top of OAuth 2.0, enabling applications to authenticate members and obtain lite profile information about the member.",
+      "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/sign-in-with-linkedin-v2",
+      "sourceTitle": "Sign In with LinkedIn using OpenID Connect - LinkedIn | Microsoft Learn",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "li-o5",
+      "tag": "OFFICIAL",
+      "claim": "Share on LinkedIn is a self-serve Product added from the Products tab that grants w_member_social to post on behalf of the authenticated member.",
+      "excerpt": "navigate to the Products tab, and add the Share on LinkedIn product which will grant you w_member_social .",
+      "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin",
+      "sourceTitle": "Share on LinkedIn - LinkedIn | Microsoft Learn",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "li-o6",
+      "tag": "OFFICIAL",
+      "claim": "Community Management API is a Vetted Product with Development Tier (limited call volume) and Standard Tier (requires upgrade request + screencast video matching each requested use case).",
+      "excerpt": "Community Management API Vetted Product with development and standard tiers.",
+      "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management/community-management-overview?view=li-lms-2026-11",
+      "sourceTitle": "Community Management - Overview - LinkedIn | Microsoft Learn",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "li-o7",
+      "tag": "OFFICIAL",
+      "claim": "Upgrading to Community Management Standard Tier requires a screencast video demonstrating each requested use case.",
+      "excerpt": "When applying for Standard Tier, provide a screencast video demonstrating each use case specified in your access request form",
+      "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management/community-management-overview?view=li-lms-2026-11",
+      "sourceTitle": "Community Management - Overview - LinkedIn | Microsoft Learn",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "li-o8",
+      "tag": "OFFICIAL",
+      "claim": "Advertising API starts in Development Tier (cannot create new ad accounts through the API in Development Tier; only configured accounts in the Ad Accounts tab can be managed).",
+      "excerpt": "You can't create new accounts through the API in the Development Tier.",
+      "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/marketing/getting-started?view=li-lms-2026-11",
+      "sourceTitle": "Key Concepts - LinkedIn | Microsoft Learn",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "li-c1",
+      "tag": "THIRD_PARTY",
+      "claim": "Composio lists \"Composio-managed OAuth available\" for LinkedIn (OAuth2) and notes that creating your own LinkedIn app requires associating a Company Page URL.",
+      "excerpt": "Enter the app name, your company",
+      "sourceUrl": "https://docs.composio.dev/toolkits/linkedin",
+      "sourceTitle": "LinkedIn - Composio Toolkit",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched Composio documentation snapshot.",
+        "originalTag": "THIRD_PARTY",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "li-u1",
+      "tag": "UNKNOWN",
+      "claim": "Official review turnaround timeline for LinkedIn Community Management API / Advertising API Development & Standard Tier applications is not published on the fetched Microsoft Learn pages.",
+      "excerpt": null,
+      "sourceUrl": null,
+      "sourceTitle": null,
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "reasoning": null,
+      "howToVerify": "Check the Products tab status inside the LinkedIn Developer Portal after submitting your access request form."
+    },
+    {
+      "id": "li-u2",
+      "tag": "UNKNOWN",
+      "claim": "LinkedIn Partner / Marketing API approval criteria and exact eligibility thresholds vary by product and are evaluated at LinkedIn’s discretion.",
+      "excerpt": null,
+      "sourceUrl": null,
+      "sourceTitle": null,
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "reasoning": null,
+      "howToVerify": "Submit the product-specific access request form in LinkedIn Developer Portal (My Apps -> Products) with your legal company details and use-case video."
+    }
+  ],
+  "scopeComparison": {
+    "narrowNotes": "Self-serve Products (\"Sign In with LinkedIn using OpenID Connect\" for openid/profile/email and \"Share on LinkedIn\" for w_member_social) do NOT require partner review: only 60-day re-auth applies.",
+    "restrictedNotes": "Company Page management (Community Management API) and Ads management (Advertising API) are Vetted Products requiring Development Tier approval and Standard Tier upgrade (+ screencast video).",
+    "internalNotes": "Even for internal company use, Community Management API and Advertising API still require LinkedIn Product approval (no internal bypass documented).",
+    "publicNotes": "Public multi-tenant B2B apps targeting Company Pages or Ads face a formal Gated approval process; consumer login/personal share apps are self-serve.",
+    "restrictedGatesDelta": []
+  }
+}

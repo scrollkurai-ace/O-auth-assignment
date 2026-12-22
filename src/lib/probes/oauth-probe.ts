@@ -271,11 +271,11 @@ export async function probeOAuth(
       } else if (parsed) {
         responseSummary = `Valid JSON discovery document (${parsed.summary}).`;
       } else if (res.status === 404) {
-        responseSummary = 'HTTP 404 — no discovery document published at this well-known path.';
+        responseSummary = 'HTTP 404: no discovery document published at this well-known path.';
       } else if (res.ok) {
-        responseSummary = `HTTP ${res.status} (${res.contentType || 'unknown content-type'}) — response was not valid OAuth/OIDC discovery JSON.`;
+        responseSummary = `HTTP ${res.status} (${res.contentType || 'unknown content-type'}): response was not valid OAuth/OIDC discovery JSON.`;
       } else {
-        responseSummary = `HTTP ${res.status ?? 'none'} — discovery metadata not returned.`;
+        responseSummary = `HTTP ${res.status ?? 'none'}: discovery metadata not returned.`;
       }
 
       const probe: ProbeRecord = {

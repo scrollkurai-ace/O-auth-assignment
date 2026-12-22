@@ -124,6 +124,32 @@ export function computeDifficulty(
   return { difficulty: 'Easy', triggeredGates, rationale, score };
 }
 
+/**
+ * Deterministic Readiness Ladder invariant:
+ * If L3_PRODUCTION is blocked, L4_SCALE cannot be reported as ready.
+ * Caps L4_SCALE to "blocked" with an explicit explanatory note without mutating input.
+ */
+export function enforceLadderInvariant(ladder: ReadinessRung[]): ReadinessRung[] {
+  const l3 = ladder.find((r) => r.id === 'L3_PRODUCTION');
+  if (!l3 || l3.status !== 'blocked') {
+    return ladder.map((r) => ({ ...r }));
+  }
+  const capNote = 'Capped by L3 Production blocker';
+  return ladder.map((r) => {
+    if (r.id === 'L4_SCALE' && r.status === 'ready') {
+      const hasNote =
+        r.summary.includes(capNote) || r.blockers.some((b) => b.includes(capNote));
+      return {
+        ...r,
+        status: 'blocked' as const,
+        summary: hasNote ? r.summary : `${r.summary} (${capNote}.)`,
+        blockers: hasNote ? r.blockers : [capNote, ...r.blockers],
+      };
+    }
+    return { ...r };
+  });
+}
+
 export interface UseCaseEvaluation {
   effectiveGates: BooleanGates;
   rubric: RubricResult;
@@ -132,7 +158,7 @@ export interface UseCaseEvaluation {
 }
 
 /**
- * Re-evaluates gates, difficulty, and L1–L4 readiness when toggling
+ * Re-evaluates gates, difficulty, and L1-L4 readiness when toggling
  * internal vs. public audience or narrow vs. restricted scope tier.
  * Never mutates the original base gates stored in the guide.
  */
@@ -244,7 +270,12 @@ export function evaluateForUseCase(
     return { ...rung, definition: baseMeta.definition };
   });
 
-  return { effectiveGates, rubric, ladder, adjustmentNotes };
+  return {
+    effectiveGates,
+    rubric,
+    ladder: enforceLadderInvariant(ladder),
+    adjustmentNotes,
+  };
 }
 
 export interface IntegrityReport {

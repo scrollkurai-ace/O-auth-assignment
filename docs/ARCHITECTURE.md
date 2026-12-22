@@ -1,4 +1,4 @@
-# Architecture — OAuth App Readiness Agent
+# Architecture: OAuth App Readiness Agent
 
 This document summarizes the implemented architecture, data model, API contracts, deterministic scoring rubric, verification pipeline, and security boundaries of the OAuth App Readiness Agent.
 
@@ -6,20 +6,20 @@ This document summarizes the implemented architecture, data model, API contracts
 
 ## 1. Pipeline Stages (`src/lib/pipeline/`)
 
-`runPipeline(params: RunPipelineParams)` in [`src/lib/pipeline/orchestrator.ts`](../src/lib/pipeline/orchestrator.ts) executes seven sequential stages (with independent read-only probes run in parallel where safe) under a hard `PIPELINE_MAX_DURATION_MS` `AbortController` deadline (default 90s, bounded 10s–180s), streaming `SSEEvent` updates along the way:
+`runPipeline(params: RunPipelineParams)` in [`src/lib/pipeline/orchestrator.ts`](../src/lib/pipeline/orchestrator.ts) executes seven sequential stages (with independent read-only probes run in parallel where safe) under a hard `PIPELINE_MAX_DURATION_MS` `AbortController` deadline (default 90s, bounded 10s-180s), streaming `SSEEvent` updates along the way:
 
-1. **`resolve` (`resolve.ts`)** — Normalizes app name or URL into `ResolveResult` (canonical name, slug, official domains, developer portal URL, candidate docs URLs). Checks `data/seed-apps.json` first, then LLM + optional Google Search grounding. Emits `ambiguity` with selectable `candidates` when input is ambiguous.
-2. **`classify` (`classify.ts`)** — Determines `authType` (`oauth2 | oauth1a | api_key_only | no_public_api | partner_only | unknown`). Non-OAuth providers (`api_key_only`, `no_public_api`, `partner_only`) set `shortCircuit: true` so the pipeline produces an honest short-circuited guide instead of inventing OAuth endpoints. Emits an early `partial_verdict` event once classification and the Composio check finish.
-3. **`research` (`research.ts`)** — Discovers and fetches up to `PIPELINE_MAX_PAGES` (default 8, max 15) official documentation and blocker pages exclusively through `deps.safeFetch`. Strips HTML scripts/styles and preserves normalized per-URL raw text in memory for deterministic substring matching. Records blocked/401/403/404/JS-shell URLs honestly.
-4. **`verify` (`verify.ts`)** — Two-stage claim grounding:
+1. **`resolve` (`resolve.ts`)**: Normalizes app name or URL into `ResolveResult` (canonical name, slug, official domains, developer portal URL, candidate docs URLs). Checks `data/seed-apps.json` first, then LLM + optional Google Search grounding. Emits `ambiguity` with selectable `candidates` when input is ambiguous.
+2. **`classify` (`classify.ts`)**: Determines `authType` (`oauth2 | oauth1a | api_key_only | no_public_api | partner_only | unknown`). Non-OAuth providers (`api_key_only`, `no_public_api`, `partner_only`) set `shortCircuit: true` so the pipeline produces an honest short-circuited guide instead of inventing OAuth endpoints. Emits an early `partial_verdict` event once classification and the Composio check finish.
+3. **`research` (`research.ts`)**: Discovers and fetches up to `PIPELINE_MAX_PAGES` (default 8, max 15) official documentation and blocker pages exclusively through `deps.safeFetch`. Strips HTML scripts/styles and preserves normalized per-URL raw text in memory for deterministic substring matching. Records blocked/401/403/404/JS-shell URLs honestly.
+4. **`verify` (`verify.ts`)**: Two-stage claim grounding:
    - **Deterministic substring check (`verifyExcerptInText`)**: Unicode NFKC normalization, zero-width/NBSP cleanup, smart-quote/dash folding, whitespace collapse, lowercase match (minimum 8 chars after stripping outer quotes/ellipses). Any `OFFICIAL` or `THIRD_PARTY` claim failing this check is downgraded rather than passed silently.
    - **Lightweight LLM judge (`GEMINI_JUDGE_MODEL`, default `gemini-2.5-flash-lite`)**: Receives only `(claim, excerpt)` inside `<untrusted_source>` delimiters to verify semantic support.
-   - **Conflict detection**: Flags `OFFICIAL` vs `THIRD_PARTY` disagreements on topics like `review_timeline`, `test_user_cap`, `security_assessment`, `rate_limits`, `token_lifetime`, and `pricing` (`resolution: 'official_wins'` — never averaged).
-5. **`probe` (`src/lib/probes/`)** — Runs safe, credential-free, read-only probes in parallel:
+   - **Conflict detection**: Flags `OFFICIAL` vs `THIRD_PARTY` disagreements on topics like `review_timeline`, `test_user_cap`, `security_assessment`, `rate_limits`, `token_lifetime`, and `pricing` (`resolution: 'official_wins'`: never averaged).
+5. **`probe` (`src/lib/probes/`)**: Runs safe, credential-free, read-only probes in parallel:
    - `oauth-probe.ts`: Probes `/.well-known/oauth-authorization-server` and `/.well-known/openid-configuration`, checks liveness of discovered auth/token endpoints using dummy `client_id=oauth-readiness-probe-invalid`, and checks `developerPortalUrl` for login/SSO walls.
    - `composio-check.ts`: Fetches `https://docs.composio.dev/toolkits/managed-auth` and `https://docs.composio.dev/toolkits/<slug>` to determine managed OAuth availability honestly (returning `unknown` when unreachable or ambiguous).
-6. **`synthesize` (`synthesize.ts`)** — Assembles a `GuideSchema`-valid `Guide` strictly referencing verified `evidence[]` IDs, computes `difficulty`, `triggeredGates`, and `scoringRationale` via `computeDifficulty()`, populates all 4 ladder rungs (`L1_TEST`–`L4_SCALE`), 3 separate `timeModel` ranges, `DRAFT` copy blocks with `[PLACEHOLDERS]`, and runs `checkClaimIntegrity(guide)` recording any `uncitedFlags`.
-7. **`publish` (`orchestrator.ts`)** — Persists the guide (`saveGuide`) and telemetry row (`recordGuideRun`), then emits `guide_ready` and `done`. DB write errors are caught so streaming still completes cleanly.
+6. **`synthesize` (`synthesize.ts`)**: Assembles a `GuideSchema`-valid `Guide` strictly referencing verified `evidence[]` IDs, computes `difficulty`, `triggeredGates`, and `scoringRationale` via `computeDifficulty()`, populates all 4 ladder rungs (`L1_TEST`-`L4_SCALE`), 3 separate `timeModel` ranges, `DRAFT` copy blocks with `[PLACEHOLDERS]`, and runs `checkClaimIntegrity(guide)` recording any `uncitedFlags`.
+7. **`publish` (`orchestrator.ts`)**: Persists the guide (`saveGuide`) and telemetry row (`recordGuideRun`), then emits `guide_ready` and `done`. DB write errors are caught so streaming still completes cleanly.
 
 ### Graceful Degradation
 
@@ -73,9 +73,9 @@ CREATE INDEX IF NOT EXISTS idx_guides_updated ON guides (updated_at DESC);
 | Endpoint | Request | Response |
 | --- | --- | --- |
 | `POST /api/generate` | JSON matching `GenerateRequestSchema`: `{ query, slug?, useCase?, refresh?, selectedCandidate? }` | `text/event-stream` emitting `data: <SSEEvent>\n\n` frames |
-| `GET /api/guides` | — | `200 GuidesListResponse`: merged `apps[]` (seeds + demo files + DB custom apps) and status `counts` |
+| `GET /api/guides` |: | `200 GuidesListResponse`: merged `apps[]` (seeds + demo files + DB custom apps) and status `counts` |
 | `GET /api/guides/[slug]?useCase=<key>` | Optional `useCase` query param; slug validated against `/^[a-z0-9-]+$/` | `200 { guide, source: 'db' \| 'demo_seed' }` or `404 { error, slug, seed? }` |
-| `GET /api/health` | — | `200` (`503` if DB unreachable) `HealthResponse` (`ok`, `dbReady`, `geminiConfigured`, `model`, `judgeModel`, `searchGrounding`, `storageMode`) |
+| `GET /api/health` |: | `200` (`503` if DB unreachable) `HealthResponse` (`ok`, `dbReady`, `geminiConfigured`, `model`, `judgeModel`, `searchGrounding`, `storageMode`) |
 
 ### `SSEEventSchema` Event Types
 
@@ -87,11 +87,11 @@ CREATE INDEX IF NOT EXISTS idx_guides_updated ON guides (updated_at DESC);
 
 `computeDifficulty(gates: BooleanGates, authType: AuthType)` computes the tier deterministically with strict precedence:
 
-1. **`Gated`** — if `no_public_access` / `authType === 'no_public_api'` (+100), OR `partner_or_contract_gate` / `authType === 'partner_only'` (+80), OR `!self_serve_signup` (+40).
-2. **`Hard`** — if `security_assessment` (+40), OR the combined review stack (`manual_review && demo_video && domain_or_business_verification`).
-3. **`Moderate`** — if any of `manual_review` (+20), `demo_video` (+15), `domain_or_business_verification` (+15), `enterprise_admin_consent` (+10), or `paid_account_required` (+10) is `true`.
-4. **`Instant`** — if `self_serve_signup === true`, zero friction gates triggered, and `authType === 'api_key_only'`.
-5. **`Easy`** — otherwise (`self_serve_signup === true`, zero friction gates triggered).
+1. **`Gated`**: if `no_public_access` / `authType === 'no_public_api'` (+100), OR `partner_or_contract_gate` / `authType === 'partner_only'` (+80), OR `!self_serve_signup` (+40).
+2. **`Hard`**: if `security_assessment` (+40), OR the combined review stack (`manual_review && demo_video && domain_or_business_verification`).
+3. **`Moderate`**: if any of `manual_review` (+20), `demo_video` (+15), `domain_or_business_verification` (+15), `enterprise_admin_consent` (+10), or `paid_account_required` (+10) is `true`.
+4. **`Instant`**: if `self_serve_signup === true`, zero friction gates triggered, and `authType === 'api_key_only'`.
+5. **`Easy`**: otherwise (`self_serve_signup === true`, zero friction gates triggered).
 
 ### Use-Case Re-Evaluation (`evaluateForUseCase`)
 

@@ -1,0 +1,959 @@
+{
+  "version": "1.0",
+  "slug": "slack",
+  "appName": "Slack",
+  "useCase": {
+    "label": "Public multi-tenant AI agent, server-side token storage",
+    "audience": "public",
+    "scopeTier": "narrow",
+    "tokenStorage": "server_side",
+    "appType": "ai_agent"
+  },
+  "useCaseKey": "public__narrow__server_side__ai_agent",
+  "provenance": "agent_generated",
+  "generatedAt": "2026-12-22T13:44:23.380Z",
+  "verdictCard": {
+    "appName": "Slack",
+    "slug": "slack",
+    "canonicalUrl": "https://slack.com",
+    "developerPortalUrl": "https://api.slack.com/apps",
+    "authType": "oauth2",
+    "shortCircuited": false,
+    "shortCircuitReason": null,
+    "difficulty": "Moderate",
+    "triggeredGates": [
+      "manual_review"
+    ],
+    "scoringRationale": [
+      "Moderate: friction gates active (manual_review)."
+    ],
+    "gates": {
+      "self_serve_signup": true,
+      "domain_or_business_verification": false,
+      "manual_review": true,
+      "demo_video": false,
+      "security_assessment": false,
+      "partner_or_contract_gate": false,
+      "paid_account_required": false,
+      "enterprise_admin_consent": false,
+      "no_public_access": false
+    },
+    "gateEvidence": {
+      "self_serve_signup": {
+        "value": true,
+        "status": "confirmed",
+        "claimIds": [
+          "sl-o1",
+          "sl-t2"
+        ],
+        "note": "Creating a Slack app and installing into your own workspace is self-serve."
+      },
+      "domain_or_business_verification": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "sl-o7"
+        ],
+        "note": "Guidelines require public support/privacy pages, not a separate Search Console-style domain verification gate."
+      },
+      "manual_review": {
+        "value": true,
+        "status": "confirmed",
+        "claimIds": [
+          "sl-o5",
+          "sl-o6",
+          "sl-o7"
+        ],
+        "note": "Slack Marketplace listing requires manual review against submission guidelines including >=10 active workspaces and 20 MAU."
+      },
+      "demo_video": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "sl-o5"
+        ],
+        "note": "No mandatory Unlisted YouTube video requirement found in fetched Slack Marketplace guidelines snippet."
+      },
+      "security_assessment": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "sl-o5"
+        ],
+        "note": "No mandatory external CASA-style audit found for standard Slack Marketplace apps."
+      },
+      "partner_or_contract_gate": {
+        "value": false,
+        "status": "confirmed",
+        "claimIds": [
+          "sl-o5"
+        ],
+        "note": "Open self-serve submission once workspace adoption and guideline checks are met."
+      },
+      "paid_account_required": {
+        "value": false,
+        "status": "confirmed",
+        "claimIds": [
+          "sl-o8"
+        ],
+        "note": "Apps can be built and tested on free workspaces (respecting 90-day history limit)."
+      },
+      "enterprise_admin_consent": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "sl-o1"
+        ],
+        "note": "Individual workspace admins can restrict app installs; Enterprise Grid supports org-ready deployment."
+      },
+      "no_public_access": {
+        "value": false,
+        "status": "confirmed",
+        "claimIds": [
+          "sl-o1",
+          "sl-o5"
+        ],
+        "note": "Public distribution works via Slack OAuth v2 and Marketplace listing."
+      }
+    },
+    "ladder": [
+      {
+        "id": "L1_TEST",
+        "title": "Test (Your Own Account)",
+        "definition": "Your own developer or test account can complete authorization and call the API.",
+        "status": "ready",
+        "difficulty": "Easy",
+        "summary": "Create a Slack app and install directly into your own workspace using granular bot/user scopes with zero review.",
+        "blockers": [],
+        "prerequisites": [
+          "Slack workspace where you can create/install apps"
+        ],
+        "claimIds": [
+          "sl-o1",
+          "sl-t2"
+        ]
+      },
+      {
+        "id": "L2_PILOT",
+        "title": "Pilot (Limited External Users)",
+        "definition": "A bounded set of external pilot users (often allowlisted test users) can authorize.",
+        "status": "ready",
+        "difficulty": "Easy",
+        "summary": "Enable public distribution (HTTPS redirect URL) to let external pilot workspaces install via Add to Slack before Marketplace listing.",
+        "blockers": [
+          "External workspace admins may require app approval depending on workspace policy."
+        ],
+        "prerequisites": [
+          "HTTPS redirect URI",
+          "Optional token rotation (irreversible once enabled)"
+        ],
+        "claimIds": [
+          "sl-o1",
+          "sl-o2",
+          "sl-o3"
+        ]
+      },
+      {
+        "id": "L3_PRODUCTION",
+        "title": "Production (Any External User)",
+        "definition": "Any external user can authorize without test-user caps, unverified warnings, or manual allowlists.",
+        "status": "conditional",
+        "difficulty": "Moderate",
+        "summary": "Listing on the Slack Marketplace triggers manual review and requires at least 10 active workspaces (past 28 days, non-sandbox) and 20 MAU, public support page (2 business-day SLA), privacy policy, and no LLM training on Slack data.",
+        "blockers": [
+          "10 active workspace / 20 MAU prerequisite before Marketplace listing",
+          "Manual Marketplace review (SLA not published on guidelines page)",
+          "Strict prohibition on LLM training using Slack data"
+        ],
+        "prerequisites": [
+          "Public support page & privacy policy",
+          "Minimum 10 active workspaces + 20 MAU",
+          "Compliance with free-tier 90-day history rule"
+        ],
+        "claimIds": [
+          "sl-o5",
+          "sl-o6",
+          "sl-o7",
+          "sl-o8",
+          "sl-u1"
+        ]
+      },
+      {
+        "id": "L4_SCALE",
+        "title": "Scale (Production Hardened)",
+        "definition": "Rate limits, token lifetimes, listing rules, and enterprise admin consent do not break production.",
+        "status": "conditional",
+        "difficulty": "Moderate",
+        "summary": "Handle irreversible 12-hour token rotation (if enabled), Slack HTTP-200 error payloads (ok:false), and Enterprise Grid org-ready deployment rules.",
+        "blockers": [
+          "Token rotation cannot be disabled once turned on",
+          "HTTP 200 responses still carry ok:false errors"
+        ],
+        "prerequisites": [
+          "Automated refresh-token rotation (or Bolt framework)",
+          "Explicit check for json.ok === true"
+        ],
+        "claimIds": [
+          "sl-o2",
+          "sl-o3",
+          "sl-o4",
+          "sl-t3"
+        ]
+      }
+    ],
+    "timeModel": {
+      "handsOnEffort": {
+        "min": null,
+        "max": null,
+        "unit": null,
+        "display": "Not published by Slack",
+        "basis": "Official Slack docs do not publish setup effort estimates; internal single-workspace installs take only OAuth app setup + callback wiring, while Marketplace listing adds adoption & compliance work.",
+        "published": false,
+        "claimIds": [
+          "sl-u1"
+        ]
+      },
+      "providerReviewWait": {
+        "min": null,
+        "max": null,
+        "unit": null,
+        "display": "Not published on fetched guidelines page",
+        "basis": "Slack Marketplace guidelines page specifies a 2 business-day expectation for YOUR support replies, but does not publish Slack’s own app review turnaround SLA. Legacy review URL redirected/returned 404.",
+        "published": false,
+        "claimIds": [
+          "sl-o7",
+          "sl-u1"
+        ]
+      },
+      "likelyCalendarTime": {
+        "min": null,
+        "max": null,
+        "unit": null,
+        "display": "Not published (gated by reaching 10 active workspaces + review)",
+        "basis": "Calendar time to Slack Marketplace listing depends on first onboarding 10 active non-sandbox workspaces (used within 28 days) and 20 MAU before Slack reviews the app.",
+        "published": false,
+        "claimIds": [
+          "sl-o5",
+          "sl-u1"
+        ]
+      }
+    },
+    "costs": {
+      "summary": "No Slack app registration or Marketplace submission fee is stated on the fetched guidelines page; apps must function cleanly on free Slack plans while respecting the 90-day message/file history limit.",
+      "tiers": [
+        "Free Slack workspaces work for testing and development (90-day message/file history limit applies)."
+      ],
+      "claimIds": [
+        "sl-o8"
+      ]
+    },
+    "biggestBlocker": "Slack Marketplace public listing requires manual review plus >= 10 active workspaces (past 28 days) and >= 20 MAU: and prohibits using Slack data to train LLMs.",
+    "nextAction": "Ship first via direct Add to Slack (OAuth v2 public distribution) to reach 10 active workspaces before submitting to the Slack Marketplace; decide early whether to enable irreversible token rotation.",
+    "lastChecked": "2026-12-22T13:44:23.380Z",
+    "summary": "Easy for internal workspace installation and direct pilot installs via OAuth v2 granular scopes, Moderate for public Slack Marketplace listing due to manual review, the 10-active-workspace / 20-MAU threshold, and strict LLM-training prohibition.",
+    "claimIds": [
+      "sl-o1",
+      "sl-o2",
+      "sl-o5",
+      "sl-o6"
+    ]
+  },
+  "conceptClarification": {
+    "provider_oauth_app": "The Slack App registered at api.slack.com/apps with Client ID, Client Secret, granular bot/user scopes, redirect URLs, token rotation toggle, and distribution settings.",
+    "integration": "Your server code redirecting to https://slack.com/oauth/v2/authorize, exchanging codes at https://slack.com/api/oauth.v2.access, checking json.ok (since errors return HTTP 200), and refreshing xoxe.* tokens if rotation is enabled.",
+    "user_connection": "One workspace installation (and optional authorizing user token): stores encrypted bot token (xoxb-* or xoxe.xoxb-*), optional user token (xoxp-* or xoxe.xoxp-*), and single-use refresh token.",
+    "managed_oauth_app": "Composio’s pre-registered Slack (user) and Slackbot (bot) OAuth apps: avoids creating your own Slack app and handling rotation/Marketplace review, though shared rate limits and message-trigger caveats (Standard vs Legacy) apply."
+  },
+  "managedAuthCheck": {
+    "provider": "composio",
+    "status": "available_with_limits",
+    "docsUrl": "https://docs.composio.dev/toolkits/slack",
+    "toolkitSlug": "slack",
+    "managedAuthNote": "Composio offers \"Composio-managed OAuth available\" with two distinct toolkits: Slack (user auth) and Slackbot (bot auth). Standard managed app is recommended unless you need specific Legacy message triggers.",
+    "pros": [
+      "Avoids Slack Marketplace submission and 10-workspace prerequisite during early rollout.",
+      "Separate Slack vs Slackbot toolkits match Slack’s user vs bot scope model."
+    ],
+    "cons": [
+      "Message triggers (4 specific events) require Legacy managed app with lower limits: or a custom Slack app.",
+      "Users see Composio branding on the Slack consent screen and share provider rate limits."
+    ],
+    "tradeoffs": [
+      "Switch to your own Slack app when you need your own consent screen branding, custom scopes, or message triggers at higher throughput."
+    ],
+    "claimIds": [
+      "sl-c1",
+      "sl-c2"
+    ],
+    "checkedAt": "2026-12-22T13:44:23.380Z"
+  },
+  "prerequisites": [
+    {
+      "id": "sl-p1",
+      "category": "account",
+      "title": "Slack workspace with app creation permission",
+      "requiredForRung": "L1_TEST",
+      "status": "required",
+      "detail": "Create a dev workspace or sandbox to test installs safely before enabling token rotation.",
+      "owner": "YOU",
+      "claimIds": [
+        "sl-o1",
+        "sl-o3"
+      ]
+    },
+    {
+      "id": "sl-p2",
+      "category": "technical",
+      "title": "HTTPS redirect URI + json.ok error check",
+      "requiredForRung": "L2_PILOT",
+      "status": "required",
+      "detail": "Slack OAuth returns HTTP 200 even on errors (e.g. ok:false, error:\"invalid_code\"). Always check the JSON body.",
+      "owner": "AGENT_CAN_DO",
+      "claimIds": [
+        "sl-t3"
+      ]
+    },
+    {
+      "id": "sl-p3",
+      "category": "legal",
+      "title": "Public privacy policy & non-LLM-training guarantee",
+      "requiredForRung": "L3_PRODUCTION",
+      "status": "required",
+      "detail": "Slack Marketplace forbids using Slack data to train LLMs and requires a clear privacy policy.",
+      "owner": "YOU",
+      "claimIds": [
+        "sl-o6"
+      ]
+    },
+    {
+      "id": "sl-p4",
+      "category": "review",
+      "title": "10 active workspaces & 20 MAU (non-sandbox)",
+      "requiredForRung": "L3_PRODUCTION",
+      "status": "required",
+      "detail": "Active means used in the past 28 days. Required before Slack Marketplace submission.",
+      "owner": "YOU",
+      "claimIds": [
+        "sl-o5"
+      ]
+    },
+    {
+      "id": "sl-p5",
+      "category": "legal",
+      "title": "Public support page (2 business-day response target)",
+      "requiredForRung": "L3_PRODUCTION",
+      "status": "required",
+      "detail": "Must not sit behind a login wall.",
+      "owner": "YOU",
+      "claimIds": [
+        "sl-o7"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "number": 1,
+      "title": "Run read-only probes on Slack OIDC discovery and OAuth v2 endpoints",
+      "consoleUrl": "https://slack.com/.well-known/openid-configuration",
+      "exactInputs": [],
+      "owner": "AGENT_DONE",
+      "ownerProof": "Executed read-only probes at 2026-12-22T13:44:23.380Z: GET /.well-known/openid-configuration -> HTTP 200 JSON; GET /oauth/v2/authorize dummy client -> HTTP 200 HTML; POST /api/oauth.v2.access dummy code -> HTTP 200 {\"ok\":false,\"error\":\"invalid_code\"}.",
+      "doneWhen": "Endpoint reachability and HTTP-200 error payload quirk verified without credentials.",
+      "targetRung": "L1_TEST",
+      "concept": "integration",
+      "notes": "Note Slack uses /oauth/v2/authorize for workspace apps, separate from /openid/connect/authorize.",
+      "claimIds": [
+        "sl-t1",
+        "sl-t2",
+        "sl-t3"
+      ]
+    },
+    {
+      "number": 2,
+      "title": "Create Slack App and configure granular bot/user scopes",
+      "consoleUrl": "https://api.slack.com/apps",
+      "exactInputs": [
+        {
+          "key": "Redirect URL",
+          "value": "https://[YOUR_DOMAIN]/api/oauth/slack/callback",
+          "isPlaceholder": true
+        },
+        {
+          "key": "Bot scopes (scope)",
+          "value": "[MINIMAL_BOT_SCOPES, e.g. chat:write]",
+          "isPlaceholder": true
+        },
+        {
+          "key": "User scopes (user_scope)",
+          "value": "[OPTIONAL_USER_SCOPES]",
+          "isPlaceholder": true
+        }
+      ],
+      "owner": "YOU",
+      "ownerProof": null,
+      "doneWhen": "App installed in your own dev workspace with Client ID / Secret saved server-side.",
+      "targetRung": "L1_TEST",
+      "concept": "provider_oauth_app",
+      "notes": "Request only scopes strictly needed for shipped features.",
+      "claimIds": [
+        "sl-o1"
+      ]
+    },
+    {
+      "number": 3,
+      "title": "Decide on Token Rotation (test in dev before enabling in prod)",
+      "consoleUrl": "https://api.slack.com/apps",
+      "exactInputs": [
+        {
+          "key": "Token Rotation",
+          "value": "Optional (12h expiring xoxe.* tokens + single-use refresh token)",
+          "isPlaceholder": false
+        }
+      ],
+      "owner": "YOU",
+      "ownerProof": null,
+      "doneWhen": "Rotation enabled only after automated refresh handling is tested: it CANNOT be turned off once enabled.",
+      "targetRung": "L2_PILOT",
+      "concept": "provider_oauth_app",
+      "notes": "Slack Bolt framework handles token rotation automatically.",
+      "claimIds": [
+        "sl-o2",
+        "sl-o3",
+        "sl-o4"
+      ]
+    },
+    {
+      "number": 4,
+      "title": "Wire OAuth v2 code exchange and handle ok:false + token refresh",
+      "consoleUrl": null,
+      "exactInputs": [
+        {
+          "key": "Authorize URL",
+          "value": "https://slack.com/oauth/v2/authorize",
+          "isPlaceholder": false
+        },
+        {
+          "key": "Token Exchange URL",
+          "value": "https://slack.com/api/oauth.v2.access",
+          "isPlaceholder": false
+        }
+      ],
+      "owner": "AGENT_CAN_DO",
+      "ownerProof": null,
+      "doneWhen": "Exchange validates HTTP status AND response.ok === true, persists bot/user tokens encrypted, and rotates expiring tokens within 12h.",
+      "targetRung": "L2_PILOT",
+      "concept": "integration",
+      "notes": "Keep refresh tokens encrypted; they are single-use with a short grace period.",
+      "claimIds": [
+        "sl-o1",
+        "sl-o2",
+        "sl-t3"
+      ]
+    },
+    {
+      "number": 5,
+      "title": "Onboard 10 active workspaces (20 MAU) and submit to Slack Marketplace",
+      "consoleUrl": "https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements/",
+      "exactInputs": [
+        {
+          "key": "Support URL",
+          "value": "https://[YOUR_DOMAIN]/support",
+          "isPlaceholder": true
+        },
+        {
+          "key": "Privacy Policy URL",
+          "value": "https://[YOUR_DOMAIN]/privacy",
+          "isPlaceholder": true
+        }
+      ],
+      "owner": "YOU",
+      "ownerProof": null,
+      "doneWhen": "Marketplace submission passes manual review while maintaining >= 10 active workspaces.",
+      "targetRung": "L3_PRODUCTION",
+      "concept": "provider_oauth_app",
+      "notes": "Ensure free-plan workspaces do not bypass 90-day history restrictions.",
+      "claimIds": [
+        "sl-o5",
+        "sl-o6",
+        "sl-o7",
+        "sl-o8"
+      ]
+    }
+  ],
+  "drafts": [
+    {
+      "id": "sl-d1",
+      "title": "Redirect URI Configuration",
+      "kind": "redirect_uri",
+      "status": "DRAFT",
+      "placeholders": [
+        "[YOUR_DOMAIN]"
+      ],
+      "content": "https://[YOUR_DOMAIN]/api/oauth/slack/callback",
+      "note": "HTTPS is required for public distribution."
+    },
+    {
+      "id": "sl-d2",
+      "title": "Privacy Policy LLM Non-Training Clause",
+      "kind": "privacy_clause",
+      "status": "DRAFT",
+      "placeholders": [
+        "[YOUR_APP_NAME]"
+      ],
+      "content": "[YOUR_APP_NAME] accesses Slack workspace data strictly to execute user-requested actions and does not use Slack messages, files, or metadata to train Large Language Models (LLMs).",
+      "note": "Verify alignment with your actual inference/logging vendors."
+    },
+    {
+      "id": "sl-d3",
+      "title": "Marketplace Reviewer Instructions",
+      "kind": "reviewer_instructions",
+      "status": "DRAFT",
+      "placeholders": [
+        "[APP_URL]",
+        "[TEST_LOGIN_INSTRUCTIONS]"
+      ],
+      "content": "Install URL: [APP_URL]\nTest account setup: [TEST_LOGIN_INSTRUCTIONS]\nNote: Please test on both free and paid Slack plans; verify support page responds within 2 business days.",
+      "note": "Never paste real secrets or permanent admin credentials into public docs."
+    }
+  ],
+  "gotchas": [
+    {
+      "id": "sl-g1",
+      "symptom": "Code assumes HTTP 200 means token exchange succeeded, storing undefined tokens.",
+      "workaround": "Slack returns HTTP 200 with {\"ok\":false,\"error\":\"invalid_code\"}. Always check payload.ok === true.",
+      "escalationPath": "Add strict response schema validation on oauth.v2.access.",
+      "severity": "high",
+      "claimIds": [
+        "sl-t3"
+      ]
+    },
+    {
+      "id": "sl-g2",
+      "symptom": "Tokens unexpectedly start expiring every 12 hours after toggling a setting.",
+      "workaround": "Token rotation cannot be turned off once enabled.",
+      "escalationPath": "Implement automated refresh-token exchange (or use Bolt) and keep max-2-active-token behavior in mind.",
+      "severity": "blocker",
+      "claimIds": [
+        "sl-o2",
+        "sl-o3",
+        "sl-o4"
+      ]
+    },
+    {
+      "id": "sl-g3",
+      "symptom": "Marketplace submission blocked despite working app.",
+      "workaround": "Slack requires at least 10 active non-sandbox workspaces (used in past 28 days) and 20 MAU.",
+      "escalationPath": "Use direct Add to Slack public distribution to reach the threshold before submitting.",
+      "severity": "high",
+      "claimIds": [
+        "sl-o5"
+      ]
+    },
+    {
+      "id": "sl-g4",
+      "symptom": "App rejected over AI/LLM data policy.",
+      "workaround": "Using Slack data to train LLMs is explicitly prohibited by Marketplace guidelines.",
+      "escalationPath": "Document zero-training guarantees across all subprocessors and remove any unauthorized training pipelines.",
+      "severity": "blocker",
+      "claimIds": [
+        "sl-o6"
+      ]
+    }
+  ],
+  "verificationLedger": {
+    "testedItems": [
+      {
+        "probeType": "well_known_oidc",
+        "method": "GET",
+        "url": "https://slack.com/.well-known/openid-configuration",
+        "requestSummary": "GET https://slack.com/.well-known/openid-configuration",
+        "statusCode": 200,
+        "responseSummary": "HTTP 200 application/json. Advertises OIDC endpoints for Sign in with Slack (/openid/connect/authorize, /api/openid.connect.token). Note workspace app OAuth v2 uses /oauth/v2/authorize and /api/oauth.v2.access. No PKCE or DCR fields advertised in OIDC discovery JSON.",
+        "findings": {
+          "issuer": "https://slack.com",
+          "dcrAdvertised": false,
+          "pkceAdvertised": false
+        },
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      },
+      {
+        "probeType": "auth_endpoint",
+        "method": "GET",
+        "url": "https://slack.com/oauth/v2/authorize?client_id=oauth-readiness-probe-invalid&scope=chat:write",
+        "requestSummary": "GET Slack OAuth v2 authorize endpoint with dummy client_id=oauth-readiness-probe-invalid",
+        "statusCode": 200,
+        "responseSummary": "HTTP 200 text/html (Slack web shell handling authorization request). Endpoint reachable without authenticating.",
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      },
+      {
+        "probeType": "token_endpoint",
+        "method": "POST",
+        "url": "https://slack.com/api/oauth.v2.access",
+        "requestSummary": "POST dummy authorization_code exchange with client_id=oauth-readiness-probe-invalid",
+        "statusCode": 200,
+        "responseSummary": "HTTP 200 application/json: {\"ok\":false,\"error\":\"invalid_code\"} (Slack returns HTTP 200 even on OAuth errors).",
+        "findings": {
+          "ok": false,
+          "error": "invalid_code"
+        },
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      },
+      {
+        "probeType": "composio_docs",
+        "method": "GET",
+        "url": "https://docs.composio.dev/toolkits/slack",
+        "requestSummary": "GET https://docs.composio.dev/toolkits/slack",
+        "statusCode": 200,
+        "responseSummary": "HTTP 200 text/html. Lists \"Composio-managed OAuth available\" with OAuth2 for both Slack (user) and Slackbot (bot) toolkits.",
+        "findings": {
+          "managedOAuthAvailable": true
+        },
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      }
+    ],
+    "notTestedItems": [
+      "Slack App Dashboard creation and Marketplace submission form (requires Slack account).",
+      "Live workspace install consent flow and token rotation exchange."
+    ],
+    "openQuestions": [
+      "Exact official Slack Marketplace review turnaround time (not stated on fetched guidelines page).",
+      "Whether current Slack Marketplace submission enforces token rotation unconditionally for all newly submitted apps (check inside App Distribution dashboard)."
+    ],
+    "conflicts": [],
+    "uncitedFlags": [],
+    "stats": {
+      "pagesRead": 6,
+      "pagesBlocked": 1,
+      "claimsExtracted": 14,
+      "excerptsVerified": 10,
+      "excerptsFailed": 0,
+      "judgeSupported": 0,
+      "judgeDowngraded": 0,
+      "probesRun": 4,
+      "probeErrors": 0,
+      "durationMs": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "estimatedCostUsd": null,
+      "modelUsed": null,
+      "partial": false,
+      "partialReasons": []
+    }
+  },
+  "sources": [
+    {
+      "url": "https://docs.slack.dev/authentication/installing-with-oauth/",
+      "title": "Installing via OAuth authorization code flow",
+      "type": "official",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 1,
+      "blockedReason": null
+    },
+    {
+      "url": "https://docs.slack.dev/authentication/using-token-rotation/",
+      "title": "Using token rotation",
+      "type": "official",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 3,
+      "blockedReason": null
+    },
+    {
+      "url": "https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements/",
+      "title": "Submission guidelines and requirements",
+      "type": "official",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 4,
+      "blockedReason": null
+    },
+    {
+      "url": "https://docs.slack.dev/slack-marketplace/review-process/",
+      "title": "Slack Marketplace Review Process (attempted)",
+      "type": "official",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 0,
+      "blockedReason": "HTTP 404 at attempted docs.slack.dev URL"
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/slack",
+      "title": "Slack - Composio Toolkit",
+      "type": "composio",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 1,
+      "blockedReason": null
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/managed-auth",
+      "title": "Managed OAuth apps - Composio",
+      "type": "composio",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 1,
+      "blockedReason": null
+    }
+  ],
+  "evidence": [
+    {
+      "id": "sl-t1",
+      "tag": "TESTED",
+      "claim": "Slack OIDC discovery endpoint responds HTTP 200 JSON (for Sign in with Slack) and does not advertise DCR or code_challenge_methods_supported.",
+      "excerpt": "\"issuer\":\"https://slack.com\"",
+      "sourceUrl": "https://slack.com/.well-known/openid-configuration",
+      "sourceTitle": "Read-only HTTP probe (well_known_oidc)",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "probe": {
+        "probeType": "well_known_oidc",
+        "method": "GET",
+        "url": "https://slack.com/.well-known/openid-configuration",
+        "requestSummary": "GET https://slack.com/.well-known/openid-configuration",
+        "statusCode": 200,
+        "responseSummary": "HTTP 200 application/json. Advertises OIDC endpoints for Sign in with Slack (/openid/connect/authorize, /api/openid.connect.token). Note workspace app OAuth v2 uses /oauth/v2/authorize and /api/oauth.v2.access. No PKCE or DCR fields advertised in OIDC discovery JSON.",
+        "findings": {
+          "issuer": "https://slack.com",
+          "dcrAdvertised": false,
+          "pkceAdvertised": false
+        },
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "sl-t2",
+      "tag": "TESTED",
+      "claim": "Slack OAuth v2 authorize endpoint is reachable via HTTP GET with a dummy client_id.",
+      "excerpt": null,
+      "sourceUrl": "https://slack.com/oauth/v2/authorize?client_id=oauth-readiness-probe-invalid&scope=chat:write",
+      "sourceTitle": "Read-only HTTP probe (auth_endpoint)",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "probe": {
+        "probeType": "auth_endpoint",
+        "method": "GET",
+        "url": "https://slack.com/oauth/v2/authorize?client_id=oauth-readiness-probe-invalid&scope=chat:write",
+        "requestSummary": "GET Slack OAuth v2 authorize endpoint with dummy client_id=oauth-readiness-probe-invalid",
+        "statusCode": 200,
+        "responseSummary": "HTTP 200 text/html (Slack web shell handling authorization request). Endpoint reachable without authenticating.",
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "sl-t3",
+      "tag": "TESTED",
+      "claim": "Slack oauth.v2.access responds HTTP 200 JSON with ok:false and error:\"invalid_code\" on invalid token exchange.",
+      "excerpt": "{\"ok\":false,\"error\":\"invalid_code\"}",
+      "sourceUrl": "https://slack.com/api/oauth.v2.access",
+      "sourceTitle": "Read-only HTTP probe (token_endpoint)",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "probe": {
+        "probeType": "token_endpoint",
+        "method": "POST",
+        "url": "https://slack.com/api/oauth.v2.access",
+        "requestSummary": "POST dummy authorization_code exchange with client_id=oauth-readiness-probe-invalid",
+        "statusCode": 200,
+        "responseSummary": "HTTP 200 application/json: {\"ok\":false,\"error\":\"invalid_code\"} (Slack returns HTTP 200 even on OAuth errors).",
+        "findings": {
+          "ok": false,
+          "error": "invalid_code"
+        },
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "sl-o1",
+      "tag": "OFFICIAL",
+      "claim": "Slack OAuth v2 distinguishes granular bot scopes (scope=) from user scopes (user_scope=) at https://slack.com/oauth/v2/authorize.",
+      "excerpt": "If your app has both a bot and a user scope, it might look like this: https://slack.com/oauth/v2/authorize?scope=incoming-webhook&user_scope=search%3Aread&client_id=33336676.569200954261",
+      "sourceUrl": "https://docs.slack.dev/authentication/installing-with-oauth/",
+      "sourceTitle": "Installing via OAuth authorization code flow | Slack Developer Docs",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "sl-o2",
+      "tag": "OFFICIAL",
+      "claim": "Without token rotation Slack access tokens never expire; with token rotation enabled, access tokens expire every 12 hours (43,200 seconds) and use single-use refresh tokens.",
+      "excerpt": "Without token rotation, the access token never expires. With token rotation, it expires every 12 hours.",
+      "sourceUrl": "https://docs.slack.dev/authentication/using-token-rotation/",
+      "sourceTitle": "Using token rotation | Slack Developer Docs",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "sl-o3",
+      "tag": "OFFICIAL",
+      "claim": "Token rotation is irreversible once enabled on a Slack app.",
+      "excerpt": "Token rotation may not be turned off once it's turned on",
+      "sourceUrl": "https://docs.slack.dev/authentication/using-token-rotation/",
+      "sourceTitle": "Using token rotation | Slack Developer Docs",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "sl-o4",
+      "tag": "OFFICIAL",
+      "claim": "Rotated tokens use the xoxe.xoxb-/xoxe- prefix format and Bolt handles rotation automatically.",
+      "excerpt": "Token rotation is automatically handled in the Bolt framework for building Slack apps.",
+      "sourceUrl": "https://docs.slack.dev/authentication/using-token-rotation/",
+      "sourceTitle": "Using token rotation | Slack Developer Docs",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "sl-o5",
+      "tag": "OFFICIAL",
+      "claim": "Apps installed on fewer than 10 active workspaces (used in the past 28 days, non-sandbox) and fewer than 20 monthly active users are listed as unsuitable for Slack Marketplace review.",
+      "excerpt": "are installed on less than 10 active workspaces and have less than 20 monthly active users. Active workspaces are workspaces that have been used in the past 28 days (and that are not sandboxes).",
+      "sourceUrl": "https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements/",
+      "sourceTitle": "Submission guidelines and requirements | Slack Developer Docs",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "sl-o6",
+      "tag": "OFFICIAL",
+      "claim": "Slack Marketplace prohibits apps from using Slack data to train Large Language Models (LLMs).",
+      "excerpt": "use Slack data to train Large Language Models (LLMs).",
+      "sourceUrl": "https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements/",
+      "sourceTitle": "Submission guidelines and requirements | Slack Developer Docs",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "sl-o7",
+      "tag": "OFFICIAL",
+      "claim": "Slack Marketplace requires a publicly accessible (non-login) support page and expects support responses within 2 business days.",
+      "excerpt": "We expect support requests to receive a response within 2 business days . Your support page needs to be publicly accessible i.e. not behind a login.",
+      "sourceUrl": "https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements/",
+      "sourceTitle": "Submission guidelines and requirements | Slack Developer Docs",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "sl-o8",
+      "tag": "OFFICIAL",
+      "claim": "Slack Marketplace apps must respect the 90-day message/file history limit on free Slack workspaces.",
+      "excerpt": "for workspaces using Slack's free tier, message and file history is limited to 90 days. Your app shouldn't make it possible for people to access message and file data beyond this period.",
+      "sourceUrl": "https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements/",
+      "sourceTitle": "Submission guidelines and requirements | Slack Developer Docs",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "sl-c1",
+      "tag": "THIRD_PARTY",
+      "claim": "Composio supports both Slack (user-authenticated) and Slackbot (bot-authenticated) toolkits with Composio-managed OAuth available.",
+      "excerpt": "Composio supports two toolkits: Slack (authenticate as a user for workspace-level actions) and Slackbot (authenticate as a bot for in-channel messaging, app mentions, and slash commands).",
+      "sourceUrl": "https://docs.composio.dev/toolkits/slack",
+      "sourceTitle": "Slack - Composio Toolkit",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched Composio documentation snapshot.",
+        "originalTag": "THIRD_PARTY",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "sl-c2",
+      "tag": "THIRD_PARTY",
+      "claim": "Composio differentiates Standard vs Legacy managed Slack apps; Legacy supports four message triggers under lower rate limits.",
+      "excerpt": "Pick Legacy when you need one of these four triggers and your traffic fits under the lower limits.",
+      "sourceUrl": "https://docs.composio.dev/toolkits/managed-auth",
+      "sourceTitle": "Managed OAuth apps - Composio",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched Composio documentation snapshot.",
+        "originalTag": "THIRD_PARTY",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "sl-u1",
+      "tag": "UNKNOWN",
+      "claim": "Official Slack Marketplace review turnaround SLA (days/weeks) was not published on the fetched guidelines page (the legacy review-process URL returned HTTP 404).",
+      "excerpt": null,
+      "sourceUrl": null,
+      "sourceTitle": null,
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "reasoning": null,
+      "howToVerify": "Check the Slack App submission dashboard inside api.slack.com/apps after enabling public distribution and meeting the 10-active-workspace threshold."
+    }
+  ],
+  "scopeComparison": {
+    "narrowNotes": "Request only granular bot (scope=) or user (user_scope=) permissions needed. Internal single-workspace installs bypass Marketplace review completely.",
+    "restrictedNotes": "Broad history/admin scopes face tighter Marketplace scrutiny, cannot circumvent the 90-day free-tier history cap, and never permit LLM training on Slack data.",
+    "internalNotes": "Internal single-workspace install skips the 10-active-workspace prerequisite, public support page rule, and Marketplace manual review -> Easy.",
+    "publicNotes": "Public distribution works via Add to Slack immediately for pilots; public Slack Marketplace listing requires >=10 active workspaces, 20 MAU, public support/privacy pages, and manual review -> Moderate.",
+    "restrictedGatesDelta": []
+  }
+}

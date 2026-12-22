@@ -111,7 +111,7 @@ async function runFetch(
 /**
  * Checks Composio managed-auth documentation and candidate toolkit documentation
  * using read-only safeFetch. Returns status: 'unknown' whenever docs are unreachable,
- * JS-only, 404 without definitive proof, or ambiguous — never invents support.
+ * JS-only, 404 without definitive proof, or ambiguous: never invents support.
  */
 export async function checkComposio(
   appName: string,
@@ -193,12 +193,21 @@ export async function checkComposio(
     probeStatus = managedRes.status;
     probeOk = true;
 
+    const hasSlackSplit =
+      safeSlug === 'slack' &&
+      toolkitExists &&
+      /\bStandard\b/.test(toolkitParsed.text) &&
+      /\bLegacy\b/.test(toolkitParsed.text);
+    const slackNuance = hasSlackSplit
+      ? ' Slack has two Composio managed apps: Standard (Slack-approved, higher rate limits, does not receive the four message triggers) vs. Legacy (not approved by Slack, lower rate limits, receives every Slack trigger).'
+      : '';
+
     if (negativeRegex.test(snippet)) {
       status = 'not_available';
       managedAuthNote = `Composio managed-auth docs reference ${appName} with an explicit non-support note. Verify current status directly in the Composio dashboard.`;
-    } else if (limitRegex.test(snippet)) {
+    } else if (hasSlackSplit || limitRegex.test(snippet)) {
       status = 'available_with_limits';
-      managedAuthNote = `${appName} appears in Composio's managed-auth documentation with caveats/limits mentioned nearby. Verify exact scopes and quotas before shipping.`;
+      managedAuthNote = `${appName} appears in Composio's managed-auth documentation with caveats/limits mentioned nearby. Verify exact scopes and quotas before shipping.${slackNuance}`;
     } else {
       status = 'available';
       managedAuthNote = `${appName} appears in Composio's managed-auth documentation page. Still verify which specific scopes and production limits are covered.`;
@@ -215,9 +224,17 @@ export async function checkComposio(
       managedAuthNote = `Composio documents a toolkit page for ${appName}, and the page indicates managed auth is not supported (requires your own credentials/OAuth app).`;
     } else if (managedMentionRegex.test(toolkitParsed.text)) {
       excerpt = extractSnippetAround(toolkitParsed.text, 'managed auth') ?? extractSnippetAround(toolkitParsed.text, matchedTerm);
-      if (limitRegex.test(toolkitParsed.text)) {
+      // Surface Slack's official Standard vs Legacy managed-app split when present in fetched docs
+      const hasSlackSplit =
+        safeSlug === 'slack' &&
+        /\bStandard\b/.test(toolkitParsed.text) &&
+        /\bLegacy\b/.test(toolkitParsed.text);
+      const slackNuance = hasSlackSplit
+        ? ' Slack has two Composio managed apps: Standard (Slack-approved, higher rate limits, does not receive the four message triggers) vs. Legacy (not approved by Slack, lower rate limits, receives every Slack trigger).'
+        : '';
+      if (hasSlackSplit || limitRegex.test(toolkitParsed.text)) {
         status = 'available_with_limits';
-        managedAuthNote = `Composio toolkit docs for ${appName} mention managed auth along with limitations or custom-config notes. Confirm exact scope coverage.`;
+        managedAuthNote = `Composio toolkit docs for ${appName} mention managed auth along with limitations or custom-config notes. Confirm exact scope coverage.${slackNuance}`;
       } else {
         status = 'available';
         managedAuthNote = `Composio toolkit docs for ${appName} mention managed auth support. Confirm current scopes and branding before relying on it in production.`;

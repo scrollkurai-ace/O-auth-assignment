@@ -1,27 +1,102 @@
-import { NextResponse } from 'next/server';
-import { ensureDbReady } from '@/lib/db';
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { checkSupabaseHealth, ensureDbReady, isSupabaseConfigured } from '@/lib/db';
+import {
+  generateStructured,
+  getGeminiJudgeModel,
+  getGeminiModel,
+  getGroqModel,
+  isGeminiConfigured,
+  isGroqConfigured,
+  isSearchGroundingEnabled,
+  pingGemini,
+  pingGroq,
+  redactSecrets,
+} from '@/lib/llm';
 import type { HealthResponse } from '@/lib/api-contracts';
 
+export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
-export async function GET() {
-  let dbReady = false;
-  try {
-    await ensureDbReady();
-    dbReady = true;
-  } catch {
-    dbReady = false;
+const FailoverPingSchema = z.object({
+  ok: z.boolean(),
+  note: z.string(),
+});
+
+export async function GET(req: NextRequest) {
+  const testFailover = req.nextUrl.searchParams.get('testFailover') === 'true';
+
+  const [supabaseHealth, geminiPing, groqPing] = await Promise.all([
+    checkSupabaseHealth(),
+    pingGemini(),
+    pingGroq(),
+  ]);
+
+  let localDbReady = false;
+  if (supabaseHealth.status === 'ok') {
+    localDbReady = true;
+  } else {
+    try {
+      await ensureDbReady();
+      localDbReady = true;
+    } catch {
+      localDbReady = false;
+    }
   }
 
+  let failoverTest: HealthResponse['failoverTest'];
+  if (testFailover) {
+    try {
+      const res = await generateStructured({
+        prompt: 'Return JSON {"ok": true, "note": "groq-failover-verified"}',
+        schema: FailoverPingSchema,
+        useSearch: true,
+        maxOutputTokens: 512,
+        temperature: 0,
+        timeoutMs: 12_000,
+        simulateGemini429: true,
+      });
+      failoverTest = {
+        ok: res.provider === 'groq' && res.fallbackUsed && res.searchGrounded === false && res.data.ok,
+        triggered: true,
+        provider: res.provider,
+        model: res.model,
+        fallbackUsed: res.fallbackUsed,
+        searchGrounded: res.searchGrounded,
+        latencyMs: res.latencyMs,
+      };
+    } catch (err) {
+      failoverTest = {
+        ok: false,
+        triggered: true,
+        error: redactSecrets(err instanceof Error ? err.message : String(err)).slice(0, 220),
+      };
+    }
+  }
+
+  const storageMode: HealthResponse['storageMode'] = isSupabaseConfigured()
+    ? 'supabase'
+    : process.env.TURSO_DATABASE_URL?.trim()
+      ? 'turso'
+      : 'local_sqlite';
+
   const body: HealthResponse = {
-    ok: dbReady,
-    dbReady,
-    geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim()),
-    model: process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash',
-    judgeModel: process.env.GEMINI_JUDGE_MODEL?.trim() || 'gemini-2.5-flash-lite',
-    searchGrounding: (process.env.GEMINI_USE_SEARCH_GROUNDING ?? 'true').toLowerCase() !== 'false',
-    storageMode: process.env.TURSO_DATABASE_URL?.trim() ? 'turso' : 'local_sqlite',
+    ok: localDbReady,
+    supabase: supabaseHealth.status,
+    supabaseTables: supabaseHealth.tables,
+    gemini: geminiPing.status,
+    groq: groqPing.status,
+    ...(failoverTest ? { failoverTest } : {}),
+    dbReady: localDbReady,
+    geminiConfigured: isGeminiConfigured(),
+    groqConfigured: isGroqConfigured(),
+    model: getGeminiModel(),
+    judgeModel: getGeminiJudgeModel(),
+    groqModel: getGroqModel(),
+    searchGrounding: isSearchGroundingEnabled(),
+    storageMode,
   };
 
-  return NextResponse.json(body, { status: dbReady ? 200 : 503 });
+  return NextResponse.json(body, { status: localDbReady ? 200 : 503 });
 }

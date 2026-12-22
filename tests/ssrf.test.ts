@@ -178,6 +178,22 @@ describe('validateTargetUrl', () => {
     expect(r3.reason).toMatch(/DNS resolution failed/i);
   });
 
+  it('blocks non-standard ports (only 80/443 allowed)', async () => {
+    for (const badPortUrl of [
+      'https://example.com:8443/docs',
+      'http://example.com:8080/api',
+      'http://example.com:6379/',
+    ]) {
+      const res = await validateTargetUrl(badPortUrl, PUBLIC_DNS);
+      expect(res.ok, badPortUrl).toBe(false);
+      expect(res.reason).toMatch(/port/i);
+    }
+    const ok80 = await validateTargetUrl('http://example.com:80/', PUBLIC_DNS);
+    const ok443 = await validateTargetUrl('https://example.com:443/', PUBLIC_DNS);
+    expect(ok80.ok).toBe(true);
+    expect(ok443.ok).toBe(true);
+  });
+
   it('allows valid public HTTPS URLs and public IP literals', async () => {
     const r1 = await validateTargetUrl('https://docs.example.com/oauth', PUBLIC_DNS);
     expect(r1.ok).toBe(true);

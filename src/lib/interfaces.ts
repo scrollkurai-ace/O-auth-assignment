@@ -1,5 +1,6 @@
 import type {
   EvidenceItem,
+  Guide,
   ManagedAuthCheck,
   ProbeRecord,
   ResolveResult,
@@ -48,10 +49,25 @@ export interface ComposioCheckResult {
   probe: ProbeRecord;
 }
 
+export interface GuideRunRecordInput {
+  id: string;
+  slug: string;
+  query: string;
+  useCaseKey: string;
+  status: 'completed' | 'partial' | 'failed' | 'short_circuited';
+  durationMs?: number;
+  inputTokens?: number;
+  outputTokens?: number;
+  estimatedCostUsd?: number | null;
+  errorMessage?: string | null;
+}
+
 export interface PipelineDeps {
   safeFetch: SafeFetchFn;
   probeOAuth: (resolved: ResolveResult, signal?: AbortSignal) => Promise<OAuthProbeOutput>;
   checkComposio: (appName: string, slug: string, signal?: AbortSignal) => Promise<ComposioCheckResult>;
+  saveGuide?: (guide: Guide) => Promise<void>;
+  recordGuideRun?: (run: GuideRunRecordInput) => Promise<void>;
 }
 
 export interface RunPipelineParams {

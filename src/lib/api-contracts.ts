@@ -20,6 +20,12 @@
 
 import type { Guide, GuideProvenance, SeedApp } from './schema';
 
+export interface LadderPreviewDot {
+  id: string;
+  label: string;
+  status: string;
+}
+
 export interface MergedAppEntry {
   slug: string;
   name: string;
@@ -33,6 +39,9 @@ export interface MergedAppEntry {
   useCaseKey?: string;
   updatedAt?: string;
   shortNote?: string;
+  ladderPreview?: LadderPreviewDot[];
+  handsOnPreview?: string;
+  waitPreview?: string;
 }
 
 export interface GuidesListResponse {
@@ -52,10 +61,26 @@ export interface GuideGetResponse {
 
 export interface HealthResponse {
   ok: boolean;
+  supabase: string;
+  supabaseTables?: Record<string, string>;
+  gemini: string;
+  groq: string;
+  failoverTest?: {
+    ok: boolean;
+    triggered: boolean;
+    provider?: 'gemini' | 'groq';
+    model?: string;
+    fallbackUsed?: boolean;
+    searchGrounded?: boolean;
+    latencyMs?: number;
+    error?: string;
+  };
   dbReady: boolean;
   geminiConfigured: boolean;
+  groqConfigured: boolean;
   model: string;
   judgeModel: string;
+  groqModel: string;
   searchGrounding: boolean;
-  storageMode: 'turso' | 'local_sqlite';
+  storageMode: 'supabase' | 'turso' | 'local_sqlite';
 }

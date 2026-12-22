@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ExternalLink,
   FlaskConical,
   HelpCircle,
@@ -13,7 +15,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { EvidenceItem, EvidenceTag, Guide, GuideSource } from '@/lib/schema';
-import { cn, formatDateShort, formatDuration, safeUrl } from '@/lib/utils';
+import { cn, formatDateShort, formatDuration, safeUrl, sanitizeDisplayMessage } from '@/lib/utils';
 import { EvidenceBadge } from './EvidenceBadge';
 import { EVIDENCE_STYLES } from './ui-tokens';
 
@@ -62,6 +64,10 @@ export function VerificationLedgerSection({
   const [tagFilter, setTagFilter] = useState<'ALL' | EvidenceTag>('ALL');
   const [claimSearch, setClaimSearch] = useState('');
   const [sourceFilter, setSourceFilter] = useState<'all' | GuideSource['type']>('all');
+  // Progressive disclosure drawers (default collapsed for calm primary scan path)
+  const [probesOpen, setProbesOpen] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [evidenceOpen, setEvidenceOpen] = useState(false);
 
   const tagCounts = useMemo(() => {
     const counts: Record<EvidenceTag, number> = {
@@ -106,11 +112,27 @@ export function VerificationLedgerSection({
             index.
           </p>
         </div>
-        {st.modelUsed && (
-          <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 font-mono text-[11px] text-slate-600">
-            Model: {st.modelUsed}
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {st.llmProvider && st.llmProvider !== 'none' && (
+            <span
+              className={cn(
+                'rounded-full border px-2.5 py-1 font-mono text-[11px]',
+                st.fallbackUsed
+                  ? 'border-amber-200 bg-amber-50 text-amber-900'
+                  : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              )}
+            >
+              LLM: {st.llmProvider}
+              {st.fallbackUsed ? ' (fallback)' : ''}
+              {st.searchGrounded === false ? ' · ungrounded' : st.searchGrounded ? ' · search-grounded' : ''}
+            </span>
+          )}
+          {st.modelUsed && (
+            <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 font-mono text-[11px] text-slate-600">
+              Model: {st.modelUsed}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Partial run warning */}
@@ -127,7 +149,7 @@ export function VerificationLedgerSection({
             {st.partialReasons.length > 0 && (
               <ul className="list-disc pl-5 space-y-0.5 text-amber-900">
                 {st.partialReasons.map((r, i) => (
-                  <li key={i}>{r}</li>
+                  <li key={i}>{sanitizeDisplayMessage(r)}</li>
                 ))}
               </ul>
             )}
@@ -173,6 +195,90 @@ export function VerificationLedgerSection({
         ))}
       </div>
 
+      {/* Claim-to-Guide Integrity Funnel */}
+      {(() => {
+        const extracted = st.claimsExtracted;
+        const substrPassed = st.excerptsVerified;
+        const judgeConfirmed = st.judgeSupported;
+        const downgradedCount =
+          st.judgeDowngraded +
+          st.excerptsFailed;
+        const droppedCount = Math.max(
+          0,
+          extracted > 0 ? extracted - substrPassed - st.excerptsFailed : 0
+        );
+        const steps = [
+          {
+            label: 'Extracted Claims',
+            value: extracted,
+            tone: 'border-zinc-200 bg-white text-zinc-950',
+          },
+          {
+            label: 'Substring Match Passed',
+            value: substrPassed,
+            tone: 'border-blue-200 bg-blue-50/70 text-blue-900',
+          },
+          {
+            label: 'LLM Judge Confirmed',
+            value: judgeConfirmed,
+            tone: 'border-emerald-200 bg-emerald-50/70 text-emerald-900',
+          },
+          {
+            label: 'Downgraded (INFERRED / UNKNOWN)',
+            value: downgradedCount,
+            tone: 'border-amber-200 bg-amber-50/70 text-amber-950',
+          },
+          {
+            label: 'Dropped',
+            value: st.excerptsFailed > 0 || droppedCount > 0 ? droppedCount : 0,
+            tone: 'border-rose-200 bg-rose-50/60 text-rose-900',
+          },
+        ];
+        return (
+          <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-600">
+                Claim-to-Guide Integrity Funnel
+              </h3>
+              <span className="font-mono text-[10.5px] text-zinc-400">
+                {extracted === 0
+                  ? 'Snapshot / probe-only counts'
+                  : 'Verified deterministically before synthesis'}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
+              {steps.map((s, idx) => (
+                <div
+                  key={s.label}
+                  className={cn(
+                    'relative rounded-lg border px-3 py-2.5 text-center',
+                    s.tone
+                  )}
+                >
+                  <div className="font-mono text-xl font-semibold tabular-nums">{s.value}</div>
+                  <div className="mt-0.5 text-[10.5px] font-medium leading-tight">{s.label}</div>
+                  {idx < steps.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className="hidden sm:block absolute -right-2 top-1/2 -translate-y-1/2 z-10 text-zinc-300 font-mono text-xs"
+                    >
+                      →
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+            <p className="mt-2.5 text-[11px] text-zinc-500">
+              Current ledger composition: <span className="font-mono">{tagCounts.TESTED}</span>{' '}
+              TESTED · <span className="font-mono">{tagCounts.OFFICIAL}</span> OFFICIAL ·{' '}
+              <span className="font-mono">{tagCounts.THIRD_PARTY}</span> THIRD_PARTY ·{' '}
+              <span className="font-mono">{tagCounts.INFERRED}</span> INFERRED ·{' '}
+              <span className="font-mono">{tagCounts.UNKNOWN}</span> UNKNOWN.
+            </p>
+          </div>
+        );
+      })()}
+
       {/* Token & Cost strip (only when non-zero or cost known) */}
       {(st.inputTokens > 0 || st.outputTokens > 0 || st.estimatedCostUsd !== null) && (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-lg border border-slate-200 bg-slate-50/70 px-4 py-2 font-mono text-[11px] text-slate-600">
@@ -201,14 +307,14 @@ export function VerificationLedgerSection({
         </div>
       )}
 
-      {/* Explicit Conflicts Table (Official beats Third-Party — never averaged!) */}
+      {/* Explicit Conflicts Table (Official beats Third-Party: never averaged!) */}
       {verificationLedger.conflicts.length > 0 && (
         <div className="overflow-hidden rounded-xl border border-amber-200 bg-white shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/80 bg-amber-50/70 px-4 py-3">
             <div className="flex items-center gap-2">
               <Scale className="h-4 w-4 text-amber-700" aria-hidden="true" />
               <h3 className="text-sm font-semibold text-amber-950">
-                Source Conflicts (Official Docs Beat Third-Party — Never Averaged)
+                Source Conflicts (Official Docs Beat Third-Party: Never Averaged)
               </h3>
             </div>
             <span className="rounded-full border border-amber-300 bg-white px-2 py-0.5 font-mono text-[10.5px] font-medium text-amber-900">
@@ -284,19 +390,30 @@ export function VerificationLedgerSection({
         </div>
       )}
 
-      {/* Tested Read-Only Probes Table */}
-      <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] bg-slate-50/70 px-4 py-3">
-          <div className="flex items-center gap-2">
-            <FlaskConical className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-            <h3 className="text-sm font-semibold text-[#0F172A]">
-              Live Read-Only Probes ({verificationLedger.testedItems.length})
+      {/* Tested Read-Only Probes Table (Progressive Disclosure Drawer) */}
+      <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-2xs dark:border-white/10 dark:bg-[#11141D]">
+        <button
+          type="button"
+          onClick={() => setProbesOpen((o) => !o)}
+          aria-expanded={probesOpen}
+          className="flex w-full flex-wrap items-center justify-between gap-2 bg-slate-50/70 px-4 py-3 text-left transition-colors hover:bg-indigo-50/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/60 dark:bg-[#161B27] dark:hover:bg-indigo-500/10"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <FlaskConical className="h-4 w-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Live Read-Only Probes
             </h3>
+            <span className="rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 font-mono text-[10.5px] font-medium text-teal-700 dark:border-teal-500/30 dark:bg-teal-500/15 dark:text-teal-300">
+              {verificationLedger.testedItems.length} probes tested
+            </span>
           </div>
-          <span className="text-[11px] text-slate-500">
-            Unauthenticated GET/HEAD/safe discovery only
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <span className="hidden sm:inline">Unauthenticated GET/HEAD discovery only</span>
+            {probesOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </span>
-        </div>
+        </button>
+        {probesOpen && (
+          <div className="border-t border-slate-200/80 dark:border-white/10">
         {verificationLedger.testedItems.length === 0 ? (
           <p className="px-4 py-6 text-xs text-slate-500">
             No live probes were recorded for this guide.
@@ -365,7 +482,62 @@ export function VerificationLedgerSection({
             </table>
           </div>
         )}
+          </div>
+        )}
       </div>
+
+      {/* Dedicated "Could Not Verify (and How to Check)" block */}
+      {(() => {
+        const unknownItems = evidence.filter((e) => e.tag === 'UNKNOWN');
+        return (
+          <div className="rounded-xl border border-slate-300 bg-slate-50/70 p-4 shadow-2xs">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                <HelpCircle className="h-4 w-4 text-slate-500" aria-hidden="true" />
+                Could Not Verify (and How to Check)
+              </h3>
+              <span className="rounded-full border border-slate-300 bg-white px-2 py-0.5 font-mono text-[10.5px] font-medium text-slate-700">
+                {unknownItems.length} UNKNOWN · {verificationLedger.openQuestions.length} open
+              </span>
+            </div>
+            {unknownItems.length === 0 && verificationLedger.openQuestions.length === 0 ? (
+              <p className="text-xs text-slate-600">
+                No explicit UNKNOWN items recorded for this snapshot. Verify dynamic UI steps inside
+                the signed-in provider portal before shipping.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {unknownItems.map((u) => (
+                  <div
+                    key={u.id}
+                    className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <EvidenceBadge item={u} compact />
+                      <span className="font-medium text-slate-900">{sanitizeDisplayMessage(u.claim)}</span>
+                    </div>
+                    {u.howToVerify && (
+                      <p className="mt-1.5 text-slate-600">
+                        <strong className="text-slate-800">How to check:</strong> {sanitizeDisplayMessage(u.howToVerify)}
+                      </p>
+                    )}
+                  </div>
+                ))}
+                {verificationLedger.openQuestions.length > 0 && (
+                  <ul className="space-y-1 pt-1 text-xs text-slate-700">
+                    {verificationLedger.openQuestions.map((q, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                        <span>{sanitizeDisplayMessage(q)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Not Tested + Open Questions */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -399,7 +571,7 @@ export function VerificationLedgerSection({
               {verificationLedger.openQuestions.map((q, i) => (
                 <li key={i} className="flex items-start gap-2">
                   <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
-                  <span>{q}</span>
+                  <span>{sanitizeDisplayMessage(q)}</span>
                 </li>
               ))}
             </ul>
@@ -407,10 +579,29 @@ export function VerificationLedgerSection({
         </div>
       </div>
 
-      {/* Sources Directory */}
-      <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] bg-slate-50/70 px-4 py-3">
-          <h3 className="text-sm font-semibold text-[#0F172A]">Sources ({sources.length})</h3>
+      {/* Sources Directory (Progressive Disclosure Drawer) */}
+      <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-2xs dark:border-white/10 dark:bg-[#11141D]">
+        <button
+          type="button"
+          onClick={() => setSourcesOpen((o) => !o)}
+          aria-expanded={sourcesOpen}
+          className="flex w-full flex-wrap items-center justify-between gap-2 bg-slate-50/70 px-4 py-3 text-left transition-colors hover:bg-indigo-50/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/60 dark:bg-[#161B27] dark:hover:bg-indigo-500/10"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Sources Directory</h3>
+            <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-mono text-[10.5px] font-medium text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/15 dark:text-indigo-300">
+              {sources.length} sources indexed
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <span>{sourcesOpen ? 'Hide' : 'Inspect'}</span>
+            {sourcesOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          </span>
+        </button>
+        {sourcesOpen && (
+        <>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-b border-slate-200/80 bg-slate-50/50 px-4 py-2.5 dark:border-white/10 dark:bg-[#141824]">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">Filter by source type</span>
           <div className="flex flex-wrap items-center gap-1">
             {(['all', 'official', 'third_party', 'probe', 'composio'] as const).map((t) => (
               <button
@@ -420,8 +611,8 @@ export function VerificationLedgerSection({
                 className={cn(
                   'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
                   sourceFilter === t
-                    ? 'border-[#0F172A] bg-[#0F172A] text-white'
-                    : 'border-slate-200 bg-white text-slate-600 hover:text-[#0F172A]'
+                    ? 'border-indigo-600 bg-indigo-600 text-white dark:border-indigo-500 dark:bg-indigo-500'
+                    : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-white/10 dark:bg-[#11141D] dark:text-slate-300'
                 )}
               >
                 {t === 'all' ? 'All' : SOURCE_TYPE_META[t].label}
@@ -481,16 +672,41 @@ export function VerificationLedgerSection({
             })
           )}
         </div>
+        </>
+        )}
       </div>
 
-      {/* Full Evidence Explorer */}
-      <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-2xs">
-        <div className="space-y-3 border-b border-[#E5E7EB] bg-slate-50/70 px-4 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-[#0F172A]">
-              Evidence Explorer ({filteredEvidence.length} / {evidence.length})
+      {/* Full Evidence Explorer (Progressive Disclosure Drawer) */}
+      <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-2xs dark:border-white/10 dark:bg-[#11141D]">
+        <button
+          type="button"
+          onClick={() => setEvidenceOpen((o) => !o)}
+          aria-expanded={evidenceOpen}
+          className="flex w-full flex-wrap items-center justify-between gap-2 bg-slate-50/70 px-4 py-3 text-left transition-colors hover:bg-indigo-50/40 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/60 dark:bg-[#161B27] dark:hover:bg-indigo-500/10"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Evidence Explorer &amp; Verbatim Excerpts
             </h3>
-            <span className="text-[11px] text-slate-500">
+            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10.5px] font-medium text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+              {st.claimsExtracted > 0
+                ? `${st.judgeSupported > 0 ? st.judgeSupported : st.excerptsVerified}/${st.claimsExtracted} verified`
+                : `${evidence.length} items`}
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <span>{evidenceOpen ? 'Hide' : 'Inspect'}</span>
+            {evidenceOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          </span>
+        </button>
+        {evidenceOpen && (
+        <>
+        <div className="space-y-3 border-t border-b border-slate-200/80 bg-slate-50/50 px-4 py-3 dark:border-white/10 dark:bg-[#141824]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+              Showing {filteredEvidence.length} of {evidence.length} claims
+            </span>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
               Click any pill anywhere on this page to inspect verbatim excerpts &amp; checks
             </span>
           </div>
@@ -590,6 +806,8 @@ export function VerificationLedgerSection({
             })
           )}
         </div>
+        </>
+        )}
       </div>
     </section>
   );

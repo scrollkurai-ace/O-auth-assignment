@@ -1,12 +1,13 @@
 import type { Guide } from './schema';
 import { CONCEPT_DEFINITIONS } from './schema';
 import { GATE_LABELS } from './rubric';
+import { stripLongDashes } from './utils';
 
 export function guideToMarkdown(guide: Guide): string {
   const v = guide.verdictCard;
   const lines: string[] = [];
 
-  lines.push(`# ${guide.appName} — OAuth App Readiness Guide`);
+  lines.push(`# ${guide.appName}: OAuth App Readiness Guide`);
   lines.push('');
   lines.push(`> **Use case:** ${guide.useCase.label}`);
   lines.push(`> **Provenance:** \`${guide.provenance}\` | **Last checked:** ${v.lastChecked}`);
@@ -17,9 +18,9 @@ export function guideToMarkdown(guide: Guide): string {
   lines.push(`- **Difficulty:** **${v.difficulty}**`);
   lines.push(`- **Auth Type:** \`${v.authType}\`${v.shortCircuited ? ' (short-circuited)' : ''}`);
   lines.push(`- **Triggered Gates:** ${v.triggeredGates.length ? v.triggeredGates.map((g) => GATE_LABELS[g]).join(', ') : 'None'}`);
-  lines.push(`- **Hands-on setup effort:** ${v.timeModel.handsOnEffort.display} — *${v.timeModel.handsOnEffort.basis}*`);
-  lines.push(`- **Provider review/waiting time:** ${v.timeModel.providerReviewWait.display} — *${v.timeModel.providerReviewWait.basis}*`);
-  lines.push(`- **Likely calendar time (with rework):** ${v.timeModel.likelyCalendarTime.display} — *${v.timeModel.likelyCalendarTime.basis}*`);
+  lines.push(`- **Hands-on setup effort:** ${v.timeModel.handsOnEffort.display}: *${v.timeModel.handsOnEffort.basis}*`);
+  lines.push(`- **Provider review/waiting time:** ${v.timeModel.providerReviewWait.display}: *${v.timeModel.providerReviewWait.basis}*`);
+  lines.push(`- **Likely calendar time (with rework):** ${v.timeModel.likelyCalendarTime.display}: *${v.timeModel.likelyCalendarTime.basis}*`);
   lines.push(`- **Costs:** ${v.costs.summary}`);
   lines.push(`- **Biggest blocker:** ${v.biggestBlocker}`);
   lines.push(`- **Next action:** ${v.nextAction}`);
@@ -27,13 +28,13 @@ export function guideToMarkdown(guide: Guide): string {
   lines.push(v.summary);
   lines.push('');
 
-  lines.push('## Readiness Ladder (L1–L4)');
+  lines.push('## Readiness Ladder (L1-L4)');
   lines.push('');
   lines.push('| Rung | Status | Difficulty | Summary | Blockers |');
   lines.push('| --- | --- | --- | --- | --- |');
   for (const r of v.ladder) {
     lines.push(
-      `| **${r.id}** — ${r.title} | \`${r.status}\` | ${r.difficulty} | ${r.summary.replace(/\|/g, '\\|')} | ${(r.blockers.join('; ') || 'None').replace(/\|/g, '\\|')} |`
+      `| **${r.id}**: ${r.title} | \`${r.status}\` | ${r.difficulty} | ${r.summary.replace(/\|/g, '\\|')} | ${(r.blockers.join('; ') || 'None').replace(/\|/g, '\\|')} |`
     );
   }
   lines.push('');
@@ -143,7 +144,7 @@ export function guideToMarkdown(guide: Guide): string {
   }
   lines.push('');
 
-  return lines.join('\n');
+  return stripLongDashes(lines.join('\n'));
 }
 
 export function guideToCodingAgentInstructions(guide: Guide): string {
@@ -174,15 +175,15 @@ export function guideToCodingAgentInstructions(guide: Guide): string {
     lines.push('- No autonomous code steps listed; inspect provider docs and review human steps below.');
   }
   for (const s of agentSteps) {
-    lines.push(`- [ ] Step ${s.number}: **${s.title}** (${s.targetRung}) — Done when: ${s.doneWhen}`);
+    lines.push(`- [ ] Step ${s.number}: **${s.title}** (${s.targetRung}): Done when: ${s.doneWhen}`);
     for (const inp of s.exactInputs) {
       lines.push(`  - \`${inp.key}\`: \`${inp.value}\``);
     }
   }
   lines.push('');
-  lines.push('## Steps Requiring the Human Developer (YOU — Pause & Ask)');
+  lines.push('## Steps Requiring the Human Developer (YOU: Pause & Ask)');
   for (const s of humanSteps) {
-    lines.push(`- [ ] Step ${s.number}: **${s.title}**${s.consoleUrl ? ` (${s.consoleUrl})` : ''} — Done when: ${s.doneWhen}`);
+    lines.push(`- [ ] Step ${s.number}: **${s.title}**${s.consoleUrl ? ` (${s.consoleUrl})` : ''}: Done when: ${s.doneWhen}`);
   }
   lines.push('');
   lines.push('## Known Gotchas to Guard Against');
@@ -203,5 +204,5 @@ export function guideToCodingAgentInstructions(guide: Guide): string {
     lines.push(`- [${src.title}](${src.url}) (${src.type}, checked ${src.retrievedAt})`);
   }
 
-  return lines.join('\n');
+  return stripLongDashes(lines.join('\n'));
 }

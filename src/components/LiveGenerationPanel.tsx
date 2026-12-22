@@ -186,7 +186,7 @@ export function LiveGenerationPanel({
           });
           pushLog({
             kind: 'info',
-            text: `Early verdict: ${evt.appName} (${evt.authType})${evt.shortCircuited ? ' — short-circuited' : ''}`,
+            text: `Early verdict: ${evt.appName} (${evt.authType})${evt.shortCircuited ? ': short-circuited' : ''}`,
             ok: true,
           });
           break;
@@ -337,7 +337,7 @@ export function LiveGenerationPanel({
         }
 
         if (!res.body) {
-          throw new Error('Response body is empty — streaming unsupported.');
+          throw new Error('Response body is empty: streaming unsupported.');
         }
 
         const reader = res.body.getReader();
@@ -544,7 +544,7 @@ export function LiveGenerationPanel({
                       'flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-medium transition-colors',
                       st === 'done' && 'border-emerald-200 bg-emerald-50 text-emerald-800',
                       st === 'active' &&
-                        'border-blue-300 bg-blue-50 text-blue-900 ring-2 ring-blue-500/15',
+                        'border-indigo-400 bg-indigo-50 text-indigo-800 ring-2 ring-indigo-500/25 dark:border-indigo-400/60 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-cyan-400/25',
                       st === 'error' && 'border-rose-200 bg-rose-50 text-rose-800',
                       st === 'pending' && 'border-slate-200 bg-slate-50/70 text-slate-500'
                     )}
@@ -733,7 +733,7 @@ export function LiveGenerationPanel({
                 </span>
               </div>
               {autoNavigate && !readyGuide.partial && !autoNavCanceled && (
-                <p className="text-xs text-emerald-800">
+                <p className="text-xs text-emerald-800 dark:text-emerald-200">
                   Opening guide automatically…{' '}
                   <button
                     type="button"
@@ -743,7 +743,7 @@ export function LiveGenerationPanel({
                         window.clearTimeout(autoNavTimerRef.current);
                       }
                     }}
-                    className="underline cursor-pointer"
+                    className="font-medium text-emerald-900 underline hover:text-emerald-950 cursor-pointer dark:text-emerald-100 dark:hover:text-white"
                   >
                     Stay here to inspect stream log
                   </button>
@@ -753,7 +753,7 @@ export function LiveGenerationPanel({
             <div className="flex shrink-0 items-center gap-2">
               <Link
                 href={`/guide/${encodeURIComponent(readyGuide.slug)}`}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F172A] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-slate-800"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-600/20 transition-all hover:bg-indigo-700 active:scale-[0.99] dark:bg-indigo-500 dark:hover:bg-indigo-400"
               >
                 <span>Open Guide</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -813,7 +813,7 @@ export function LiveGenerationPanel({
                     <div className="min-w-0 flex-1 break-words">
                       <span className={cn(!entry.ok && 'text-amber-900')}>{entry.text}</span>
                       {entry.detail && (
-                        <span className="ml-1.5 text-slate-400">— {entry.detail}</span>
+                        <span className="ml-1.5 text-slate-400">:  {entry.detail}</span>
                       )}
                       {safeHref && (
                         <a

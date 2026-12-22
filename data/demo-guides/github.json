@@ -1,0 +1,819 @@
+{
+  "version": "1.0",
+  "slug": "github",
+  "appName": "GitHub",
+  "useCase": {
+    "label": "Public multi-tenant AI agent, server-side token storage",
+    "audience": "public",
+    "scopeTier": "narrow",
+    "tokenStorage": "server_side",
+    "appType": "ai_agent"
+  },
+  "useCaseKey": "public__narrow__server_side__ai_agent",
+  "provenance": "agent_generated",
+  "generatedAt": "2026-12-22T13:44:23.380Z",
+  "verdictCard": {
+    "appName": "GitHub",
+    "slug": "github",
+    "canonicalUrl": "https://github.com",
+    "developerPortalUrl": "https://github.com/settings/developers",
+    "authType": "oauth2",
+    "shortCircuited": false,
+    "shortCircuitReason": null,
+    "difficulty": "Easy",
+    "triggeredGates": [],
+    "scoringRationale": [
+      "Easy: self_serve_signup=true with zero verification, review, audit, or partner gates."
+    ],
+    "gates": {
+      "self_serve_signup": true,
+      "domain_or_business_verification": false,
+      "manual_review": false,
+      "demo_video": false,
+      "security_assessment": false,
+      "partner_or_contract_gate": false,
+      "paid_account_required": false,
+      "enterprise_admin_consent": false,
+      "no_public_access": false
+    },
+    "gateEvidence": {
+      "self_serve_signup": {
+        "value": true,
+        "status": "confirmed",
+        "claimIds": [
+          "gh-o4",
+          "gh-t2"
+        ],
+        "note": "Any GitHub account or org can register an OAuth App or GitHub App immediately."
+      },
+      "domain_or_business_verification": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "gh-o1"
+        ],
+        "note": "Not required for standard OAuth App authorization (only optional domain verification for Marketplace badge)."
+      },
+      "manual_review": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "gh-u1"
+        ],
+        "note": "No manual provider review gate is required to authorize external users with a standard OAuth App."
+      },
+      "demo_video": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "gh-o1"
+        ],
+        "note": "No demo video requirement for standard OAuth App setup."
+      },
+      "security_assessment": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "gh-o1"
+        ],
+        "note": "No CASA-style mandatory security audit for standard OAuth App setup."
+      },
+      "partner_or_contract_gate": {
+        "value": false,
+        "status": "confirmed",
+        "claimIds": [
+          "gh-o4"
+        ],
+        "note": "No partner gate required."
+      },
+      "paid_account_required": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "gh-o6"
+        ],
+        "note": "Free GitHub accounts can create and authorize OAuth Apps and GitHub Apps."
+      },
+      "enterprise_admin_consent": {
+        "value": false,
+        "status": "inferred",
+        "claimIds": [
+          "gh-o6"
+        ],
+        "note": "Personal repos authorize directly; GitHub Organizations may enforce third-party OAuth App access approval policies."
+      },
+      "no_public_access": {
+        "value": false,
+        "status": "confirmed",
+        "claimIds": [
+          "gh-o4",
+          "gh-t2"
+        ],
+        "note": "Any GitHub user can authorize a registered OAuth App."
+      }
+    },
+    "ladder": [
+      {
+        "id": "L1_TEST",
+        "title": "Test (Your Own Account)",
+        "definition": "Your own developer or test account can complete authorization and call the API.",
+        "status": "ready",
+        "difficulty": "Easy",
+        "summary": "Register an OAuth App (or GitHub App) in Settings -> Developer settings in minutes and authorize your own account immediately.",
+        "blockers": [],
+        "prerequisites": [
+          "GitHub account (or organization for team ownership)"
+        ],
+        "claimIds": [
+          "gh-o1",
+          "gh-o4",
+          "gh-t2"
+        ]
+      },
+      {
+        "id": "L2_PILOT",
+        "title": "Pilot (Limited External Users)",
+        "definition": "A bounded set of external pilot users (often allowlisted test users) can authorize.",
+        "status": "ready",
+        "difficulty": "Easy",
+        "summary": "Any external GitHub user can authorize your OAuth App immediately with no test-user cap or manual approval.",
+        "blockers": [
+          "Watch out for the 10-token-per-user/app/scope/hour limit during rapid test re-logins."
+        ],
+        "prerequisites": [
+          "HTTPS callback URL",
+          "PKCE S256 recommended",
+          "Accept: application/json on token exchange"
+        ],
+        "claimIds": [
+          "gh-o4",
+          "gh-o5"
+        ]
+      },
+      {
+        "id": "L3_PRODUCTION",
+        "title": "Production (Any External User)",
+        "definition": "Any external user can authorize without test-user caps, unverified warnings, or manual allowlists.",
+        "status": "ready",
+        "difficulty": "Easy",
+        "summary": "Production user authorization works without provider review. For least-privilege production SaaS/agents, consider choosing a GitHub App over an OAuth App.",
+        "blockers": [
+          "OAuth App scopes are coarse (e.g., repo grants broad access across all user repos).",
+          "GitHub org admins may block unapproved third-party OAuth Apps."
+        ],
+        "prerequisites": [
+          "Evaluate OAuth App vs GitHub App architecture early"
+        ],
+        "claimIds": [
+          "gh-o1",
+          "gh-o2",
+          "gh-o3"
+        ]
+      },
+      {
+        "id": "L4_SCALE",
+        "title": "Scale (Production Hardened)",
+        "definition": "Rate limits, token lifetimes, listing rules, and enterprise admin consent do not break production.",
+        "status": "conditional",
+        "difficulty": "Easy",
+        "summary": "OAuth Apps share the user’s 5,000 req/hr quota and require per-repo webhooks; GitHub App installation tokens start at 5,000 req/hr (15,000 on GHEC) and scale with users and repos.",
+        "blockers": [
+          "Non-scaling user-based rate limits on OAuth Apps",
+          "Per-repo webhook setup vs centralized GitHub App webhooks",
+          "10-token-per-hour eviction limit"
+        ],
+        "prerequisites": [
+          "GitHub App recommended for multi-tenant scale and fine-grained repo access"
+        ],
+        "claimIds": [
+          "gh-o1",
+          "gh-o3",
+          "gh-o5",
+          "gh-o6",
+          "gh-o7"
+        ]
+      }
+    ],
+    "timeModel": {
+      "handsOnEffort": {
+        "min": null,
+        "max": null,
+        "unit": null,
+        "display": "Not published by GitHub",
+        "basis": "GitHub Docs do not publish setup duration estimates; OAuth App creation requires only app name, homepage URL, and callback URL.",
+        "published": false,
+        "claimIds": [
+          "gh-u1"
+        ]
+      },
+      "providerReviewWait": {
+        "min": 0,
+        "max": 0,
+        "unit": "days",
+        "display": "None for standard OAuth App authorization (Marketplace review not checked)",
+        "basis": "No pre-launch provider approval gate applies to authorizing external users with a standard OAuth App.",
+        "published": false,
+        "claimIds": [
+          "gh-u1"
+        ]
+      },
+      "likelyCalendarTime": {
+        "min": null,
+        "max": null,
+        "unit": null,
+        "display": "Not published (immediate self-serve for OAuth App; GitHub org admin approval varies)",
+        "basis": "External individual users can authorize immediately; individual customer GitHub Organizations may require an org owner to approve third-party app access.",
+        "published": false,
+        "claimIds": [
+          "gh-u1",
+          "gh-o6"
+        ]
+      }
+    },
+    "costs": {
+      "summary": "Registering and operating a GitHub OAuth App or GitHub App does not require a paid GitHub plan; higher 15,000 req/hr rate limits apply on GitHub Enterprise Cloud organizations.",
+      "tiers": [
+        "Standard user / installation rate limit: 5,000 requests/hour.",
+        "GitHub Enterprise Cloud (GHEC) org-owned/approved apps: 15,000 requests/hour."
+      ],
+      "claimIds": [
+        "gh-o6",
+        "gh-o7"
+      ]
+    },
+    "biggestBlocker": "Architectural trade-off rather than review friction: GitHub recommends GitHub Apps over OAuth Apps because OAuth Apps have coarse scopes, per-repo webhooks, and non-scaling user rate limits.",
+    "nextAction": "Decide between OAuth App (fastest for user-identity sign-in) and GitHub App (recommended for fine-grained repo permissions, 1-hour installation tokens, centralized webhooks, and scaling rate limits).",
+    "lastChecked": "2026-12-22T13:44:23.380Z",
+    "summary": "Easy baseline self-serve OAuth 2.0 setup with zero provider review gate. Key nuance: GitHub recommends GitHub Apps over OAuth Apps for fine-grained permissions, per-repo access control, centralized webhooks, 1-hour installation tokens, and scaling rate limits.",
+    "claimIds": [
+      "gh-o1",
+      "gh-o2",
+      "gh-o5",
+      "gh-o6"
+    ]
+  },
+  "conceptClarification": {
+    "provider_oauth_app": "The GitHub OAuth App (or GitHub App, recommended for fine-grained access) registered under GitHub Settings -> Developer settings -> OAuth Apps (or GitHub Apps).",
+    "integration": "Your server code redirecting to https://github.com/login/oauth/authorize (with PKCE S256), posting to https://github.com/login/oauth/access_token with Accept: application/json, and handling the chosen OAuth App or GitHub App token lifecycle.",
+    "user_connection": "One GitHub user’s OAuth authorization grant (max 10 live tokens per user/app/scope combination). Note: GitHub App installations also create an org/repo-level installation distinct from a user token.",
+    "managed_oauth_app": "Composio’s pre-registered GitHub OAuth app (\"Composio-managed OAuth available\"), useful to skip registering your own app at the cost of shared rate limits and Composio consent screen branding."
+  },
+  "managedAuthCheck": {
+    "provider": "composio",
+    "status": "available_with_limits",
+    "docsUrl": "https://docs.composio.dev/toolkits/github",
+    "toolkitSlug": "github",
+    "managedAuthNote": "Composio lists \"Composio-managed OAuth available\" (OAuth2) for GitHub, and documents custom OAuth App setup vs GitHub App setup when you need your own branding, scopes, or credential rotation.",
+    "pros": [
+      "Instant managed connection flow without creating your own GitHub OAuth App.",
+      "Token custody and refresh managed by Composio."
+    ],
+    "cons": [
+      "Shared rate limits across organizations and Composio branding on consent screen.",
+      "Limited to the scopes/app type configured by Composio’s managed app unless you bring your own GitHub App."
+    ],
+    "tradeoffs": [
+      "Because creating your own GitHub OAuth App or GitHub App is Easy and self-serve, many production teams register their own GitHub App directly for fine-grained repo permissions and brand trust."
+    ],
+    "claimIds": [
+      "gh-c1"
+    ],
+    "checkedAt": "2026-12-22T13:44:23.380Z"
+  },
+  "prerequisites": [
+    {
+      "id": "gh-p1",
+      "category": "account",
+      "title": "GitHub account or Organization (preferred for teams)",
+      "requiredForRung": "L1_TEST",
+      "status": "required",
+      "detail": "Register under an Organization so app ownership does not depend on a single employee account.",
+      "owner": "YOU",
+      "claimIds": [
+        "gh-c1"
+      ]
+    },
+    {
+      "id": "gh-p2",
+      "category": "technical",
+      "title": "Choose OAuth App vs GitHub App",
+      "requiredForRung": "L3_PRODUCTION",
+      "status": "recommended",
+      "detail": "GitHub Apps offer fine-grained permissions, specific repo selection, 1h installation tokens, centralized webhooks, and scaling rate limits.",
+      "owner": "YOU",
+      "claimIds": [
+        "gh-o1",
+        "gh-o2",
+        "gh-o3",
+        "gh-o7"
+      ]
+    },
+    {
+      "id": "gh-p3",
+      "category": "technical",
+      "title": "PKCE S256 + Accept: application/json header",
+      "requiredForRung": "L2_PILOT",
+      "status": "recommended",
+      "detail": "GitHub token endpoint defaults to URL-encoded form body unless Accept: application/json is passed; plain PKCE is rejected.",
+      "owner": "AGENT_CAN_DO",
+      "claimIds": [
+        "gh-o4",
+        "gh-t3"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "number": 1,
+      "title": "Run read-only probes on GitHub OAuth endpoints",
+      "consoleUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "exactInputs": [],
+      "owner": "AGENT_DONE",
+      "ownerProof": "Executed read-only probes at 2026-12-22T13:44:23.380Z: GET /.well-known/oauth-authorization-server -> HTTP 404; GET /login/oauth/authorize dummy client -> HTTP 302 to /login; POST /login/oauth/access_token dummy client -> HTTP 404 {\"error\":\"Not Found\"}.",
+      "doneWhen": "Confirmed absence of RFC 8414 metadata at root well-known path and reachability of authorize/token endpoints.",
+      "targetRung": "L1_TEST",
+      "concept": "integration",
+      "notes": "Zero credentials sent and no app registered.",
+      "claimIds": [
+        "gh-t1",
+        "gh-t2",
+        "gh-t3"
+      ]
+    },
+    {
+      "number": 2,
+      "title": "Register OAuth App (or GitHub App) under Organization Developer Settings",
+      "consoleUrl": "https://github.com/settings/developers",
+      "exactInputs": [
+        {
+          "key": "Application name",
+          "value": "[YOUR_APP_NAME]",
+          "isPlaceholder": true
+        },
+        {
+          "key": "Homepage URL",
+          "value": "https://[YOUR_DOMAIN]",
+          "isPlaceholder": true
+        },
+        {
+          "key": "Authorization callback URL",
+          "value": "https://[YOUR_DOMAIN]/api/oauth/github/callback",
+          "isPlaceholder": true
+        }
+      ],
+      "owner": "YOU",
+      "ownerProof": null,
+      "doneWhen": "Client ID and Client Secret are stored in your server secret manager.",
+      "targetRung": "L1_TEST",
+      "concept": "provider_oauth_app",
+      "notes": "For multi-tenant products needing only selected repos, prefer creating a GitHub App instead of an OAuth App.",
+      "claimIds": [
+        "gh-o1"
+      ]
+    },
+    {
+      "number": 3,
+      "title": "Implement Authorization Code + PKCE S256 flow",
+      "consoleUrl": null,
+      "exactInputs": [
+        {
+          "key": "Authorize URL",
+          "value": "https://github.com/login/oauth/authorize",
+          "isPlaceholder": false
+        },
+        {
+          "key": "Token URL",
+          "value": "https://github.com/login/oauth/access_token",
+          "isPlaceholder": false
+        },
+        {
+          "key": "Accept header",
+          "value": "application/json",
+          "isPlaceholder": false
+        },
+        {
+          "key": "code_challenge_method",
+          "value": "S256",
+          "isPlaceholder": false
+        }
+      ],
+      "owner": "AGENT_CAN_DO",
+      "ownerProof": null,
+      "doneWhen": "OAuth flow handles expiring/non-expiring tokens, validates state, and avoids minting redundant tokens past the 10-token cap.",
+      "targetRung": "L2_PILOT",
+      "concept": "integration",
+      "notes": "GitHub rejects plain PKCE method: always use S256.",
+      "claimIds": [
+        "gh-o2",
+        "gh-o4",
+        "gh-o5"
+      ]
+    },
+    {
+      "number": 4,
+      "title": "Plan GitHub Org approval & rate-limit monitoring for production scale",
+      "consoleUrl": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api",
+      "exactInputs": [],
+      "owner": "YOU",
+      "ownerProof": null,
+      "doneWhen": "Documentation guides customer org owners to approve your app and backend tracks X-RateLimit-Remaining headers.",
+      "targetRung": "L4_SCALE",
+      "concept": "integration",
+      "notes": "Migrate to GitHub App installation tokens if you hit user rate-limit ceilings.",
+      "claimIds": [
+        "gh-o6",
+        "gh-o7"
+      ]
+    }
+  ],
+  "drafts": [
+    {
+      "id": "gh-d1",
+      "title": "Authorization Callback URL",
+      "kind": "redirect_uri",
+      "status": "DRAFT",
+      "placeholders": [
+        "[YOUR_DOMAIN]"
+      ],
+      "content": "https://[YOUR_DOMAIN]/api/oauth/github/callback",
+      "note": "GitHub OAuth Apps allow one callback URL per app; GitHub Apps support multiple callback URLs."
+    },
+    {
+      "id": "gh-d2",
+      "title": "OAuth App vs GitHub App Decision Note",
+      "kind": "other",
+      "status": "DRAFT",
+      "placeholders": [
+        "[YOUR_APP_NAME]"
+      ],
+      "content": "Decision for [YOUR_APP_NAME]:\n- Use OAuth App ONLY if acting strictly as the user for simple sign-in / quick prototypes.\n- Use GitHub App if accessing organization repos, needing fine-grained read/write permissions, 1-hour installation tokens, centralized webhooks, or scaling rate limits.",
+      "note": "Based on official GitHub Docs recommendation."
+    }
+  ],
+  "gotchas": [
+    {
+      "id": "gh-g1",
+      "symptom": "OAuth token exchange returns form-encoded string instead of JSON.",
+      "workaround": "Pass Accept: application/json header on POST https://github.com/login/oauth/access_token.",
+      "escalationPath": "Parse JSON only when Content-Type includes application/json.",
+      "severity": "low",
+      "claimIds": [
+        "gh-t3"
+      ]
+    },
+    {
+      "id": "gh-g2",
+      "symptom": "Automated tests or redirect loops invalidate existing user OAuth tokens.",
+      "workaround": "GitHub caps tokens at 10 per user/app/scope combination and 10 created per hour.",
+      "escalationPath": "Reuse stored tokens rather than triggering full OAuth login on every session.",
+      "severity": "medium",
+      "claimIds": [
+        "gh-o5"
+      ]
+    },
+    {
+      "id": "gh-g3",
+      "symptom": "Enterprise security teams reject OAuth App requesting repo scope.",
+      "workaround": "OAuth App repo scope grants broad access to all repositories the user can see: no per-repo restriction.",
+      "escalationPath": "Migrate to a GitHub App with fine-grained permissions and user-selected repository access.",
+      "severity": "high",
+      "claimIds": [
+        "gh-o1"
+      ]
+    }
+  ],
+  "verificationLedger": {
+    "testedItems": [
+      {
+        "probeType": "well_known_oauth",
+        "method": "GET",
+        "url": "https://github.com/.well-known/oauth-authorization-server",
+        "requestSummary": "GET https://github.com/.well-known/oauth-authorization-server",
+        "statusCode": 404,
+        "responseSummary": "HTTP 404 text/plain (\"Not Found\"). GitHub does not publish RFC 8414 metadata at this root well-known path; OAuth endpoints are documented in GitHub Docs.",
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": false
+      },
+      {
+        "probeType": "auth_endpoint",
+        "method": "GET",
+        "url": "https://github.com/login/oauth/authorize?client_id=oauth-readiness-probe-invalid",
+        "requestSummary": "GET GitHub OAuth authorize endpoint with dummy client_id=oauth-readiness-probe-invalid",
+        "statusCode": 302,
+        "responseSummary": "HTTP 302 redirect to https://github.com/login?client_id=oauth-readiness-probe-invalid&return_to=... Confirms endpoint reachability.",
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      },
+      {
+        "probeType": "token_endpoint",
+        "method": "POST",
+        "url": "https://github.com/login/oauth/access_token",
+        "requestSummary": "POST dummy code exchange with Accept: application/json and client_id=oauth-readiness-probe-invalid",
+        "statusCode": 404,
+        "responseSummary": "HTTP 404 application/json: {\"error\":\"Not Found\"} when given an unknown client_id.",
+        "findings": {
+          "error": "Not Found"
+        },
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      },
+      {
+        "probeType": "composio_docs",
+        "method": "GET",
+        "url": "https://docs.composio.dev/toolkits/github",
+        "requestSummary": "GET https://docs.composio.dev/toolkits/github",
+        "statusCode": 200,
+        "responseSummary": "HTTP 200 text/html. Lists \"Composio-managed OAuth available\" (OAuth2). FAQ explicitly distinguishes OAuth Apps from GitHub Apps.",
+        "findings": {
+          "managedOAuthAvailable": true
+        },
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      }
+    ],
+    "notTestedItems": [
+      "GitHub Developer Settings UI and live OAuth App registration.",
+      "GitHub Marketplace commercial listing review requirements."
+    ],
+    "openQuestions": [
+      "Whether your target customers use GitHub Enterprise Cloud (15,000 req/hr) or standard orgs (5,000 req/hr base).",
+      "Whether expiring user access tokens (8h default) should be enabled on your OAuth App vs migrating straight to a GitHub App."
+    ],
+    "conflicts": [],
+    "uncitedFlags": [],
+    "stats": {
+      "pagesRead": 5,
+      "pagesBlocked": 0,
+      "claimsExtracted": 12,
+      "excerptsVerified": 8,
+      "excerptsFailed": 0,
+      "judgeSupported": 0,
+      "judgeDowngraded": 0,
+      "probesRun": 4,
+      "probeErrors": 0,
+      "durationMs": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "estimatedCostUsd": null,
+      "modelUsed": null,
+      "partial": false,
+      "partialReasons": []
+    }
+  },
+  "sources": [
+    {
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps",
+      "title": "Differences between GitHub Apps and OAuth apps",
+      "type": "official",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 3,
+      "blockedReason": null
+    },
+    {
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "title": "Authorizing OAuth apps",
+      "type": "official",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 2,
+      "blockedReason": null
+    },
+    {
+      "url": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api",
+      "title": "Rate limits for the REST API",
+      "type": "official",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 2,
+      "blockedReason": null
+    },
+    {
+      "url": "https://docs.composio.dev/toolkits/github",
+      "title": "GitHub - Composio Toolkit",
+      "type": "composio",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "excerptCount": 1,
+      "blockedReason": null
+    }
+  ],
+  "evidence": [
+    {
+      "id": "gh-t1",
+      "tag": "TESTED",
+      "claim": "GitHub returns HTTP 404 at /.well-known/oauth-authorization-server (no RFC 8414 discovery document at that path).",
+      "excerpt": null,
+      "sourceUrl": "https://github.com/.well-known/oauth-authorization-server",
+      "sourceTitle": "Read-only HTTP probe (well_known_oauth)",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "probe": {
+        "probeType": "well_known_oauth",
+        "method": "GET",
+        "url": "https://github.com/.well-known/oauth-authorization-server",
+        "requestSummary": "GET https://github.com/.well-known/oauth-authorization-server",
+        "statusCode": 404,
+        "responseSummary": "HTTP 404 text/plain (\"Not Found\"). GitHub does not publish RFC 8414 metadata at this root well-known path; OAuth endpoints are documented in GitHub Docs.",
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": false
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "gh-t2",
+      "tag": "TESTED",
+      "claim": "GitHub OAuth authorize endpoint responds HTTP 302 redirecting to /login when given a dummy client_id.",
+      "excerpt": null,
+      "sourceUrl": "https://github.com/login/oauth/authorize?client_id=oauth-readiness-probe-invalid",
+      "sourceTitle": "Read-only HTTP probe (auth_endpoint)",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "probe": {
+        "probeType": "auth_endpoint",
+        "method": "GET",
+        "url": "https://github.com/login/oauth/authorize?client_id=oauth-readiness-probe-invalid",
+        "requestSummary": "GET GitHub OAuth authorize endpoint with dummy client_id=oauth-readiness-probe-invalid",
+        "statusCode": 302,
+        "responseSummary": "HTTP 302 redirect to https://github.com/login?client_id=oauth-readiness-probe-invalid&return_to=... Confirms endpoint reachability.",
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "gh-t3",
+      "tag": "TESTED",
+      "claim": "GitHub OAuth access_token endpoint responds HTTP 404 JSON {\"error\":\"Not Found\"} for an unknown client_id.",
+      "excerpt": "{\"error\":\"Not Found\"}",
+      "sourceUrl": "https://github.com/login/oauth/access_token",
+      "sourceTitle": "Read-only HTTP probe (token_endpoint)",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "probe": {
+        "probeType": "token_endpoint",
+        "method": "POST",
+        "url": "https://github.com/login/oauth/access_token",
+        "requestSummary": "POST dummy code exchange with Accept: application/json and client_id=oauth-readiness-probe-invalid",
+        "statusCode": 404,
+        "responseSummary": "HTTP 404 application/json: {\"error\":\"Not Found\"} when given an unknown client_id.",
+        "findings": {
+          "error": "Not Found"
+        },
+        "testedAt": "2026-12-22T13:44:23.380Z",
+        "ok": true
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "gh-o1",
+      "tag": "OFFICIAL",
+      "claim": "GitHub recommends GitHub Apps over OAuth apps because GitHub Apps use fine-grained permissions, per-repository installation control, and short-lived installation access tokens.",
+      "excerpt": "GitHub Apps are preferred to OAuth apps because they use fine-grained permissions, give more control over which repositories the app can access, and use short-lived installation access tokens.",
+      "sourceUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps",
+      "sourceTitle": "Differences between GitHub Apps and OAuth apps - GitHub Docs",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "gh-o2",
+      "tag": "OFFICIAL",
+      "claim": "GitHub App installation access tokens expire after 1 hour; OAuth app user access tokens expire after 8 hours by default (when expiring tokens are enabled) and can be renewed with a refresh token.",
+      "excerpt": "Installation access tokens expire after a predefined amount of time (currently 1 hour). OAuth app user access tokens expire after eight hours by default and can be renewed with a refresh token.",
+      "sourceUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps",
+      "sourceTitle": "Differences between GitHub Apps and OAuth apps - GitHub Docs",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "gh-o3",
+      "tag": "OFFICIAL",
+      "claim": "GitHub Apps provide built-in centralized webhooks across all accessible repos/orgs, whereas OAuth apps must configure webhooks per repo/org.",
+      "excerpt": "GitHub Apps have built-in, centralized webhooks. GitHub Apps can receive webhook events for all repositories and organizations the app can access. Conversely, OAuth apps must configure webhooks individually for each repository and organization.",
+      "sourceUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps",
+      "sourceTitle": "Differences between GitHub Apps and OAuth apps - GitHub Docs",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "gh-o4",
+      "tag": "OFFICIAL",
+      "claim": "GitHub OAuth web flow strongly recommends PKCE using code_challenge_method=S256 (plain is not supported).",
+      "excerpt": "Must be S256 - the plain code challenge method is not supported.",
+      "sourceUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "sourceTitle": "Authorizing OAuth apps - GitHub Docs",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "gh-o5",
+      "tag": "OFFICIAL",
+      "claim": "GitHub enforces a limit of ten tokens per user/application/scope combination and ten tokens created per hour.",
+      "excerpt": "There is a limit of ten tokens that are issued per user/application/scope combination, and a rate limit of ten tokens created per hour.",
+      "sourceUrl": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "sourceTitle": "Authorizing OAuth apps - GitHub Docs",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "gh-o6",
+      "tag": "OFFICIAL",
+      "claim": "OAuth app requests count toward the user’s 5,000 requests/hour personal limit (15,000/hr for GitHub Enterprise Cloud owned/approved apps), whereas GitHub App installation tokens start at 5,000/hr (15,000/hr on GHEC) and scale with users and repositories.",
+      "excerpt": "All of these requests count towards your personal rate limit of 5,000 requests per hour.",
+      "sourceUrl": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api",
+      "sourceTitle": "Rate limits for the REST API - GitHub Docs",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "gh-o7",
+      "tag": "OFFICIAL",
+      "claim": "GitHub App installation rate limits scale with the number of users and repositories for non-GHEC orgs.",
+      "excerpt": "For installations that are not on a GitHub Enterprise Cloud organization, the rate limit for the installation will scale with the number of users and repositories.",
+      "sourceUrl": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api",
+      "sourceTitle": "Rate limits for the REST API - GitHub Docs",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched official documentation snapshot (no LLM judge run in seed build).",
+        "originalTag": "OFFICIAL",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "gh-c1",
+      "tag": "THIRD_PARTY",
+      "claim": "Composio provides Composio-managed OAuth for GitHub (OAuth2) and explicitly distinguishes OAuth Apps from GitHub Apps in its setup FAQ.",
+      "excerpt": "Composio-managed OAuth available OAuth2",
+      "sourceUrl": "https://docs.composio.dev/toolkits/github",
+      "sourceTitle": "GitHub - Composio Toolkit",
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "verification": {
+        "excerptMatched": true,
+        "judgeNote": "Verified deterministically against fetched Composio documentation snapshot.",
+        "originalTag": "THIRD_PARTY",
+        "verifiedAt": "2026-12-22T13:44:23.380Z"
+      },
+      "reasoning": null,
+      "howToVerify": null
+    },
+    {
+      "id": "gh-u1",
+      "tag": "UNKNOWN",
+      "claim": "GitHub does not publish a review wait for registering a basic self-serve OAuth App; Marketplace listing review SLA (if publishing commercially on GitHub Marketplace) was not fetched in this run.",
+      "excerpt": null,
+      "sourceUrl": null,
+      "sourceTitle": null,
+      "retrievedAt": "2026-12-22T13:44:23.380Z",
+      "reasoning": null,
+      "howToVerify": "Check GitHub Marketplace listing docs if monetizing or listing publicly in GitHub Marketplace."
+    }
+  ],
+  "scopeComparison": {
+    "narrowNotes": "OAuth App with minimal scopes (e.g. read:user, user:email) is Easy and self-serve. Still consider GitHub App if accessing any repository data.",
+    "restrictedNotes": "Requesting broad repo scope on an OAuth App grants access to every repo the user can access; GitHub strongly recommends switching to a GitHub App with fine-grained permissions instead.",
+    "internalNotes": "Internal single-org use works smoothly; registering a GitHub App inside the org gives centralized webhooks and short-lived 1-hour installation tokens.",
+    "publicNotes": "Public multi-tenant OAuth Apps have zero GitHub review gate, while GitHub Apps provide better enterprise adoption (per-repo selection + scaling rate limits).",
+    "restrictedGatesDelta": []
+  }
+}

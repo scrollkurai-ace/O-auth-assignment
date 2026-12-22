@@ -1,14 +1,31 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { z } from 'zod';
-import { loadSeedApps } from '@/lib/db';
 import {
   AmbiguityCandidateSchema,
   ResolveResultSchema,
+  SeedAppSchema,
   slugifyApp,
   type AmbiguityCandidate,
   type ResolveResult,
   type SSEEvent,
   type SeedApp,
 } from '@/lib/schema';
+
+function loadSeedApps(): SeedApp[] {
+  try {
+    const seedPath = path.join(process.cwd(), 'data', 'seed-apps.json');
+    if (!fs.existsSync(seedPath)) return [];
+    const raw = JSON.parse(fs.readFileSync(seedPath, 'utf8'));
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .map((item) => SeedAppSchema.safeParse(item))
+      .filter((r) => r.success)
+      .map((r) => r.data);
+  } catch {
+    return [];
+  }
+}
 import { safeUrl } from '@/lib/utils';
 import { generateJson, isLlmConfigured, isSearchGroundingEnabled, type TokenUsageTracker } from './llm';
 

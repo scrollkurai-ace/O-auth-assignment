@@ -5,6 +5,7 @@ import {
   computeDifficulty,
   defaultFalseGates,
   emptyGateEvidence,
+  enforceLadderInvariant,
 } from '@/lib/rubric';
 import {
   CONCEPT_DEFINITIONS,
@@ -34,7 +35,7 @@ import {
   type TimeRange,
   type UseCaseContext,
 } from '@/lib/schema';
-import { safeUrl } from '@/lib/utils';
+import { safeUrl, stripLongDashesDeep } from '@/lib/utils';
 import {
   generateJson,
   getPrimaryModel,
@@ -213,6 +214,119 @@ const LlmSynthesisSchema = z.object({
     .optional(),
 });
 
+export function normalizeLadderStatus(
+  raw: unknown
+): 'ready' | 'blocked' | 'conditional' | 'not_applicable' | 'unknown' {
+  if (typeof raw !== 'string') return 'unknown';
+  const normalized = raw.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (
+    ['ready', 'available', 'supported', 'live', 'open', 'pass', 'passed', 'complete', 'completed', 'yes'].includes(
+      normalized
+    )
+  ) {
+    return 'ready';
+  }
+  if (
+    ['conditional', 'limited', 'restricted', 'partial', 'review', 'manual', 'pending', 'caveat'].includes(
+      normalized
+    )
+  ) {
+    return 'conditional';
+  }
+  if (
+    ['blocked', 'gated', 'unavailable', 'unsupported', 'denied', 'closed', 'no', 'none'].includes(
+      normalized
+    )
+  ) {
+    return 'blocked';
+  }
+  if (['not_applicable', 'n/a', 'na', 'exempt', 'skipped', 'unused'].includes(normalized)) {
+    return 'not_applicable';
+  }
+  return 'unknown';
+}
+
+export function normalizeOpenQuestions(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item === 'string' && item.trim()) {
+      out.push(item.trim());
+    } else if (item && typeof item === 'object') {
+      const rec = item as Record<string, unknown>;
+      const text = rec.question ?? rec.text ?? rec.summary ?? rec.title;
+      if (typeof text === 'string' && text.trim()) {
+        out.push(text.trim());
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Normalizes minor LLM formatting drift strictly without inventing facts
+ * before running Zod validation against LlmSynthesisSchema.
+ */
+export function normalizeLlmSynthesisPayload(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+  const obj = { ...(raw as Record<string, unknown>) };
+
+  if (Array.isArray(obj.ladder)) {
+    obj.ladder = obj.ladder.map((entry) => {
+      if (!entry || typeof entry !== 'object') return entry;
+      const rec = { ...(entry as Record<string, unknown>) };
+      rec.status = normalizeLadderStatus(rec.status);
+      if (typeof rec.id === 'string') {
+        const upper = rec.id.trim().toUpperCase();
+        if (upper === 'L1' || upper === 'L1_TEST') rec.id = 'L1_TEST';
+        else if (upper === 'L2' || upper === 'L2_PILOT') rec.id = 'L2_PILOT';
+        else if (upper === 'L3' || upper === 'L3_PRODUCTION') rec.id = 'L3_PRODUCTION';
+        else if (upper === 'L4' || upper === 'L4_SCALE') rec.id = 'L4_SCALE';
+      }
+      if (!Array.isArray(rec.blockers)) rec.blockers = [];
+      if (!Array.isArray(rec.prerequisites)) rec.prerequisites = [];
+      if (!Array.isArray(rec.claimIds)) rec.claimIds = [];
+      return rec;
+    });
+  }
+
+  if (obj.openQuestions !== undefined) {
+    obj.openQuestions = normalizeOpenQuestions(obj.openQuestions);
+  }
+
+  // Normalize prerequisite/step status & owner drift safely
+  if (Array.isArray(obj.prerequisites)) {
+    obj.prerequisites = obj.prerequisites.map((p) => {
+      if (!p || typeof p !== 'object') return p;
+      const rec = { ...(p as Record<string, unknown>) };
+      if (typeof rec.status === 'string') {
+        const s = rec.status.trim().toLowerCase();
+        if (['required', 'recommended', 'conditional', 'unknown'].includes(s)) rec.status = s;
+        else rec.status = 'unknown';
+      }
+      if (rec.owner !== 'AGENT_CAN_DO' && rec.owner !== 'YOU') {
+        rec.owner = 'YOU';
+      }
+      return rec;
+    });
+  }
+
+  if (Array.isArray(obj.steps)) {
+    obj.steps = obj.steps.map((s) => {
+      if (!s || typeof s !== 'object') return s;
+      const rec = { ...(s as Record<string, unknown>) };
+      if (rec.owner !== 'AGENT_CAN_DO' && rec.owner !== 'YOU') {
+        rec.owner = 'YOU';
+      }
+      if (!Array.isArray(rec.exactInputs)) rec.exactInputs = [];
+      if (!Array.isArray(rec.claimIds)) rec.claimIds = [];
+      return rec;
+    });
+  }
+
+  return obj;
+}
+
 export interface SynthesizeParams {
   resolved: ResolveResult;
   classification: ClassifyResult;
@@ -242,7 +356,7 @@ function unpublishedTimeRange(basis: string, claimIds: string[]): TimeRange {
 function buildDefaultConcepts(appName: string, authType: AuthType, composioSlug: string | null) {
   if (authType === 'api_key_only') {
     return {
-      provider_oauth_app: `Not applicable — ${appName} uses API keys / server tokens rather than a Provider OAuth App registration.`,
+      provider_oauth_app: `Not applicable: ${appName} uses API keys / server tokens rather than a Provider OAuth App registration.`,
       integration: `Your server-side code sending ${appName} API tokens in request headers, handling retries, webhooks, and rate-limit backoff.`,
       user_connection: `Each customer's scoped API token or sub-account credential stored encrypted server-side (only if users bring their own key).`,
       managed_oauth_app: composioSlug
@@ -271,7 +385,7 @@ function buildDefaultDrafts(appName: string, authType: AuthType): CopyDraft[] {
         status: 'DRAFT',
         placeholders: ['[YOUR_SERVER_OR_API_TOKEN]', '[YOUR_WEBHOOK_SIGNING_SECRET]'],
         content: [
-          `# DRAFT — store in your server secret manager, never commit real values`,
+          `# DRAFT: store in your server secret manager, never commit real values`,
           `${appName.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_API_TOKEN=[YOUR_SERVER_OR_API_TOKEN]`,
           `${appName.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_WEBHOOK_SECRET=[YOUR_WEBHOOK_SIGNING_SECRET]`,
         ].join('\n'),
@@ -345,7 +459,7 @@ function buildExecutedAgentDoneStep(
     doneWhen: 'Discovery metadata, Composio docs check, and public doc fetches recorded in the Verification Ledger.',
     targetRung: 'L1_TEST',
     concept: 'integration',
-    notes: 'Read-only HTTP requests only — zero credentials used, zero client apps registered.',
+    notes: 'Read-only HTTP requests only: zero credentials used, zero client apps registered.',
     claimIds,
   };
 }
@@ -432,7 +546,7 @@ function buildBaselineLadder(
       definition: READINESS_RUNG_META[id].definition,
       status: 'blocked',
       difficulty: 'Gated',
-      summary: 'Blocked — no public API was confirmed for external integration.',
+      summary: 'Blocked: no public API was confirmed for external integration.',
       blockers: ['No public API documented or self-serve developer portal available.'],
       prerequisites: ['Confirm directly with vendor sales/partnerships whether private API access exists.'],
       claimIds: defaultClaimIds,
@@ -510,7 +624,7 @@ function buildBaselineLadder(
     difficulty,
     summary:
       id === 'L1_TEST'
-        ? `Register a Provider OAuth App${portalUrl ? ` at ${portalUrl}` : ''} and test with your own account — verify exact portal requirements.`
+        ? `Register a Provider OAuth App${portalUrl ? ` at ${portalUrl}` : ''} and test with your own account: verify exact portal requirements.`
         : `Requirements for ${READINESS_RUNG_META[id].title} were not fully confirmed by automated research; verify in official docs.`,
     blockers: ['Automated evidence incomplete; check official verification and policy documentation.'],
     prerequisites: ['Verify exact scopes, redirect URI rules, and review gates in official docs.'],
@@ -592,7 +706,7 @@ function buildFallbackGuide(params: {
   } else {
     // Unknown or oauth2 without verified synthesis: keep self_serve_signup conservative (true only if explicitly observed; leave gateEvidence unknown)
     gates.self_serve_signup = authType === 'oauth2';
-    gateEvidence.self_serve_signup.note = 'Unconfirmed — automated research was partial or LLM synthesis did not run.';
+    gateEvidence.self_serve_signup.note = 'Unconfirmed: automated research was partial or LLM synthesis did not run.';
   }
 
   const rubric = computeDifficulty(gates, authType);
@@ -657,7 +771,7 @@ function buildFallbackGuide(params: {
       gateEvidence,
       ladder,
       timeModel: {
-        handsOnEffort: unpublishedTimeRange('Not estimated — live research was partial or short-circuited.', [fallbackClaimId]),
+        handsOnEffort: unpublishedTimeRange('Not estimated: live research was partial or short-circuited.', [fallbackClaimId]),
         providerReviewWait: unpublishedTimeRange('Not published in verified official docs fetched during this run.', [fallbackClaimId]),
         likelyCalendarTime: unpublishedTimeRange('Not published / insufficient verified evidence to estimate rework calendar time.', [fallbackClaimId]),
       },
@@ -672,8 +786,8 @@ function buildFallbackGuide(params: {
           : authType === 'partner_only'
             ? 'Partner/contract approval required before accessing API.'
             : authType === 'api_key_only'
-              ? 'No delegated OAuth flow — customers must provide or manage API tokens.'
-              : 'Incomplete automated verification — confirm review/verification gates manually in the developer portal.',
+              ? 'No delegated OAuth flow: customers must provide or manage API tokens.'
+              : 'Incomplete automated verification: confirm review/verification gates manually in the developer portal.',
       nextAction:
         portalUrl
           ? `Review official documentation at ${portalUrl} (or configure GEMINI_API_KEY and re-run live research).`
@@ -830,6 +944,9 @@ export async function synthesizeGuide(params: SynthesizeParams): Promise<Guide> 
     outputTokens: tracker.outputTokens,
     estimatedCostUsd: tracker.totalEstimatedCostUsd(),
     modelUsed: tracker.getModelsUsed().length > 0 ? tracker.getModelsUsed().join(', ') : null,
+    llmProvider: tracker.getPrimaryProvider(),
+    fallbackUsed: tracker.fallbackUsed,
+    searchGrounded: tracker.searchGrounded,
     partial: partialReasons.length > 0,
     partialReasons,
   };
@@ -838,7 +955,7 @@ export async function synthesizeGuide(params: SynthesizeParams): Promise<Guide> 
   if (!isLlmConfigured() || signal?.aborted) {
     const reasons = [...partialReasons];
     if (!isLlmConfigured() && !reasons.some((r) => r.includes('GEMINI_API_KEY'))) {
-      reasons.push('GEMINI_API_KEY not configured — returned honest partial guide from seed metadata & read-only probes.');
+      reasons.push('GEMINI_API_KEY not configured: returned honest partial guide from seed metadata & read-only probes.');
     }
     if (signal?.aborted && !reasons.some((r) => r.includes('deadline') || r.includes('abort'))) {
       reasons.push('Pipeline deadline reached before synthesis completed.');
@@ -905,11 +1022,12 @@ export async function synthesizeGuide(params: SynthesizeParams): Promise<Guide> 
         '1. NEVER invent numbers, review timelines, token expiries, rate limits, endpoints, prices, or URLs.',
         '2. Every claimId MUST come from the provided [ev-...] / [probe-...] / [composio-...] IDs.',
         '3. If official docs do NOT publish review wait time, set providerReviewWait.published=false, min=null, max=null, unit=null, display="Not published".',
-        '4. Never average OFFICIAL vs THIRD_PARTY conflicting timelines — official wins; note third-party divergence separately.',
+        '4. Never average OFFICIAL vs THIRD_PARTY conflicting timelines: official wins; note third-party divergence separately.',
         '5. Keep the 4 concepts distinct everywhere: provider_oauth_app, integration, user_connection, managed_oauth_app.',
         '6. Do NOT emit owner="AGENT_DONE" (code attaches the real executed probe step with ownerProof). Only use "AGENT_CAN_DO" or "YOU".',
         '7. All copy drafts must use [PLACEHOLDERS] and zero real credentials.',
-        '8. Do NOT output a difficulty tier — deterministic code computes difficulty strictly from your boolean gateAssessments!',
+        '8. Do NOT output a difficulty tier: deterministic code computes difficulty strictly from your boolean gateAssessments!',
+        '9. Do NOT use em-dashes or en-dashes in any field; use ASCII "-", ": ", or ", " instead.',
       ].join('\n'),
       prompt: [
         `App: ${resolved.canonicalName} (slug: ${resolved.slug})`,
@@ -951,6 +1069,7 @@ export async function synthesizeGuide(params: SynthesizeParams): Promise<Guide> 
         `}`,
       ].join('\n'),
       schema: LlmSynthesisSchema,
+      preprocess: normalizeLlmSynthesisPayload,
       useSearchGrounding: false,
       temperature: 0.1,
       maxOutputTokens: 8_192,
@@ -1013,21 +1132,23 @@ export async function synthesizeGuide(params: SynthesizeParams): Promise<Guide> 
       sanitizeIds(data.verdictClaimIds),
       safeUrl(research?.discoveredDeveloperPortalUrl ?? resolved.developerPortalUrl)
     );
-    const ladder: ReadinessRung[] = RUNG_ORDER.map((id, i) => {
-      const r = llmRungMap.get(id);
-      if (!r) return baselineLadder[i];
-      return {
-        id,
-        title: READINESS_RUNG_META[id].title,
-        definition: READINESS_RUNG_META[id].definition,
-        status: r.status,
-        difficulty: id === 'L3_PRODUCTION' || id === 'L4_SCALE' ? rubric.difficulty : (id === 'L1_TEST' && gates.self_serve_signup && !gates.partner_or_contract_gate && !gates.no_public_access ? 'Easy' : rubric.difficulty),
-        summary: r.summary,
-        blockers: r.blockers,
-        prerequisites: r.prerequisites,
-        claimIds: sanitizeIds(r.claimIds),
-      };
-    });
+    const ladder: ReadinessRung[] = enforceLadderInvariant(
+      RUNG_ORDER.map((id, i) => {
+        const r = llmRungMap.get(id);
+        if (!r) return baselineLadder[i];
+        return {
+          id,
+          title: READINESS_RUNG_META[id].title,
+          definition: READINESS_RUNG_META[id].definition,
+          status: r.status,
+          difficulty: id === 'L3_PRODUCTION' || id === 'L4_SCALE' ? rubric.difficulty : (id === 'L1_TEST' && gates.self_serve_signup && !gates.partner_or_contract_gate && !gates.no_public_access ? 'Easy' : rubric.difficulty),
+          summary: r.summary,
+          blockers: r.blockers,
+          prerequisites: r.prerequisites,
+          claimIds: sanitizeIds(r.claimIds),
+        };
+      })
+    );
 
     const sanitizeTimeRange = (tr: z.infer<typeof LlmTimeRangeSchema> | undefined, fallbackBasis: string): TimeRange => {
       if (!tr) return unpublishedTimeRange(fallbackBasis, [actualFallbackId]);
@@ -1098,6 +1219,9 @@ export async function synthesizeGuide(params: SynthesizeParams): Promise<Guide> 
       outputTokens: tracker.outputTokens,
       estimatedCostUsd: tracker.totalEstimatedCostUsd(),
       modelUsed: tracker.getModelsUsed().length > 0 ? tracker.getModelsUsed().join(', ') : null,
+      llmProvider: tracker.getPrimaryProvider(),
+      fallbackUsed: tracker.fallbackUsed,
+      searchGrounded: tracker.searchGrounded,
     };
 
     const portalUrl = safeUrl(research?.discoveredDeveloperPortalUrl ?? resolved.developerPortalUrl);
@@ -1193,7 +1317,7 @@ export async function synthesizeGuide(params: SynthesizeParams): Promise<Guide> 
       ...integrity.agentDoneWithoutProof.map((n) => `agent_done_no_proof:step-${n}`),
     ];
 
-    return GuideSchema.parse(guide);
+    return GuideSchema.parse(stripLongDashesDeep(guide));
   } catch (err) {
     const reasons = [
       ...partialReasons,

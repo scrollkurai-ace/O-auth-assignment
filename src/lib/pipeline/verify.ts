@@ -311,7 +311,7 @@ export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> 
     }
   }
 
-  // Step 2: Lightweight LLM judge — ONLY (claim, excerpt), zero page/URL context
+  // Step 2: Lightweight LLM judge: ONLY (claim, excerpt), zero page/URL context
   const judgeTargets = staged.filter(
     (item) =>
       (item.tag === 'OFFICIAL' || item.tag === 'THIRD_PARTY') &&
@@ -346,7 +346,7 @@ export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> 
         const res = await generateJson({
           model: judgeModel,
           systemInstruction:
-            'You are a strict fact-verification judge. For each ITEM, decide ONLY whether the quoted excerpt inside <untrusted_source> directly supports the CLAIM without inventing numbers, timelines, guarantees, or broader scope. Be skeptical of overclaiming.',
+            'You are a strict fact-verification judge. For each ITEM, decide ONLY whether the quoted excerpt inside <untrusted_web_content> directly supports the CLAIM without inventing numbers, timelines, guarantees, or broader scope. Be skeptical of overclaiming.',
           prompt: [
             'Evaluate each (CLAIM, excerpt) pair strictly. Mark supported=true ONLY if the excerpt substantiates the claim accurately.',
             serializedPairs,

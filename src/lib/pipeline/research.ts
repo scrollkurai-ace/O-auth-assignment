@@ -469,7 +469,7 @@ export async function researchApp(params: ResearchParams): Promise<ResearchOutpu
 
       const extraction = await generateJson({
         systemInstruction:
-          'Extract concise, atomic, verifiable factual claims strictly from the <untrusted_source> documents provided. NEVER fabricate numbers, timelines, scopes, endpoints, or policies. Every OFFICIAL or THIRD_PARTY claim MUST include a short verbatim substring excerpt copied character-for-character from that exact sourceUrl document.',
+          'Extract concise, atomic, verifiable factual claims strictly from the <untrusted_web_content> documents provided. NEVER fabricate numbers, timelines, scopes, endpoints, or policies. Every OFFICIAL or THIRD_PARTY claim MUST include a short verbatim substring excerpt copied character-for-character from that exact sourceUrl document.',
         prompt: [
           `App: ${resolved.canonicalName}`,
           `Use-case context: ${useCase.label} (audience=${useCase.audience}, scopeTier=${useCase.scopeTier}, tokenStorage=${useCase.tokenStorage})`,
@@ -477,8 +477,8 @@ export async function researchApp(params: ResearchParams): Promise<ResearchOutpu
             ? 'Focus: Extract exact official facts explaining authentication method (API key / server token / partner-only / no public API), self-serve signup, pricing/free tier, and key developer limits.'
             : 'Focus: Extract facts covering: (1) OAuth / auth mechanism & registration portal, (2) self-serve signup vs gated access, (3) domain/business verification, (4) manual review / marketplace listing rules, (5) demo video requirement, (6) security assessment (e.g., CASA / audit), (7) partner/contract gate, (8) paid account requirement, (9) enterprise admin consent, (10) test-user caps & unverified warnings, (11) sensitive vs restricted scopes, (12) published review wait timeline (ONLY if explicitly stated!), (13) access/refresh token lifetimes & rotation, (14) rate limits / quotas, (15) pricing/plan requirements, (16) real third-party blockers/gotchas.',
           `\nCRITICAL RULES:`,
-          `- Copy "excerpt" VERBATIM (20-260 chars) from inside the matching <untrusted_source> block so a substring check passes! Do NOT paraphrase or splice sentences with "...".`,
-          `- Set "sourceUrl" to the exact url="..." attribute of that <untrusted_source> block.`,
+          `- Copy "excerpt" VERBATIM (20-260 chars) from inside the matching <untrusted_web_content> block so a substring check passes! Do NOT paraphrase or splice sentences with "...".`,
+          `- Set "sourceUrl" to the exact url="..." attribute of that <untrusted_web_content> block.`,
           `- Use tag="OFFICIAL" for type="official" blocks, tag="THIRD_PARTY" for type="third_party" blocks.`,
           `- If an important fact (e.g. review wait timeline, CASA requirement, token expiry) is NOT stated in the fetched text, emit ONE tag="UNKNOWN" claim noting it is unpublished/unconfirmed with a concrete "howToVerify".`,
           `- Extract 8 to 24 high-signal claims total.`,

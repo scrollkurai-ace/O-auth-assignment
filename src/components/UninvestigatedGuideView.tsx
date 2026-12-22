@@ -88,7 +88,7 @@ export function UninvestigatedGuideView({ slug, seed }: UninvestigatedGuideViewP
             <button
               type="button"
               onClick={() => setGenerating(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#0F172A] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-slate-800 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-indigo-600/20 transition-all duration-150 hover:bg-indigo-700 active:scale-[0.99] cursor-pointer dark:bg-indigo-500 dark:hover:bg-indigo-400"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
               Investigate {displayName} Now
