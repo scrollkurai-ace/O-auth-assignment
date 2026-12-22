@@ -1,16 +1,33 @@
 import 'server-only';
 import { GoogleGenAI, type GenerateContentConfig, type GroundingMetadata } from '@google/genai';
 import type { z } from 'zod';
+import {
+  DEFAULT_GEMINI_JUDGE_MODEL,
+  DEFAULT_GEMINI_MODEL,
+  DEFAULT_GEMINI_TIMEOUT_MS,
+  DEFAULT_GROQ_MODEL,
+  DEFAULT_GROQ_TIMEOUT_MS,
+  GROQ_CHAT_COMPLETIONS_URL,
+  buildJsonRepairPrompt,
+  extractHttpStatus,
+  isTransientLlmError,
+  isTransientLlmStatus,
+  parseRetryAfterMs,
+  safeZodToJsonSchema,
+  sanitizeProviderError,
+  withTransientRetry,
+} from './llm-core';
 import { redactSecrets } from './security/redact';
 
-export { redactSecrets };
-
-export const GROQ_CHAT_COMPLETIONS_URL = 'https://api.groq.com/openai/v1/chat/completions';
-export const DEFAULT_GEMINI_MODEL = 'gemini-helium';
-export const DEFAULT_GEMINI_JUDGE_MODEL = 'gemini-3.5-flash-lite';
-export const DEFAULT_GROQ_MODEL = 'llama-3.3-70b-versatile';
-export const DEFAULT_GEMINI_TIMEOUT_MS = 15_000;
-export const DEFAULT_GROQ_TIMEOUT_MS = 20_000;
+export {
+  DEFAULT_GEMINI_JUDGE_MODEL,
+  DEFAULT_GEMINI_MODEL,
+  DEFAULT_GEMINI_TIMEOUT_MS,
+  DEFAULT_GROQ_MODEL,
+  DEFAULT_GROQ_TIMEOUT_MS,
+  GROQ_CHAT_COMPLETIONS_URL,
+  redactSecrets,
+};
 
 export type LlmProvider = 'gemini' | 'groq';
 
@@ -64,6 +81,8 @@ export interface RouterCallOptions {
   signal?: AbortSignal;
   /** Test-only toggle (used by /api/health?testFailover=true) to simulate a Gemini 429 error. */
   simulateGemini429?: boolean;
+  /** Optional JSON schema passed to Gemini responseJsonSchema for structured outputs. */
+  responseJsonSchema?: Record<string, unknown> | null;
 }
 
 export function getGeminiApiKey(): string {
@@ -109,27 +128,24 @@ export function isSearchGroundingEnabled(): boolean {
 class FailoverEligibleError extends Error {
   public readonly statusCode: number | null;
   public readonly timedOut: boolean;
+  public readonly retryAfterMs: number | null;
 
-  constructor(message: string, statusCode: number | null = null, timedOut = false) {
+  constructor(
+    message: string,
+    statusCode: number | null = null,
+    timedOut = false,
+    retryAfterMs: number | null = null
+  ) {
     super(redactSecrets(message));
     this.name = 'FailoverEligibleError';
     this.statusCode = statusCode;
     this.timedOut = timedOut;
+    this.retryAfterMs = retryAfterMs;
   }
 }
 
 function extractStatusCode(err: unknown): number | null {
-  if (!err || typeof err !== 'object') return null;
-  const rec = err as Record<string, unknown>;
-  for (const key of ['status', 'statusCode', 'code']) {
-    const val = rec[key];
-    if (typeof val === 'number' && val >= 100 && val < 600) return val;
-    if (typeof val === 'string' && /^\d{3}$/.test(val)) return Number.parseInt(val, 10);
-  }
-  const msg = err instanceof Error ? err.message : String(err);
-  const match = msg.match(/\b(429|500|502|503|504)\b/);
-  if (match) return Number.parseInt(match[1], 10);
-  return null;
+  return extractHttpStatus(err);
 }
 
 function shouldFailoverToGroq(err: unknown): { eligible: boolean; reason: string } {
@@ -137,14 +153,15 @@ function shouldFailoverToGroq(err: unknown): { eligible: boolean; reason: string
     return { eligible: true, reason: err.message };
   }
   const status = extractStatusCode(err);
-  if (status === 429 || status === 500 || status === 503) {
+  if (isTransientLlmStatus(status)) {
     return { eligible: true, reason: `Gemini HTTP ${status}` };
   }
-  const msg = err instanceof Error ? err.message : String(err);
-  if (/RESOURCE_EXHAUSTED|quota|rate.?limit|overloaded|unavailable|timed?\s*out/i.test(msg)) {
-    return { eligible: true, reason: redactSecrets(msg.slice(0, 160)) };
+  if (isTransientLlmError(err)) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { eligible: true, reason: sanitizeProviderError(msg) };
   }
-  return { eligible: false, reason: redactSecrets(msg.slice(0, 160)) };
+  const msg = err instanceof Error ? err.message : String(err);
+  return { eligible: false, reason: sanitizeProviderError(msg) };
 }
 
 function combineAbortSignals(
@@ -321,16 +338,40 @@ async function callGemini(
   }
   if (wantSearch) {
     config.tools = [{ googleSearch: {} }];
-  } else if (expectJson) {
+  }
+  if (expectJson) {
     config.responseMimeType = 'application/json';
+    if (opts.responseJsonSchema) {
+      config.responseJsonSchema = opts.responseJsonSchema;
+    }
   }
 
   try {
-    const response = await client.models.generateContent({
-      model,
-      contents: opts.prompt,
-      config,
-    });
+    const invoke = async (cfg: GenerateContentConfig) =>
+      withTransientRetry(
+        () =>
+          client.models.generateContent({
+            model,
+            contents: opts.prompt,
+            config: cfg,
+          }),
+        { maxRetries: 2, maxDelayMs: 6_000, signal }
+      );
+
+    let response;
+    try {
+      response = await invoke(config);
+    } catch (firstErr) {
+      // Fallback if a model rejects combining googleSearch with JSON schema output
+      if (wantSearch && expectJson && extractStatusCode(firstErr) === 400) {
+        const relaxedConfig: GenerateContentConfig = { ...config };
+        delete relaxedConfig.responseMimeType;
+        delete relaxedConfig.responseJsonSchema;
+        response = await invoke(relaxedConfig);
+      } else {
+        throw firstErr;
+      }
+    }
 
     const meta = response.usageMetadata;
     const inputTokens = (meta?.promptTokenCount ?? 0) + (meta?.toolUsePromptTokenCount ?? 0);
@@ -356,8 +397,8 @@ async function callGemini(
       throw new FailoverEligibleError(`Gemini timed out after ${timeoutMs}ms`, null, true);
     }
     const status = extractStatusCode(err);
-    const msg = redactSecrets(err instanceof Error ? err.message : String(err));
-    if (status === 429 || status === 500 || status === 503) {
+    const msg = sanitizeProviderError(err instanceof Error ? err.message : String(err));
+    if (isTransientLlmStatus(status)) {
       throw new FailoverEligibleError(`Gemini HTTP ${status}: ${msg}`, status, false);
     }
     throw new Error(`Gemini error (${model}): ${msg}`);
@@ -413,26 +454,39 @@ async function callGroq(
   }
 
   try {
-    const res = await fetch(GROQ_CHAT_COMPLETIONS_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
+    const { parsed } = await withTransientRetry(
+      async () => {
+        const res = await fetch(GROQ_CHAT_COMPLETIONS_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify(body),
+          signal,
+        });
+
+        const rawText = await res.text();
+        if (!res.ok) {
+          const retryAfterMs = parseRetryAfterMs(res.headers.get('retry-after'), 8_000);
+          const err = new Error(
+            `Groq HTTP ${res.status}: ${sanitizeProviderError(rawText)}`
+          ) as Error & { status?: number; retryAfterMs?: number | null };
+          err.status = res.status;
+          err.retryAfterMs = retryAfterMs;
+          throw err;
+        }
+
+        return {
+          parsed: JSON.parse(rawText) as {
+            model?: string;
+            choices?: Array<{ message?: { content?: string | null } }>;
+            usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+          },
+        };
       },
-      body: JSON.stringify(body),
-      signal,
-    });
-
-    const rawText = await res.text();
-    if (!res.ok) {
-      throw new Error(`Groq HTTP ${res.status}: ${redactSecrets(rawText.slice(0, 300))}`);
-    }
-
-    const parsed = JSON.parse(rawText) as {
-      model?: string;
-      choices?: Array<{ message?: { content?: string | null } }>;
-      usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
-    };
+      { maxRetries: 2, maxDelayMs: 6_000, signal }
+    );
 
     const text = parsed.choices?.[0]?.message?.content ?? '';
     const inputTokens = parsed.usage?.prompt_tokens ?? 0;
@@ -506,17 +560,19 @@ export async function generateStructured<T>(
   opts: RouterCallOptions & { schema: z.ZodType<T> }
 ): Promise<RouterStructuredResult<T>> {
   const jsonPrompt = `${opts.prompt}\n\nRespond with ONLY valid JSON (no markdown commentary outside JSON).`;
+  const responseJsonSchema = safeZodToJsonSchema(opts.schema);
+  const callOpts = { ...opts, prompt: jsonPrompt, responseJsonSchema };
   const canTryGemini = isGeminiConfigured() || Boolean(opts.simulateGemini429);
 
   let rawResult: RouterTextResult;
   if (canTryGemini) {
     try {
-      const res = await callGemini({ ...opts, prompt: jsonPrompt }, true);
+      const res = await callGemini(callOpts, true);
       rawResult = { ...res, fallbackUsed: false };
     } catch (err) {
       const decision = shouldFailoverToGroq(err);
       if (decision.eligible && isGroqConfigured() && !opts.signal?.aborted) {
-        const groqRes = await callGroq({ ...opts, prompt: jsonPrompt }, true);
+        const groqRes = await callGroq(callOpts, true);
         rawResult = {
           ...groqRes,
           fallbackUsed: true,
@@ -524,11 +580,11 @@ export async function generateStructured<T>(
           fallbackReason: decision.reason,
         };
       } else {
-        throw new Error(redactSecrets(err instanceof Error ? err.message : String(err)));
+        throw new Error(sanitizeProviderError(err instanceof Error ? err.message : String(err)));
       }
     }
   } else if (isGroqConfigured()) {
-    const groqRes = await callGroq({ ...opts, prompt: jsonPrompt }, true);
+    const groqRes = await callGroq(callOpts, true);
     rawResult = {
       ...groqRes,
       fallbackUsed: true,
@@ -554,16 +610,9 @@ export async function generateStructured<T>(
     lastValidationError = err instanceof Error ? err.message : String(err);
   }
 
-  // One targeted JSON repair call before failing cleanly
+  // One targeted JSON repair call including the target JSON Schema and validation error
   if (parsedValid === null && !opts.signal?.aborted) {
-    const repairPrompt = [
-      'Repair the following invalid JSON output so it strictly conforms to the requested schema.',
-      `Validation error: ${redactSecrets(lastValidationError)}`,
-      'Invalid output:',
-      rawResult.text.slice(0, 6_000),
-      '',
-      'Return ONLY the repaired valid JSON object.',
-    ].join('\n');
+    const repairPrompt = buildJsonRepairPrompt(lastValidationError, rawResult.text, opts.schema);
 
     try {
       const repaired = await generateText({

@@ -297,6 +297,12 @@ export async function runPipeline(params: RunPipelineParams): Promise<Guide | nu
       }
     }
 
+    if (research?.errors && research.errors.length > 0) {
+      for (const re of research.errors) {
+        partialReasons.push(redactPotentialSecrets(re).slice(0, 220));
+      }
+    }
+
     // 4. VERIFY (deterministic excerpt match + LLM judge + conflict detection)
     emit({
       type: 'stage_start',

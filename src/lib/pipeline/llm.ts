@@ -1,9 +1,21 @@
 import { GoogleGenAI, type GenerateContentConfig, type GroundingMetadata } from '@google/genai';
 import type { z } from 'zod';
+import {
+  DEFAULT_GEMINI_JUDGE_MODEL,
+  DEFAULT_GEMINI_MODEL,
+  DEFAULT_GROQ_MODEL,
+  GROQ_CHAT_COMPLETIONS_URL,
+  buildJsonRepairPrompt,
+  extractHttpStatus,
+  isTransientLlmError,
+  parseRetryAfterMs,
+  safeZodToJsonSchema,
+  sanitizeProviderError,
+  withTransientRetry,
+} from '../llm-core';
 import { redactSecrets } from '../security/redact';
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-helium';
-export const DEFAULT_GEMINI_JUDGE_MODEL = 'gemini-3.5-flash-lite';
+export { DEFAULT_GEMINI_MODEL, DEFAULT_GEMINI_JUDGE_MODEL, DEFAULT_GROQ_MODEL };
 export const DEFAULT_PIPELINE_MAX_DURATION_MS = 45_000;
 export const DEFAULT_PIPELINE_MAX_PAGES = 8;
 export const DEFAULT_PIPELINE_MAX_OUTPUT_TOKENS = 8_192;
@@ -36,7 +48,7 @@ export function getGroqApiKey(): string {
 }
 
 export function getGroqModel(): string {
-  return process.env.GROQ_MODEL?.trim() || 'llama-3.3-70b-versatile';
+  return process.env.GROQ_MODEL?.trim() || DEFAULT_GROQ_MODEL;
 }
 
 export function isLlmConfigured(): boolean {
@@ -267,6 +279,7 @@ export interface LlmCallOptions {
   maxOutputTokens?: number;
   useSearchGrounding?: boolean;
   responseMimeType?: 'text/plain' | 'application/json';
+  responseJsonSchema?: Record<string, unknown> | null;
   signal?: AbortSignal;
   timeoutMs?: number;
   tracker?: TokenUsageTracker;
@@ -348,18 +361,7 @@ function extractGroundingInfo(metadata?: GroundingMetadata): {
 }
 
 function isRetryableOnGroq(err: unknown, timedOut: boolean): boolean {
-  if (timedOut) return true;
-  if (err && typeof err === 'object') {
-    const rec = err as Record<string, unknown>;
-    for (const key of ['status', 'statusCode', 'code']) {
-      const val = rec[key];
-      if (val === 429 || val === 500 || val === 503 || val === '429' || val === '500' || val === '503') {
-        return true;
-      }
-    }
-  }
-  const msg = err instanceof Error ? err.message : String(err);
-  return /\b(429|500|503)\b|RESOURCE_EXHAUSTED|quota|rate.?limit|overloaded|unavailable|timed?\s*out/i.test(msg);
+  return isTransientLlmError(err, timedOut);
 }
 
 async function callGroqFallback(opts: LlmCallOptions): Promise<LlmResult> {
@@ -405,24 +407,35 @@ async function callGroqFallback(opts: LlmCallOptions): Promise<LlmResult> {
   }
 
   try {
-    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
+    const parsed = await withTransientRetry(
+      async () => {
+        const res = await fetch(GROQ_CHAT_COMPLETIONS_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify(body),
+          signal,
+        });
+        const raw = await res.text();
+        if (!res.ok) {
+          const retryAfterMs = parseRetryAfterMs(res.headers.get('retry-after'), 8_000);
+          const err = new Error(
+            `Groq HTTP ${res.status}: ${sanitizeProviderError(raw)}`
+          ) as Error & { status?: number; retryAfterMs?: number | null };
+          err.status = res.status;
+          err.retryAfterMs = retryAfterMs;
+          throw err;
+        }
+        return JSON.parse(raw) as {
+          model?: string;
+          choices?: Array<{ message?: { content?: string | null } }>;
+          usage?: { prompt_tokens?: number; completion_tokens?: number };
+        };
       },
-      body: JSON.stringify(body),
-      signal,
-    });
-    const raw = await res.text();
-    if (!res.ok) {
-      throw new Error(`Groq HTTP ${res.status}: ${redactPotentialSecrets(raw.slice(0, 260))}`);
-    }
-    const parsed = JSON.parse(raw) as {
-      model?: string;
-      choices?: Array<{ message?: { content?: string | null } }>;
-      usage?: { prompt_tokens?: number; completion_tokens?: number };
-    };
+      { maxRetries: 2, maxDelayMs: 6_000, signal }
+    );
     const inputTokens = parsed.usage?.prompt_tokens ?? 0;
     const outputTokens = parsed.usage?.completion_tokens ?? 0;
     const usedModel = parsed.model || model;
@@ -477,16 +490,39 @@ export async function generateText(opts: LlmCallOptions): Promise<LlmResult> {
   };
   if (wantGrounding) {
     config.tools = [{ googleSearch: {} }];
-  } else if (opts.responseMimeType) {
+  }
+  if (opts.responseMimeType) {
     config.responseMimeType = opts.responseMimeType;
+    if (opts.responseMimeType === 'application/json' && opts.responseJsonSchema) {
+      config.responseJsonSchema = opts.responseJsonSchema;
+    }
   }
 
   try {
-    const response = await client.models.generateContent({
-      model,
-      contents: opts.prompt,
-      config,
-    });
+    const invoke = (cfg: GenerateContentConfig) =>
+      withTransientRetry(
+        () =>
+          client.models.generateContent({
+            model,
+            contents: opts.prompt,
+            config: cfg,
+          }),
+        { maxRetries: 2, maxDelayMs: 6_000, signal }
+      );
+
+    let response;
+    try {
+      response = await invoke(config);
+    } catch (firstErr) {
+      if (wantGrounding && opts.responseMimeType === 'application/json' && extractHttpStatus(firstErr) === 400) {
+        const relaxedConfig: GenerateContentConfig = { ...config };
+        delete relaxedConfig.responseMimeType;
+        delete relaxedConfig.responseJsonSchema;
+        response = await invoke(relaxedConfig);
+      } else {
+        throw firstErr;
+      }
+    }
 
     const usage = response.usageMetadata;
     const inputTokens =
@@ -630,14 +666,15 @@ export interface LlmJsonResult<T> extends Omit<LlmResult, 'text'> {
 export async function generateJson<T = unknown>(
   opts: LlmJsonOptions<T>
 ): Promise<LlmJsonResult<T>> {
-  const wantGrounding = Boolean(opts.useSearchGrounding && isSearchGroundingEnabled());
   const jsonRule =
     'Respond with ONLY valid JSON (no markdown commentary outside JSON). Use exact field names requested.';
+  const responseJsonSchema = safeZodToJsonSchema(opts.schema);
 
   const result = await generateText({
     ...opts,
     prompt: `${opts.prompt}\n\n${jsonRule}`,
-    responseMimeType: wantGrounding ? undefined : 'application/json',
+    responseMimeType: 'application/json',
+    responseJsonSchema,
   });
 
   const tryValidate = (raw: string): { ok: true; data: T } | { ok: false; err: string } => {
@@ -660,16 +697,10 @@ export async function generateJson<T = unknown>(
     try {
       const repaired = await generateText({
         ...opts,
-        prompt: [
-          'Repair the invalid JSON output below so it strictly conforms to the requested schema.',
-          `Error: ${redactSecrets(attempt.err)}`,
-          'Invalid output:',
-          result.text.slice(0, 6_000),
-          '',
-          jsonRule,
-        ].join('\n'),
+        prompt: buildJsonRepairPrompt(attempt.err, result.text, opts.schema),
         useSearchGrounding: false,
         responseMimeType: 'application/json',
+        responseJsonSchema,
       });
       const recheck = tryValidate(repaired.text);
       if (recheck.ok) {

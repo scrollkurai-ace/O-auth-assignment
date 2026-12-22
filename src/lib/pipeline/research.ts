@@ -36,6 +36,7 @@ export interface ResearchOutput {
   pagesBlocked: number;
   discoveredDeveloperPortalUrl: string | null;
   searchQueriesUsed: string[];
+  errors?: string[];
 }
 
 const KNOWN_OFFICIAL_DOC_HOSTS = [
@@ -210,6 +211,7 @@ export async function researchApp(params: ResearchParams): Promise<ResearchOutpu
   const candidateUrls: Array<{ url: string; sourceType: 'official' | 'third_party' }> = [];
   const seenUrls = new Set<string>();
   const searchQueriesUsed: string[] = [];
+  const errors: string[] = [];
   let discoveredDeveloperPortalUrl: string | null = safeUrl(resolved.developerPortalUrl);
 
   const pushCandidate = (raw: string | null | undefined, hintType?: 'official' | 'third_party') => {
@@ -269,14 +271,23 @@ export async function researchApp(params: ResearchParams): Promise<ResearchOutpu
       const portal = safeUrl(discovery.data.developerPortalUrl);
       if (portal) discoveredDeveloperPortalUrl = portal;
       searchQueriesUsed.push(...discovery.data.searchQueries, ...discovery.searchQueries);
-    } catch {
-      // Discovery failure degrades gracefully to seed/resolved URLs
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.slice(0, 160) : 'discovery error';
+      errors.push(`URL discovery failed: ${msg}`);
+      params.emit?.({
+        type: 'stage_progress',
+        stage: 'research',
+        message: `Doc discovery failed safely (${msg.slice(0, 90)}); continuing with known official URLs only.`,
+        timestamp: new Date().toISOString(),
+      });
     }
+  } else if (!isSearchGroundingEnabled() && candidateUrls.length === 0) {
+    errors.push('Search grounding is disabled and no official developer docs URL was supplied for this app.');
   }
 
-  // Fallback homepage URL if nothing else exists
-  if (candidateUrls.length === 0 && resolved.websiteUrl) {
-    pushCandidate(resolved.websiteUrl, 'official');
+  // Do NOT fall back to fetching a bare consumer homepage as "official developer docs"
+  if (candidateUrls.length === 0) {
+    errors.push(`No official developer documentation URLs discovered for ${resolved.canonicalName}.`);
   }
 
   // Sort: official first, then third_party, capped to maxPages
@@ -514,8 +525,9 @@ export async function researchApp(params: ResearchParams): Promise<ResearchOutpu
           howToVerify: c.howToVerify,
         });
       }
-    } catch {
-      // Keep fetched pages & blocked stats intact; synthesize will degrade honestly
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.slice(0, 160) : 'claim extraction error';
+      errors.push(`Claim extraction failed: ${msg}`);
     }
   }
 
@@ -528,5 +540,6 @@ export async function researchApp(params: ResearchParams): Promise<ResearchOutpu
     pagesBlocked: blockedPages.length,
     discoveredDeveloperPortalUrl,
     searchQueriesUsed: Array.from(new Set(searchQueriesUsed)).slice(0, 10),
+    errors,
   };
 }

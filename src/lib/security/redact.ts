@@ -15,6 +15,7 @@ export function redactSecrets(input: string): string {
       /\b(sk|ghp|gho|ghu|ghs|xoxb|xoxp|xoxa|glpat|pk_live|sk_live)[-_][A-Za-z0-9_-]{10,}/g,
       '[REDACTED_TOKEN]'
     )
+    .replace(/\borg_[0-9A-Za-z]{8,}\b/g, '[REDACTED_ORG_ID]')
     .replace(
       /(client_secret|api_key|access_token|refresh_token|authorization)(\s*[:=]\s*["']?)([^\s"'&,;}{)]{4,})/gi,
       '$1$2[REDACTED_SECRET]'
@@ -28,6 +29,7 @@ export function redactSecrets(input: string): string {
       'GROQ_API_KEY',
       'SUPABASE_SERVICE_ROLE_KEY',
       'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+      'COMPOSIO_API_KEY',
       'TURSO_AUTH_TOKEN',
     ] as const) {
       const val = process.env[envName]?.trim();
