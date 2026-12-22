@@ -443,12 +443,25 @@ export function checkClaimIntegrity(guide: Guide): IntegrityReport {
 
   checkIds(guide.verdictCard.claimIds, 'verdictCard');
   checkIds(guide.verdictCard.costs.claimIds, 'verdictCard.costs');
-  checkIds(guide.verdictCard.timeModel.handsOnEffort.claimIds, 'timeModel.handsOnEffort', false);
-  checkIds(guide.verdictCard.timeModel.providerReviewWait.claimIds, 'timeModel.providerReviewWait', false);
-  checkIds(guide.verdictCard.timeModel.likelyCalendarTime.claimIds, 'timeModel.likelyCalendarTime', false);
+  checkIds(
+    guide.verdictCard.timeModel.handsOnEffort.claimIds,
+    'timeModel.handsOnEffort',
+    guide.verdictCard.timeModel.handsOnEffort.published
+  );
+  checkIds(
+    guide.verdictCard.timeModel.providerReviewWait.claimIds,
+    'timeModel.providerReviewWait',
+    guide.verdictCard.timeModel.providerReviewWait.published
+  );
+  checkIds(
+    guide.verdictCard.timeModel.likelyCalendarTime.claimIds,
+    'timeModel.likelyCalendarTime',
+    guide.verdictCard.timeModel.likelyCalendarTime.published
+  );
 
   for (const [gate, ev] of Object.entries(guide.verdictCard.gateEvidence)) {
-    checkIds(ev.claimIds, `gateEvidence.${gate}`, ev.status === 'confirmed');
+    const isTriggered = guide.verdictCard.triggeredGates.includes(gate as GateKey);
+    checkIds(ev.claimIds, `gateEvidence.${gate}`, ev.status === 'confirmed' || isTriggered);
   }
 
   for (const rung of guide.verdictCard.ladder) {
@@ -475,6 +488,7 @@ export function checkClaimIntegrity(guide: Guide): IntegrityReport {
   return {
     valid:
       missingSet.size === 0 &&
+      uncitedSections.length === 0 &&
       agentDoneWithoutProof.length === 0,
     missingClaimIds: Array.from(missingSet),
     uncitedSections,

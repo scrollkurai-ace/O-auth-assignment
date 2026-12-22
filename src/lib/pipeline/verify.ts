@@ -23,8 +23,11 @@ export interface VerifyStats {
   claimsExtracted: number;
   excerptsVerified: number;
   excerptsFailed: number;
+  nonExcerptItems: number;
   judgeSupported: number;
   judgeDowngraded: number;
+  judgeRejected: number;
+  judgeSkipped: number;
   dropped: number;
 }
 
@@ -217,8 +220,11 @@ export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> 
     claimsExtracted: rawClaims.length,
     excerptsVerified: 0,
     excerptsFailed: 0,
+    nonExcerptItems: 0,
     judgeSupported: 0,
     judgeDowngraded: 0,
+    judgeRejected: 0,
+    judgeSkipped: 0,
     dropped: 0,
   };
 
@@ -297,6 +303,7 @@ export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> 
         howToVerify: null,
       });
     } else {
+      stats.nonExcerptItems += 1;
       staged.push({
         id,
         tag: raw.tag,
@@ -325,8 +332,17 @@ export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> 
     const BATCH_SIZE = 16;
 
     for (let offset = 0; offset < judgeTargets.length; offset += BATCH_SIZE) {
-      if (params.signal?.aborted) break;
       const batch = judgeTargets.slice(offset, offset + BATCH_SIZE);
+      if (params.signal?.aborted) {
+        stats.judgeSkipped += batch.length;
+        for (const item of batch) {
+          item.verification = {
+            ...item.verification,
+            judgeNote: 'Judge check skipped (pipeline deadline reached). Deterministic excerpt match still passed.',
+          };
+        }
+        continue;
+      }
 
       const serializedPairs = batch
         .map((item) =>
@@ -364,7 +380,14 @@ export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> 
         const verdictMap = new Map(res.data.verdicts.map((v) => [v.id, v]));
         for (const item of batch) {
           const verdict = verdictMap.get(item.id);
-          if (!verdict) continue;
+          if (!verdict) {
+            stats.judgeSkipped += 1;
+            item.verification = {
+              ...item.verification,
+              judgeNote: 'Judge check skipped (model omitted verdict for this item).',
+            };
+            continue;
+          }
 
           if (verdict.supported) {
             stats.judgeSupported += 1;
@@ -376,6 +399,7 @@ export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> 
             };
           } else {
             stats.judgeDowngraded += 1;
+            stats.judgeRejected += 1;
             const prevTag = item.tag;
             item.tag = 'INFERRED';
             item.verification = {
@@ -394,6 +418,7 @@ export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> 
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message.slice(0, 120) : 'judge unavailable';
+        stats.judgeSkipped += batch.length;
         for (const item of batch) {
           item.verification = {
             ...item.verification,
@@ -401,6 +426,15 @@ export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> 
           };
         }
       }
+    }
+  } else if (judgeTargets.length > 0) {
+    stats.judgeSkipped += judgeTargets.length;
+    const reason = !isLlmConfigured() ? 'LLM not configured' : 'pipeline deadline reached';
+    for (const item of judgeTargets) {
+      item.verification = {
+        ...item.verification,
+        judgeNote: `Judge check skipped (${reason}); deterministic excerpt match still passed.`,
+      };
     }
   }
 

@@ -179,7 +179,11 @@ export function VerificationLedgerSection({
           {
             label: 'Probes run',
             value: st.probesRun,
-            sub: `${st.probeErrors} errors · ${formatDuration(st.durationMs)}`,
+            sub: `${st.probeErrors} errors · ${
+              st.isStaticSnapshot || st.durationMs === null || (st.durationMs === 0 && !st.modelUsed)
+                ? 'Not recorded (static snapshot)'
+                : formatDuration(st.durationMs)
+            }`,
           },
         ].map((item) => (
           <div
@@ -195,86 +199,90 @@ export function VerificationLedgerSection({
         ))}
       </div>
 
-      {/* Claim-to-Guide Integrity Funnel */}
+      {/* Claim-to-Guide Integrity Funnel (reconciling buckets) */}
       {(() => {
         const extracted = st.claimsExtracted;
         const substrPassed = st.excerptsVerified;
+        const substrFailed = st.excerptsFailed;
+        const nonExcerpt = st.nonExcerptItems ?? 0;
+        const recordedDropped = st.dropped ?? 0;
         const judgeConfirmed = st.judgeSupported;
-        const downgradedCount =
-          st.judgeDowngraded +
-          st.excerptsFailed;
-        const droppedCount = Math.max(
-          0,
-          extracted > 0 ? extracted - substrPassed - st.excerptsFailed : 0
-        );
+        const judgeRejected = st.judgeRejected ?? st.judgeDowngraded;
+        const judgeSkipped = st.judgeSkipped ?? Math.max(0, substrPassed - judgeConfirmed - judgeRejected);
+        // Reconcile legacy rows stored before nonExcerptItems/dropped were tracked separately
+        const reconciledLegacy = Math.max(0, extracted - substrPassed - substrFailed - nonExcerpt - recordedDropped);
+        const displayNonExcerpt = nonExcerpt > 0 || recordedDropped > 0 ? nonExcerpt : reconciledLegacy;
+        const displayDropped = recordedDropped;
         const steps = [
           {
-            label: 'Extracted Claims',
+            label: 'Extracted',
             value: extracted,
-            tone: 'border-zinc-200 bg-white text-zinc-950',
+            tone: 'border-zinc-200 bg-white text-zinc-950 dark:border-white/10 dark:bg-[#11141D] dark:text-slate-100',
           },
           {
-            label: 'Substring Match Passed',
+            label: 'Excerpt Matched',
             value: substrPassed,
-            tone: 'border-blue-200 bg-blue-50/70 text-blue-900',
+            tone: 'border-blue-200 bg-blue-50/70 text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-200',
           },
           {
-            label: 'LLM Judge Confirmed',
+            label: 'Judge Confirmed',
             value: judgeConfirmed,
-            tone: 'border-emerald-200 bg-emerald-50/70 text-emerald-900',
+            tone: 'border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-200',
           },
           {
-            label: 'Downgraded (INFERRED / UNKNOWN)',
-            value: downgradedCount,
-            tone: 'border-amber-200 bg-amber-50/70 text-amber-950',
+            label: 'Judge Skipped',
+            value: judgeSkipped,
+            tone: 'border-slate-200 bg-slate-50 text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300',
           },
           {
-            label: 'Dropped',
-            value: st.excerptsFailed > 0 || droppedCount > 0 ? droppedCount : 0,
-            tone: 'border-rose-200 bg-rose-50/60 text-rose-900',
+            label: 'Excerpt Fail / Judge Reject',
+            value: substrFailed + judgeRejected,
+            tone: 'border-amber-200 bg-amber-50/70 text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200',
+          },
+          {
+            label: 'Non-Excerpt / Dropped',
+            value: displayNonExcerpt + displayDropped,
+            tone: 'border-rose-200 bg-rose-50/60 text-rose-900 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200',
           },
         ];
         return (
-          <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs">
+          <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs dark:border-white/10 dark:bg-[#11141D]">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-600">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-600 dark:text-slate-300">
                 Claim-to-Guide Integrity Funnel
               </h3>
               <span className="font-mono text-[10.5px] text-zinc-400">
                 {extracted === 0
-                  ? 'Snapshot / probe-only counts'
-                  : 'Verified deterministically before synthesis'}
+                  ? 'No extracted doc claims'
+                  : `${substrPassed} matched + ${substrFailed} failed + ${displayNonExcerpt} non-excerpt + ${displayDropped} dropped = ${extracted}`}
               </span>
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
-              {steps.map((s, idx) => (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              {steps.map((s) => (
                 <div
                   key={s.label}
                   className={cn(
-                    'relative rounded-lg border px-3 py-2.5 text-center',
+                    'relative rounded-lg border px-2.5 py-2.5 text-center',
                     s.tone
                   )}
                 >
                   <div className="font-mono text-xl font-semibold tabular-nums">{s.value}</div>
                   <div className="mt-0.5 text-[10.5px] font-medium leading-tight">{s.label}</div>
-                  {idx < steps.length - 1 && (
-                    <span
-                      aria-hidden="true"
-                      className="hidden sm:block absolute -right-2 top-1/2 -translate-y-1/2 z-10 text-zinc-300 font-mono text-xs"
-                    >
-                      →
-                    </span>
-                  )}
                 </div>
               ))}
             </div>
-            <p className="mt-2.5 text-[11px] text-zinc-500">
+            <p className="mt-2.5 text-[11px] text-zinc-500 dark:text-slate-400">
               Current ledger composition: <span className="font-mono">{tagCounts.TESTED}</span>{' '}
               TESTED · <span className="font-mono">{tagCounts.OFFICIAL}</span> OFFICIAL ·{' '}
               <span className="font-mono">{tagCounts.THIRD_PARTY}</span> THIRD_PARTY ·{' '}
               <span className="font-mono">{tagCounts.INFERRED}</span> INFERRED ·{' '}
               <span className="font-mono">{tagCounts.UNKNOWN}</span> UNKNOWN.
             </p>
+            {substrPassed > 0 && judgeConfirmed === 0 && (
+              <p className="mt-1.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                Note: Excerpt substring matching ran, and {judgeSkipped} claim(s) did not complete LLM judge confirmation. These items are labeled excerpt-matched, not judge-verified.
+              </p>
+            )}
           </div>
         );
       })()}
@@ -288,7 +296,12 @@ export function VerificationLedgerSection({
             Estimated cost:{' '}
             {st.estimatedCostUsd !== null ? `$${st.estimatedCostUsd.toFixed(4)}` : 'Not reported'}
           </span>
-          <span>Duration: {formatDuration(st.durationMs)}</span>
+          <span>
+            Duration:{' '}
+            {st.isStaticSnapshot || st.durationMs === null || (st.durationMs === 0 && !st.modelUsed)
+              ? 'Not recorded (static snapshot)'
+              : formatDuration(st.durationMs)}
+          </span>
         </div>
       )}
 
@@ -690,7 +703,11 @@ export function VerificationLedgerSection({
             </h3>
             <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10.5px] font-medium text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
               {st.claimsExtracted > 0
-                ? `${st.judgeSupported > 0 ? st.judgeSupported : st.excerptsVerified}/${st.claimsExtracted} verified`
+                ? st.judgeSupported > 0
+                  ? `${st.judgeSupported}/${st.claimsExtracted} judge-confirmed`
+                  : st.excerptsVerified > 0
+                    ? `${st.excerptsVerified}/${st.claimsExtracted} excerpt-matched (judge not run)`
+                    : `${st.claimsExtracted} claims (unverified)`
                 : `${evidence.length} items`}
             </span>
           </div>
