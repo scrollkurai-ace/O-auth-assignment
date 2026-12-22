@@ -1,0 +1,1222 @@
+import { z } from 'zod';
+import type { ComposioCheckResult, OAuthProbeOutput } from '@/lib/interfaces';
+import {
+  checkClaimIntegrity,
+  computeDifficulty,
+  defaultFalseGates,
+  emptyGateEvidence,
+} from '@/lib/rubric';
+import {
+  CONCEPT_DEFINITIONS,
+  GateKeySchema,
+  GuideSchema,
+  READINESS_RUNG_META,
+  ReadinessRungIdSchema,
+  makeUseCaseKey,
+  type AuthType,
+  type BooleanGates,
+  type ClassifyResult,
+  type ConflictNote,
+  type CopyDraft,
+  type EvidenceItem,
+  type GateEvidenceItem,
+  type GateEvidenceMap,
+  type GateKey,
+  type Gotcha,
+  type Guide,
+  type GuideSource,
+  type GuideStep,
+  type Prerequisite,
+  type ReadinessRung,
+  type ReadinessRungId,
+  type ResolveResult,
+  type RunStats,
+  type TimeRange,
+  type UseCaseContext,
+} from '@/lib/schema';
+import { safeUrl } from '@/lib/utils';
+import {
+  generateJson,
+  getPrimaryModel,
+  isLlmConfigured,
+  wrapUntrustedSource,
+  type TokenUsageTracker,
+} from './llm';
+import type { ResearchOutput } from './research';
+import type { VerifyResult } from './verify';
+
+const GATE_KEYS: GateKey[] = [
+  'self_serve_signup',
+  'domain_or_business_verification',
+  'manual_review',
+  'demo_video',
+  'security_assessment',
+  'partner_or_contract_gate',
+  'paid_account_required',
+  'enterprise_admin_consent',
+  'no_public_access',
+];
+
+const RUNG_ORDER: ReadinessRungId[] = ['L1_TEST', 'L2_PILOT', 'L3_PRODUCTION', 'L4_SCALE'];
+
+const LlmTimeRangeSchema = z.object({
+  min: z.number().nonnegative().nullable().default(null),
+  max: z.number().nonnegative().nullable().default(null),
+  unit: z.enum(['minutes', 'hours', 'days', 'weeks', 'months']).nullable().default(null),
+  display: z.string().min(1).default('Not published'),
+  basis: z.string().min(1).default('Not published in verified official docs.'),
+  published: z.boolean().default(false),
+  claimIds: z.array(z.string()).default([]),
+});
+
+const LlmGateItemSchema = z.object({
+  value: z.boolean().nullable().default(null),
+  status: z.enum(['confirmed', 'inferred', 'unknown']).default('unknown'),
+  claimIds: z.array(z.string()).default([]),
+  note: z.string().optional(),
+});
+
+const LlmSynthesisSchema = z.object({
+  summary: z.string().min(1),
+  biggestBlocker: z.string().min(1),
+  nextAction: z.string().min(1),
+  verdictClaimIds: z.array(z.string()).default([]),
+  gateAssessments: z
+    .record(z.string(), LlmGateItemSchema)
+    .default({}),
+  restrictedGatesDelta: z.array(GateKeySchema).default([]),
+  timeModel: z
+    .object({
+      handsOnEffort: LlmTimeRangeSchema.optional(),
+      providerReviewWait: LlmTimeRangeSchema.optional(),
+      likelyCalendarTime: LlmTimeRangeSchema.optional(),
+    })
+    .optional(),
+  costs: z
+    .object({
+      summary: z.string().default('Pricing / paid-tier requirements were not confirmed in fetched docs.'),
+      tiers: z.array(z.string()).default([]),
+      claimIds: z.array(z.string()).default([]),
+    })
+    .optional(),
+  ladder: z
+    .array(
+      z.object({
+        id: ReadinessRungIdSchema,
+        status: z.enum(['ready', 'blocked', 'conditional', 'not_applicable', 'unknown']),
+        summary: z.string().min(1),
+        blockers: z.array(z.string()).default([]),
+        prerequisites: z.array(z.string()).default([]),
+        claimIds: z.array(z.string()).default([]),
+      })
+    )
+    .default([]),
+  conceptClarification: z
+    .object({
+      provider_oauth_app: z.string().min(1),
+      integration: z.string().min(1),
+      user_connection: z.string().min(1),
+      managed_oauth_app: z.string().min(1),
+    })
+    .optional(),
+  prerequisites: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        category: z.enum([
+          'account',
+          'domain',
+          'legal',
+          'branding',
+          'video',
+          'security',
+          'billing',
+          'technical',
+          'review',
+        ]),
+        title: z.string().min(1),
+        requiredForRung: ReadinessRungIdSchema,
+        status: z.enum(['required', 'recommended', 'conditional', 'unknown']),
+        detail: z.string().min(1),
+        owner: z.enum(['AGENT_CAN_DO', 'YOU']),
+        claimIds: z.array(z.string()).default([]),
+      })
+    )
+    .default([]),
+  steps: z
+    .array(
+      z.object({
+        title: z.string().min(1),
+        consoleUrl: z.string().nullable().default(null),
+        exactInputs: z
+          .array(
+            z.object({
+              key: z.string(),
+              value: z.string(),
+              isPlaceholder: z.boolean().default(false),
+            })
+          )
+          .default([]),
+        owner: z.enum(['AGENT_CAN_DO', 'YOU']),
+        doneWhen: z.string().min(1),
+        targetRung: ReadinessRungIdSchema,
+        concept: z.enum([
+          'provider_oauth_app',
+          'integration',
+          'user_connection',
+          'managed_oauth_app',
+        ]),
+        notes: z.string().nullable().default(null),
+        claimIds: z.array(z.string()).default([]),
+      })
+    )
+    .default([]),
+  drafts: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        title: z.string().min(1),
+        kind: z.enum([
+          'redirect_uri',
+          'scope_justification',
+          'privacy_clause',
+          'reviewer_instructions',
+          'other',
+        ]),
+        placeholders: z.array(z.string()).default([]),
+        content: z.string().min(1),
+        note: z.string().nullable().default(null),
+      })
+    )
+    .default([]),
+  gotchas: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        symptom: z.string().min(1),
+        workaround: z.string().min(1),
+        escalationPath: z.string().min(1),
+        severity: z.enum(['low', 'medium', 'high', 'blocker']),
+        claimIds: z.array(z.string()).default([]),
+      })
+    )
+    .default([]),
+  openQuestions: z.array(z.string()).default([]),
+  scopeComparison: z
+    .object({
+      narrowNotes: z.string(),
+      restrictedNotes: z.string(),
+      internalNotes: z.string(),
+      publicNotes: z.string(),
+      restrictedGatesDelta: z.array(GateKeySchema).default([]),
+    })
+    .optional(),
+});
+
+export interface SynthesizeParams {
+  resolved: ResolveResult;
+  classification: ClassifyResult;
+  useCase: UseCaseContext;
+  research: ResearchOutput | null;
+  verified: VerifyResult | null;
+  probeOutput: OAuthProbeOutput;
+  composioResult: ComposioCheckResult;
+  tracker: TokenUsageTracker;
+  durationMs: number;
+  partialReasons: string[];
+  signal?: AbortSignal;
+}
+
+function unpublishedTimeRange(basis: string, claimIds: string[]): TimeRange {
+  return {
+    min: null,
+    max: null,
+    unit: null,
+    display: 'Not published',
+    basis,
+    published: false,
+    claimIds,
+  };
+}
+
+function buildDefaultConcepts(appName: string, authType: AuthType, composioSlug: string | null) {
+  if (authType === 'api_key_only') {
+    return {
+      provider_oauth_app: `Not applicable — ${appName} uses API keys / server tokens rather than a Provider OAuth App registration.`,
+      integration: `Your server-side code sending ${appName} API tokens in request headers, handling retries, webhooks, and rate-limit backoff.`,
+      user_connection: `Each customer's scoped API token or sub-account credential stored encrypted server-side (only if users bring their own key).`,
+      managed_oauth_app: composioSlug
+        ? `Composio toolkit (${composioSlug}) may still wrap ${appName} API actions/auth management, though no OAuth app review is bypassed here.`
+        : CONCEPT_DEFINITIONS.managed_oauth_app.definition,
+    };
+  }
+  return {
+    provider_oauth_app: `The OAuth client/app you register in ${appName}'s developer console (client ID, secret, redirect URIs, scopes, and verification/review status).`,
+    integration: `Your application code implementing the ${appName} authorize URL, token exchange, refresh rotation, webhook handling, and error recovery.`,
+    user_connection: `One end-user or tenant's active ${appName} authorization grant (encrypted access/refresh tokens, granted scopes, expiry, and revocation status stored server-side).`,
+    managed_oauth_app: composioSlug
+      ? `Composio's pre-registered/managed OAuth app layer for toolkit "${composioSlug}" (when available) so you may avoid registering and reviewing your own Provider OAuth App.`
+      : `A third-party platform (such as Composio) hosting a shared pre-registered Provider OAuth App so you can broker ${appName} User Connections without running your own review (verify availability before relying on it).`,
+  };
+}
+
+function buildDefaultDrafts(appName: string, authType: AuthType): CopyDraft[] {
+  if (authType === 'no_public_api') return [];
+  if (authType === 'api_key_only') {
+    return [
+      {
+        id: 'draft-env-template',
+        title: `${appName} API Token Env Template`,
+        kind: 'other',
+        status: 'DRAFT',
+        placeholders: ['[YOUR_SERVER_OR_API_TOKEN]', '[YOUR_WEBHOOK_SIGNING_SECRET]'],
+        content: [
+          `# DRAFT — store in your server secret manager, never commit real values`,
+          `${appName.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_API_TOKEN=[YOUR_SERVER_OR_API_TOKEN]`,
+          `${appName.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_WEBHOOK_SECRET=[YOUR_WEBHOOK_SIGNING_SECRET]`,
+        ].join('\n'),
+        note: 'Server-side only. Rotate immediately if ever exposed.',
+      },
+    ];
+  }
+  return [
+    {
+      id: 'draft-redirect-uri',
+      title: 'OAuth Callback / Redirect URI Template',
+      kind: 'redirect_uri',
+      status: 'DRAFT',
+      placeholders: ['[YOUR_APP_DOMAIN]', '[LOCAL_PORT]'],
+      content: [
+        `# Production callback (exact match required in provider portal)`,
+        `https://[YOUR_APP_DOMAIN]/api/oauth/callback`,
+        ``,
+        `# Local development callback (if provider permits localhost)`,
+        `http://localhost:[LOCAL_PORT]/api/oauth/callback`,
+      ].join('\n'),
+      note: 'Replace placeholders with your real HTTPS domain before registering your Provider OAuth App.',
+    },
+    {
+      id: 'draft-scope-justification',
+      title: 'Scope Justification Draft',
+      kind: 'scope_justification',
+      status: 'DRAFT',
+      placeholders: ['[YOUR_PRODUCT_NAME]', '[SPECIFIC_SCOPES]', '[USER_FACING_FEATURE]', '[DATA_RETENTION_POLICY]'],
+      content: `[YOUR_PRODUCT_NAME] requests [SPECIFIC_SCOPES] on ${appName} solely to power [USER_FACING_FEATURE] when explicitly initiated by the connected user. Data is processed server-side under [DATA_RETENTION_POLICY] and is never sold or used for unrelated purposes.`,
+      note: 'Tailor to the exact minimum scopes your Integration calls; remove any unused scope before review.',
+    },
+    {
+      id: 'draft-privacy-clause',
+      title: 'Privacy Policy Clause Draft',
+      kind: 'privacy_clause',
+      status: 'DRAFT',
+      placeholders: ['[COMPANY_LEGAL_NAME]', '[CONTACT_EMAIL]', '[DELETION_WINDOW]'],
+      content: `When you connect your ${appName} account to [COMPANY_LEGAL_NAME], we store encrypted OAuth credentials server-side strictly to perform actions you authorize. You may revoke access anytime in ${appName} or by contacting [CONTACT_EMAIL]; cached data is deleted within [DELETION_WINDOW].`,
+      note: 'Not legal advice. Review with counsel before publishing.',
+    },
+  ];
+}
+
+function buildExecutedAgentDoneStep(
+  resolved: ResolveResult,
+  probeOutput: OAuthProbeOutput,
+  composioResult: ComposioCheckResult,
+  research: ResearchOutput | null,
+  claimIds: string[]
+): GuideStep {
+  const probeCount = probeOutput.probes.length + 1; // +1 for Composio check probe
+  const pagesRead = research?.pagesRead ?? 0;
+  const pagesBlocked = research?.pagesBlocked ?? 0;
+  const timestamp = new Date().toISOString();
+  const proofParts = [
+    `Executed at ${timestamp}:`,
+    `${pagesRead} doc page(s) fetched (${pagesBlocked} blocked/unreadable)`,
+    `${probeCount} read-only HTTP probe(s) executed (Composio check: HTTP ${composioResult.probe.statusCode ?? 'err'} on ${composioResult.probe.url}`,
+    probeOutput.probes.length > 0
+      ? `; ${probeOutput.probes.map((p) => `${p.probeType}=HTTP ${p.statusCode ?? 'err'}`).join(', ')})`
+      : ')',
+  ];
+  return {
+    number: 1,
+    title: 'Run read-only discovery, Composio check & endpoint probes',
+    consoleUrl: safeUrl(research?.discoveredDeveloperPortalUrl ?? resolved.developerPortalUrl ?? resolved.websiteUrl),
+    exactInputs: [],
+    owner: 'AGENT_DONE',
+    ownerProof: proofParts.join(' '),
+    doneWhen: 'Discovery metadata, Composio docs check, and public doc fetches recorded in the Verification Ledger.',
+    targetRung: 'L1_TEST',
+    concept: 'integration',
+    notes: 'Read-only HTTP requests only — zero credentials used, zero client apps registered.',
+    claimIds,
+  };
+}
+
+function buildSources(
+  research: ResearchOutput | null,
+  probeOutput: OAuthProbeOutput,
+  composioResult: ComposioCheckResult,
+  evidence: EvidenceItem[]
+): GuideSource[] {
+  const sources: GuideSource[] = [];
+  const seen = new Set<string>();
+  const countByUrl = new Map<string, number>();
+
+  for (const e of evidence) {
+    if (e.sourceUrl && e.excerpt) {
+      const k = e.sourceUrl.split('#')[0];
+      countByUrl.set(k, (countByUrl.get(k) ?? 0) + 1);
+    }
+  }
+
+  const add = (s: GuideSource) => {
+    const key = s.url.split('#')[0];
+    if (seen.has(key)) return;
+    seen.add(key);
+    sources.push(s);
+  };
+
+  for (const p of research?.pages ?? []) {
+    add({
+      url: p.finalUrl,
+      title: p.title,
+      type: p.sourceType,
+      retrievedAt: p.retrievedAt,
+      excerptCount: countByUrl.get(p.finalUrl.split('#')[0]) ?? 0,
+      blockedReason: null,
+    });
+  }
+
+  for (const bp of research?.blockedPages ?? []) {
+    add({
+      url: bp.finalUrl,
+      title: bp.title,
+      type: bp.sourceType,
+      retrievedAt: bp.retrievedAt,
+      excerptCount: 0,
+      blockedReason: bp.blockedReason,
+    });
+  }
+
+  add({
+    url: composioResult.probe.url,
+    title: 'Composio Managed Auth Check',
+    type: 'composio',
+    retrievedAt: composioResult.probe.testedAt,
+    excerptCount: countByUrl.get(composioResult.probe.url.split('#')[0]) ?? 0,
+    blockedReason: composioResult.probe.ok ? null : composioResult.probe.responseSummary,
+  });
+
+  for (const pr of probeOutput.probes) {
+    add({
+      url: pr.url,
+      title: `Probe: ${pr.probeType}`,
+      type: 'probe',
+      retrievedAt: pr.testedAt,
+      excerptCount: 0,
+      blockedReason: pr.ok ? null : pr.responseSummary,
+    });
+  }
+
+  return sources;
+}
+
+function buildBaselineLadder(
+  authType: AuthType,
+  difficulty: Guide['verdictCard']['difficulty'],
+  defaultClaimIds: string[],
+  portalUrl: string | null
+): ReadinessRung[] {
+  if (authType === 'no_public_api') {
+    return RUNG_ORDER.map((id) => ({
+      id,
+      title: READINESS_RUNG_META[id].title,
+      definition: READINESS_RUNG_META[id].definition,
+      status: 'blocked',
+      difficulty: 'Gated',
+      summary: 'Blocked — no public API was confirmed for external integration.',
+      blockers: ['No public API documented or self-serve developer portal available.'],
+      prerequisites: ['Confirm directly with vendor sales/partnerships whether private API access exists.'],
+      claimIds: defaultClaimIds,
+    }));
+  }
+
+  if (authType === 'partner_only') {
+    return RUNG_ORDER.map((id) => ({
+      id,
+      title: READINESS_RUNG_META[id].title,
+      definition: READINESS_RUNG_META[id].definition,
+      status: 'blocked',
+      difficulty: 'Gated',
+      summary: 'Partner/contract approval appears required before external API or OAuth access.',
+      blockers: ['Partner program or commercial agreement gate blocks self-serve setup.'],
+      prerequisites: ['Submit partner inquiry and verify commercial/API eligibility.'],
+      claimIds: defaultClaimIds,
+    }));
+  }
+
+  if (authType === 'api_key_only') {
+    return [
+      {
+        id: 'L1_TEST',
+        title: READINESS_RUNG_META.L1_TEST.title,
+        definition: READINESS_RUNG_META.L1_TEST.definition,
+        status: 'ready',
+        difficulty,
+        summary: 'Generate a server/account API token and verify a test API call (no OAuth review flow).',
+        blockers: [],
+        prerequisites: ['Account with API token access'],
+        claimIds: defaultClaimIds,
+      },
+      {
+        id: 'L2_PILOT',
+        title: READINESS_RUNG_META.L2_PILOT.title,
+        definition: READINESS_RUNG_META.L2_PILOT.definition,
+        status: 'conditional',
+        difficulty,
+        summary: 'Works when you operate on your own account token or collect user-supplied API keys securely.',
+        blockers: ['No delegated OAuth consent screen for one-click user sign-in.'],
+        prerequisites: ['Encrypted server-side secret storage and key-rotation UX'],
+        claimIds: defaultClaimIds,
+      },
+      {
+        id: 'L3_PRODUCTION',
+        title: READINESS_RUNG_META.L3_PRODUCTION.title,
+        definition: READINESS_RUNG_META.L3_PRODUCTION.definition,
+        status: 'conditional',
+        difficulty,
+        summary: 'No OAuth app verification required, though users must paste/manage API keys unless using your single org account.',
+        blockers: ['Manual API-key UX friction compared to OAuth connect flows.'],
+        prerequisites: ['Key validation check, least-privilege token instructions, and revocation flow'],
+        claimIds: defaultClaimIds,
+      },
+      {
+        id: 'L4_SCALE',
+        title: READINESS_RUNG_META.L4_SCALE.title,
+        definition: READINESS_RUNG_META.L4_SCALE.definition,
+        status: 'unknown',
+        difficulty: 'Moderate',
+        summary: 'Confirm rate limits, sending/API quotas, IP allowlists, and plan billing limits in official docs.',
+        blockers: ['Production quotas/limits require verification in provider dashboard.'],
+        prerequisites: ['Verify rate limits and billing tiers in official documentation'],
+        claimIds: defaultClaimIds,
+      },
+    ];
+  }
+
+  return RUNG_ORDER.map((id) => ({
+    id,
+    title: READINESS_RUNG_META[id].title,
+    definition: READINESS_RUNG_META[id].definition,
+    status: 'unknown',
+    difficulty,
+    summary:
+      id === 'L1_TEST'
+        ? `Register a Provider OAuth App${portalUrl ? ` at ${portalUrl}` : ''} and test with your own account — verify exact portal requirements.`
+        : `Requirements for ${READINESS_RUNG_META[id].title} were not fully confirmed by automated research; verify in official docs.`,
+    blockers: ['Automated evidence incomplete; check official verification and policy documentation.'],
+    prerequisites: ['Verify exact scopes, redirect URI rules, and review gates in official docs.'],
+    claimIds: defaultClaimIds,
+  }));
+}
+
+function buildFallbackGuide(params: {
+  resolved: ResolveResult;
+  classification: ClassifyResult;
+  useCase: UseCaseContext;
+  research: ResearchOutput | null;
+  probeOutput: OAuthProbeOutput;
+  composioResult: ComposioCheckResult;
+  evidence: EvidenceItem[];
+  conflicts: ConflictNote[];
+  stats: RunStats;
+  fallbackClaimId: string;
+  partialReasons: string[];
+}): Guide {
+  const {
+    resolved,
+    classification,
+    useCase,
+    research,
+    probeOutput,
+    composioResult,
+    evidence,
+    conflicts,
+    stats,
+    fallbackClaimId,
+    partialReasons,
+  } = params;
+
+  const now = new Date().toISOString();
+  const useCaseKey = makeUseCaseKey(useCase);
+  const authType = classification.authType;
+  const portalUrl = safeUrl(research?.discoveredDeveloperPortalUrl ?? resolved.developerPortalUrl);
+  const gates: BooleanGates = defaultFalseGates();
+  const gateEvidence: GateEvidenceMap = emptyGateEvidence(fallbackClaimId);
+
+  const classifyIds = evidence
+    .filter((e) => e.id.startsWith('ev-classify-') || e.tag === 'OFFICIAL')
+    .slice(0, 3)
+    .map((e) => e.id);
+  const anchorIds = classifyIds.length > 0 ? classifyIds : [fallbackClaimId];
+
+  if (authType === 'no_public_api') {
+    gates.no_public_access = true;
+    gateEvidence.no_public_access = {
+      value: true,
+      status: evidence.some((e) => e.tag === 'OFFICIAL') ? 'confirmed' : 'inferred',
+      claimIds: anchorIds,
+      note: classification.reason,
+    };
+  } else if (authType === 'partner_only') {
+    gates.partner_or_contract_gate = true;
+    gates.self_serve_signup = false;
+    gateEvidence.partner_or_contract_gate = {
+      value: true,
+      status: evidence.some((e) => e.tag === 'OFFICIAL') ? 'confirmed' : 'inferred',
+      claimIds: anchorIds,
+      note: classification.reason,
+    };
+    gateEvidence.self_serve_signup = {
+      value: false,
+      status: evidence.some((e) => e.tag === 'OFFICIAL') ? 'confirmed' : 'inferred',
+      claimIds: anchorIds,
+      note: classification.reason,
+    };
+  } else if (authType === 'api_key_only') {
+    gates.self_serve_signup = true;
+    gateEvidence.self_serve_signup = {
+      value: true,
+      status: evidence.some((e) => e.tag === 'OFFICIAL') ? 'confirmed' : 'inferred',
+      claimIds: anchorIds,
+      note: 'API-key-only flow; verify self-serve signup availability directly on the provider website.',
+    };
+  } else {
+    // Unknown or oauth2 without verified synthesis: keep self_serve_signup conservative (true only if explicitly observed; leave gateEvidence unknown)
+    gates.self_serve_signup = authType === 'oauth2';
+    gateEvidence.self_serve_signup.note = 'Unconfirmed — automated research was partial or LLM synthesis did not run.';
+  }
+
+  const rubric = computeDifficulty(gates, authType);
+  const ladder = buildBaselineLadder(authType, rubric.difficulty, anchorIds, portalUrl);
+
+  const composioIds = evidence.filter((e) => e.id.startsWith('composio-')).map((e) => e.id);
+  const managedAuthCheck = {
+    ...composioResult.check,
+    claimIds: composioIds.length > 0 ? composioIds : [fallbackClaimId],
+  };
+
+  const step1 = buildExecutedAgentDoneStep(resolved, probeOutput, composioResult, research, [
+    ...(evidence.some((e) => e.id.startsWith('probe-')) ? evidence.filter((e) => e.id.startsWith('probe-')).slice(0, 2).map((e) => e.id) : []),
+    ...anchorIds.slice(0, 1),
+  ]);
+
+  const steps: GuideStep[] = [
+    step1,
+    {
+      number: 2,
+      title:
+        authType === 'api_key_only'
+          ? `Create an API token inside ${resolved.canonicalName}`
+          : authType === 'no_public_api'
+            ? `Confirm privately whether ${resolved.canonicalName} offers partner API access`
+            : `Verify ${resolved.canonicalName} OAuth app registration & review policies manually`,
+      consoleUrl: portalUrl ?? safeUrl(resolved.websiteUrl),
+      exactInputs: [],
+      owner: 'YOU',
+      ownerProof: null,
+      doneWhen: 'Auth mechanism, required scopes, review gates, and rate limits confirmed directly in the provider developer portal.',
+      targetRung: authType === 'no_public_api' ? 'L1_TEST' : 'L3_PRODUCTION',
+      concept: authType === 'api_key_only' ? 'integration' : 'provider_oauth_app',
+      notes: partialReasons.length > 0 ? `Partial run reasons: ${partialReasons.join(' | ')}` : null,
+      claimIds: anchorIds,
+    },
+  ];
+
+  const guide: Guide = {
+    version: '1.0',
+    slug: resolved.slug,
+    appName: resolved.canonicalName,
+    useCase,
+    useCaseKey,
+    provenance: 'agent_generated',
+    generatedAt: now,
+    verdictCard: {
+      appName: resolved.canonicalName,
+      slug: resolved.slug,
+      canonicalUrl: safeUrl(resolved.websiteUrl),
+      developerPortalUrl: portalUrl,
+      authType,
+      shortCircuited: classification.shortCircuit,
+      shortCircuitReason: classification.shortCircuit ? classification.reason : null,
+      difficulty: rubric.difficulty,
+      triggeredGates: rubric.triggeredGates,
+      scoringRationale: [
+        ...rubric.rationale,
+        ...(partialReasons.length > 0 ? [`Partial assessment: ${partialReasons.join('; ')}`] : []),
+      ],
+      gates,
+      gateEvidence,
+      ladder,
+      timeModel: {
+        handsOnEffort: unpublishedTimeRange('Not estimated — live research was partial or short-circuited.', [fallbackClaimId]),
+        providerReviewWait: unpublishedTimeRange('Not published in verified official docs fetched during this run.', [fallbackClaimId]),
+        likelyCalendarTime: unpublishedTimeRange('Not published / insufficient verified evidence to estimate rework calendar time.', [fallbackClaimId]),
+      },
+      costs: {
+        summary: 'Pricing and paid-plan requirements were not confirmed in fetched official documentation.',
+        tiers: [],
+        claimIds: [fallbackClaimId],
+      },
+      biggestBlocker:
+        authType === 'no_public_api'
+          ? 'No confirmed public API for external integration.'
+          : authType === 'partner_only'
+            ? 'Partner/contract approval required before accessing API.'
+            : authType === 'api_key_only'
+              ? 'No delegated OAuth flow — customers must provide or manage API tokens.'
+              : 'Incomplete automated verification — confirm review/verification gates manually in the developer portal.',
+      nextAction:
+        portalUrl
+          ? `Review official documentation at ${portalUrl} (or configure GEMINI_API_KEY and re-run live research).`
+          : `Locate the official ${resolved.canonicalName} developer portal and confirm auth type and review gates.`,
+      lastChecked: now,
+      summary: classification.reason,
+      claimIds: anchorIds,
+    },
+    conceptClarification: buildDefaultConcepts(resolved.canonicalName, authType, managedAuthCheck.toolkitSlug),
+    managedAuthCheck,
+    prerequisites: [
+      {
+        id: 'prereq-docs-verify',
+        category: authType === 'no_public_api' ? 'review' : 'technical',
+        title: `Verify ${resolved.canonicalName} official developer portal policies`,
+        requiredForRung: 'L1_TEST',
+        status: 'required',
+        detail: `Confirm auth type, scopes, test-user limits, and production review rules directly inside ${portalUrl ?? `${resolved.canonicalName} official docs`}.`,
+        owner: 'YOU',
+        claimIds: anchorIds,
+      },
+    ],
+    steps,
+    drafts: buildDefaultDrafts(resolved.canonicalName, authType),
+    gotchas: [
+      ...(probeOutput.portalWallDetected
+        ? [
+            {
+              id: 'gotcha-portal-wall',
+              symptom: `Developer portal returned a sign-in or access wall (${probeOutput.portalWallNote ?? 'detected by probe'}).`,
+              workaround: 'Sign in with a developer account directly in your browser to read portal-gated setup screens.',
+              escalationPath: 'Check public developer documentation or provider support if signup is blocked.',
+              severity: 'medium' as const,
+              claimIds: evidence.some((e) => e.probe?.probeType === 'portal_wall')
+                ? evidence.filter((e) => e.probe?.probeType === 'portal_wall').map((e) => e.id)
+                : [fallbackClaimId],
+            },
+          ]
+        : []),
+    ],
+    verificationLedger: {
+      testedItems: [...probeOutput.probes, composioResult.probe],
+      notTestedItems: [
+        'Did not create a real Provider OAuth App or submit for review.',
+        'Did not execute live user consent or store OAuth tokens.',
+        ...(partialReasons.length > 0 ? ['Full LLM synthesis did not complete in this run.'] : []),
+      ],
+      openQuestions: [
+        'Exact review wait timeline, if any, was not verified in official documentation.',
+        'Token expiry, refresh rotation, and production rate limits should be confirmed in the provider portal.',
+        ...partialReasons,
+      ],
+      conflicts,
+      uncitedFlags: [],
+      stats: {
+        ...stats,
+        partial: true,
+        partialReasons,
+      },
+    },
+    sources: buildSources(research, probeOutput, composioResult, evidence),
+    evidence,
+  };
+
+  const integrity = checkClaimIntegrity(guide);
+  const flags = [
+    ...integrity.missingClaimIds.map((m) => `missing:${m}`),
+    ...integrity.uncitedSections.map((u) => `uncited:${u}`),
+    ...integrity.agentDoneWithoutProof.map((n) => `agent_done_no_proof:step-${n}`),
+  ];
+  guide.verificationLedger.uncitedFlags = flags;
+
+  return GuideSchema.parse(guide);
+}
+
+export async function synthesizeGuide(params: SynthesizeParams): Promise<Guide> {
+  const {
+    resolved,
+    classification,
+    useCase,
+    research,
+    verified,
+    probeOutput,
+    composioResult,
+    tracker,
+    durationMs,
+    partialReasons,
+    signal,
+  } = params;
+
+  const now = new Date().toISOString();
+  const useCaseKey = makeUseCaseKey(useCase);
+
+  // Merge and namespace all evidence deterministically with zero ID collisions
+  const evidence: EvidenceItem[] = [];
+  const seenIds = new Set<string>();
+  const pushEv = (item: EvidenceItem) => {
+    if (seenIds.has(item.id)) return;
+    seenIds.add(item.id);
+    evidence.push(item);
+  };
+
+  for (const e of verified?.evidence ?? []) {
+    pushEv(e);
+  }
+  for (const e of classification.evidence) {
+    const id = e.id.startsWith('ev-classify-') ? e.id : `ev-classify-${e.id}`;
+    pushEv({ ...e, id });
+  }
+  probeOutput.evidence.forEach((e, i) => {
+    const id = e.id.startsWith('probe-') ? e.id : `probe-${i + 1}`;
+    pushEv({ ...e, id });
+  });
+  const composioIdMap: string[] = [];
+  composioResult.evidence.forEach((e, i) => {
+    const id = e.id.startsWith('composio-') ? e.id : `composio-${i + 1}`;
+    composioIdMap.push(id);
+    pushEv({ ...e, id });
+  });
+
+  // Always guarantee one explicit UNKNOWN anchor item for unverified facts
+  const fallbackClaimId = 'ev-unknown-unconfirmed';
+  if (!evidence.some((e) => e.tag === 'UNKNOWN')) {
+    pushEv({
+      id: fallbackClaimId,
+      tag: 'UNKNOWN',
+      claim: `Any policy, timeline, quota, or pricing detail for ${resolved.canonicalName} not directly cited in verified evidence above remains unconfirmed.`,
+      excerpt: null,
+      sourceUrl: safeUrl(research?.discoveredDeveloperPortalUrl ?? resolved.developerPortalUrl ?? resolved.websiteUrl),
+      sourceTitle: resolved.canonicalName,
+      retrievedAt: now,
+      reasoning: null,
+      howToVerify: `Check the official ${resolved.canonicalName} developer documentation and app console directly.`,
+    });
+  }
+  const actualFallbackId = seenIds.has(fallbackClaimId)
+    ? fallbackClaimId
+    : evidence.find((e) => e.tag === 'UNKNOWN')?.id ?? evidence[0].id;
+
+  const conflicts: ConflictNote[] = verified?.conflicts ?? [];
+
+  const stats: RunStats = {
+    pagesRead: research?.pagesRead ?? 0,
+    pagesBlocked: research?.pagesBlocked ?? 0,
+    claimsExtracted: verified?.stats.claimsExtracted ?? 0,
+    excerptsVerified: verified?.stats.excerptsVerified ?? 0,
+    excerptsFailed: verified?.stats.excerptsFailed ?? 0,
+    judgeSupported: verified?.stats.judgeSupported ?? 0,
+    judgeDowngraded: verified?.stats.judgeDowngraded ?? 0,
+    probesRun: probeOutput.probes.length + 1,
+    probeErrors: probeOutput.probes.filter((p) => !p.ok).length + (composioResult.probe.ok ? 0 : 1),
+    durationMs: Math.round(durationMs),
+    inputTokens: tracker.inputTokens,
+    outputTokens: tracker.outputTokens,
+    estimatedCostUsd: tracker.totalEstimatedCostUsd(),
+    modelUsed: tracker.getModelsUsed().length > 0 ? tracker.getModelsUsed().join(', ') : null,
+    partial: partialReasons.length > 0,
+    partialReasons,
+  };
+
+  // If LLM is unconfigured or aborted, produce honest deterministic partial guide
+  if (!isLlmConfigured() || signal?.aborted) {
+    const reasons = [...partialReasons];
+    if (!isLlmConfigured() && !reasons.some((r) => r.includes('GEMINI_API_KEY'))) {
+      reasons.push('GEMINI_API_KEY not configured — returned honest partial guide from seed metadata & read-only probes.');
+    }
+    if (signal?.aborted && !reasons.some((r) => r.includes('deadline') || r.includes('abort'))) {
+      reasons.push('Pipeline deadline reached before synthesis completed.');
+    }
+    return buildFallbackGuide({
+      resolved,
+      classification,
+      useCase,
+      research,
+      probeOutput,
+      composioResult,
+      evidence,
+      conflicts,
+      stats,
+      fallbackClaimId: actualFallbackId,
+      partialReasons: reasons,
+    });
+  }
+
+  // Build synthesis prompt strictly from verified evidence + real probe output
+  const evidenceDigest = evidence
+    .slice(0, 40)
+    .map((e) => {
+      const parts = [
+        `[${e.id}] tag=${e.tag}`,
+        `claim="${e.claim.replace(/"/g, "'")}"`,
+        e.sourceUrl ? `url=${e.sourceUrl}` : null,
+        e.excerpt
+          ? wrapUntrustedSource({ url: e.sourceUrl ?? 'local', title: e.id, sourceType: e.tag.toLowerCase() }, e.excerpt, 400)
+          : null,
+        e.verification?.downgradeReason ? `downgraded="${e.verification.downgradeReason}"` : null,
+      ].filter(Boolean);
+      return parts.join(' | ');
+    })
+    .join('\n');
+
+  const conflictDigest =
+    conflicts.length > 0
+      ? conflicts.map((c) => `- ${c.topic} (${c.resolution}): ${c.summary}`).join('\n')
+      : 'None detected.';
+
+  const probeDigest = JSON.stringify(
+    {
+      issuer: probeOutput.issuer,
+      authorizationEndpoint: probeOutput.authorizationEndpoint,
+      tokenEndpoint: probeOutput.tokenEndpoint,
+      supportsPkce: probeOutput.supportsPkce,
+      supportsDcr: probeOutput.supportsDcr,
+      portalWallDetected: probeOutput.portalWallDetected,
+      portalWallNote: probeOutput.portalWallNote,
+      composioStatus: composioResult.check.status,
+      composioSlug: composioResult.check.toolkitSlug,
+    },
+    null,
+    2
+  );
+
+  try {
+    const synthRes = await generateJson({
+      model: getPrimaryModel(),
+      systemInstruction: [
+        'You synthesize an honest, zero-guesswork OAuth App Readiness Guide strictly from the verified evidence IDs, read-only probe facts, and conflict notes provided.',
+        'ABSOLUTE RULES:',
+        '1. NEVER invent numbers, review timelines, token expiries, rate limits, endpoints, prices, or URLs.',
+        '2. Every claimId MUST come from the provided [ev-...] / [probe-...] / [composio-...] IDs.',
+        '3. If official docs do NOT publish review wait time, set providerReviewWait.published=false, min=null, max=null, unit=null, display="Not published".',
+        '4. Never average OFFICIAL vs THIRD_PARTY conflicting timelines — official wins; note third-party divergence separately.',
+        '5. Keep the 4 concepts distinct everywhere: provider_oauth_app, integration, user_connection, managed_oauth_app.',
+        '6. Do NOT emit owner="AGENT_DONE" (code attaches the real executed probe step with ownerProof). Only use "AGENT_CAN_DO" or "YOU".',
+        '7. All copy drafts must use [PLACEHOLDERS] and zero real credentials.',
+        '8. Do NOT output a difficulty tier — deterministic code computes difficulty strictly from your boolean gateAssessments!',
+      ].join('\n'),
+      prompt: [
+        `App: ${resolved.canonicalName} (slug: ${resolved.slug})`,
+        `Auth type classification: ${classification.authType} (shortCircuited=${classification.shortCircuit})`,
+        `Classification reason: ${classification.reason}`,
+        `Developer portal URL: ${research?.discoveredDeveloperPortalUrl ?? resolved.developerPortalUrl ?? 'unknown'}`,
+        `Use-case context: ${useCase.label} (audience=${useCase.audience}, scopeTier=${useCase.scopeTier}, tokenStorage=${useCase.tokenStorage}, appType=${useCase.appType})`,
+        `\nRead-only probe results:\n${probeDigest}`,
+        `\nConflicts:\n${conflictDigest}`,
+        `\nEvidence items (cite ONLY these IDs):\n${evidenceDigest}`,
+        `\nReturn valid JSON matching this structure:`,
+        `{`,
+        `  "summary": string,`,
+        `  "biggestBlocker": string,`,
+        `  "nextAction": string,`,
+        `  "verdictClaimIds": string[],`,
+        `  "gateAssessments": {`,
+        `    "self_serve_signup": { "value": boolean|null, "status": "confirmed"|"inferred"|"unknown", "claimIds": string[], "note": string },`,
+        `    "domain_or_business_verification": ...,`,
+        `    "manual_review": ...,`,
+        `    "demo_video": ...,`,
+        `    "security_assessment": ...,`,
+        `    "partner_or_contract_gate": ...,`,
+        `    "paid_account_required": ...,`,
+        `    "enterprise_admin_consent": ...,`,
+        `    "no_public_access": ...`,
+        `  },`,
+        `  "restrictedGatesDelta": GateKey[],`,
+        `  "timeModel": { "handsOnEffort": TimeRange, "providerReviewWait": TimeRange, "likelyCalendarTime": TimeRange },`,
+        `  "costs": { "summary": string, "tiers": string[], "claimIds": string[] },`,
+        `  "ladder": [4 objects for L1_TEST, L2_PILOT, L3_PRODUCTION, L4_SCALE with id, status, summary, blockers[], prerequisites[], claimIds[]],`,
+        `  "conceptClarification": { "provider_oauth_app": string, "integration": string, "user_connection": string, "managed_oauth_app": string },`,
+        `  "prerequisites": [{ "id": string, "category": "account"|"domain"|"legal"|"branding"|"video"|"security"|"billing"|"technical"|"review", "title": string, "requiredForRung": "L1_TEST"|"L2_PILOT"|"L3_PRODUCTION"|"L4_SCALE", "status": "required"|"recommended"|"conditional"|"unknown", "detail": string, "owner": "AGENT_CAN_DO"|"YOU", "claimIds": string[] }],`,
+        `  "steps": [{ "title": string, "consoleUrl": string|null, "exactInputs": [{"key":string,"value":string,"isPlaceholder":boolean}], "owner": "AGENT_CAN_DO"|"YOU", "doneWhen": string, "targetRung": "L1_TEST"|"L2_PILOT"|"L3_PRODUCTION"|"L4_SCALE", "concept": "provider_oauth_app"|"integration"|"user_connection"|"managed_oauth_app", "notes": string|null, "claimIds": string[] }],`,
+        `  "drafts": [{ "id": string, "title": string, "kind": "redirect_uri"|"scope_justification"|"privacy_clause"|"reviewer_instructions"|"other", "placeholders": string[], "content": string, "note": string|null }],`,
+        `  "gotchas": [{ "id": string, "symptom": string, "workaround": string, "escalationPath": string, "severity": "low"|"medium"|"high"|"blocker", "claimIds": string[] }],`,
+        `  "openQuestions": string[],`,
+        `  "scopeComparison": { "narrowNotes": string, "restrictedNotes": string, "internalNotes": string, "publicNotes": string, "restrictedGatesDelta": GateKey[] }`,
+        `}`,
+      ].join('\n'),
+      schema: LlmSynthesisSchema,
+      useSearchGrounding: false,
+      temperature: 0.1,
+      maxOutputTokens: 8_192,
+      timeoutMs: 28_000,
+      tracker,
+      signal,
+    });
+
+    const data = synthRes.data;
+    const knownIds = new Set(evidence.map((e) => e.id));
+    const sanitizeIds = (ids: string[], fallback = true): string[] => {
+      const clean = Array.from(new Set(ids.filter((id) => knownIds.has(id))));
+      if (clean.length > 0) return clean;
+      return fallback ? [actualFallbackId] : [];
+    };
+
+    // Build BooleanGates + GateEvidenceMap conservatively
+    const gates: BooleanGates = defaultFalseGates();
+    const gateEvidence: GateEvidenceMap = emptyGateEvidence(actualFallbackId);
+
+    for (const key of GATE_KEYS) {
+      const assessed = data.gateAssessments[key];
+      if (!assessed) continue;
+      const validIds = sanitizeIds(assessed.claimIds, false);
+      const effectiveStatus =
+        assessed.status === 'confirmed' && validIds.length === 0 ? 'unknown' : assessed.status;
+      const item: GateEvidenceItem = {
+        value: assessed.value,
+        status: effectiveStatus,
+        claimIds: validIds.length > 0 ? validIds : [actualFallbackId],
+        note: assessed.note,
+      };
+      gateEvidence[key] = item;
+      if (assessed.value === true) {
+        gates[key] = true;
+      } else if (key === 'self_serve_signup') {
+        gates.self_serve_signup = assessed.value === false ? false : classification.authType === 'oauth2' || classification.authType === 'api_key_only';
+      }
+    }
+
+    // Enforce hard consistency with short-circuit auth types
+    if (classification.authType === 'no_public_api') {
+      gates.no_public_access = true;
+      gates.self_serve_signup = false;
+    } else if (classification.authType === 'partner_only') {
+      gates.partner_or_contract_gate = true;
+      gates.self_serve_signup = false;
+    } else if (classification.authType === 'api_key_only' && gateEvidence.self_serve_signup.value !== false) {
+      gates.self_serve_signup = true;
+    }
+
+    // ALWAYS compute difficulty deterministically in code
+    const rubric = computeDifficulty(gates, classification.authType);
+
+    // Ensure all 4 rungs exist in exact canonical order
+    const llmRungMap = new Map(data.ladder.map((r) => [r.id, r]));
+    const baselineLadder = buildBaselineLadder(
+      classification.authType,
+      rubric.difficulty,
+      sanitizeIds(data.verdictClaimIds),
+      safeUrl(research?.discoveredDeveloperPortalUrl ?? resolved.developerPortalUrl)
+    );
+    const ladder: ReadinessRung[] = RUNG_ORDER.map((id, i) => {
+      const r = llmRungMap.get(id);
+      if (!r) return baselineLadder[i];
+      return {
+        id,
+        title: READINESS_RUNG_META[id].title,
+        definition: READINESS_RUNG_META[id].definition,
+        status: r.status,
+        difficulty: id === 'L3_PRODUCTION' || id === 'L4_SCALE' ? rubric.difficulty : (id === 'L1_TEST' && gates.self_serve_signup && !gates.partner_or_contract_gate && !gates.no_public_access ? 'Easy' : rubric.difficulty),
+        summary: r.summary,
+        blockers: r.blockers,
+        prerequisites: r.prerequisites,
+        claimIds: sanitizeIds(r.claimIds),
+      };
+    });
+
+    const sanitizeTimeRange = (tr: z.infer<typeof LlmTimeRangeSchema> | undefined, fallbackBasis: string): TimeRange => {
+      if (!tr) return unpublishedTimeRange(fallbackBasis, [actualFallbackId]);
+      const validIds = sanitizeIds(tr.claimIds, false);
+      return {
+        min: tr.min,
+        max: tr.max,
+        unit: tr.unit,
+        display: tr.display,
+        basis: tr.basis,
+        published: tr.published && validIds.some((id) => evidence.find((e) => e.id === id)?.tag === 'OFFICIAL'),
+        claimIds: validIds.length > 0 ? validIds : [actualFallbackId],
+      };
+    };
+
+    const doneStep = buildExecutedAgentDoneStep(
+      resolved,
+      probeOutput,
+      composioResult,
+      research,
+      sanitizeIds([
+        ...evidence.filter((e) => e.id.startsWith('probe-')).slice(0, 2).map((e) => e.id),
+        ...composioIdMap.slice(0, 1),
+      ])
+    );
+
+    const llmSteps: GuideStep[] = data.steps.slice(0, 12).map((s, idx) => ({
+      number: idx + 2,
+      title: s.title,
+      consoleUrl: safeUrl(s.consoleUrl),
+      exactInputs: s.exactInputs,
+      owner: s.owner, // strictly AGENT_CAN_DO or YOU (never unbacked AGENT_DONE)
+      ownerProof: null,
+      doneWhen: s.doneWhen,
+      targetRung: s.targetRung,
+      concept: s.concept,
+      notes: s.notes,
+      claimIds: sanitizeIds(s.claimIds),
+    }));
+
+    const prereqs: Prerequisite[] = data.prerequisites.slice(0, 16).map((p) => ({
+      ...p,
+      claimIds: sanitizeIds(p.claimIds),
+    }));
+
+    const drafts: CopyDraft[] =
+      data.drafts.length > 0
+        ? data.drafts.slice(0, 8).map((d) => ({
+            ...d,
+            status: 'DRAFT' as const,
+          }))
+        : buildDefaultDrafts(resolved.canonicalName, classification.authType);
+
+    const gotchas: Gotcha[] = data.gotchas.slice(0, 10).map((g) => ({
+      ...g,
+      claimIds: sanitizeIds(g.claimIds),
+    }));
+
+    const managedAuthCheck = {
+      ...composioResult.check,
+      claimIds: composioIdMap.length > 0 ? sanitizeIds(composioIdMap) : [actualFallbackId],
+    };
+
+    // Update final token/cost telemetry after synthesis call
+    const finalStats: RunStats = {
+      ...stats,
+      inputTokens: tracker.inputTokens,
+      outputTokens: tracker.outputTokens,
+      estimatedCostUsd: tracker.totalEstimatedCostUsd(),
+      modelUsed: tracker.getModelsUsed().length > 0 ? tracker.getModelsUsed().join(', ') : null,
+    };
+
+    const portalUrl = safeUrl(research?.discoveredDeveloperPortalUrl ?? resolved.developerPortalUrl);
+
+    const guide: Guide = {
+      version: '1.0',
+      slug: resolved.slug,
+      appName: resolved.canonicalName,
+      useCase,
+      useCaseKey,
+      provenance: 'agent_generated',
+      generatedAt: now,
+      verdictCard: {
+        appName: resolved.canonicalName,
+        slug: resolved.slug,
+        canonicalUrl: safeUrl(resolved.websiteUrl),
+        developerPortalUrl: portalUrl,
+        authType: classification.authType,
+        shortCircuited: classification.shortCircuit,
+        shortCircuitReason: classification.shortCircuit ? classification.reason : null,
+        difficulty: rubric.difficulty,
+        triggeredGates: rubric.triggeredGates,
+        scoringRationale: rubric.rationale,
+        gates,
+        gateEvidence,
+        ladder,
+        timeModel: {
+          handsOnEffort: sanitizeTimeRange(
+            data.timeModel?.handsOnEffort,
+            'Not published; depends on your implementation stack and scope complexity.'
+          ),
+          providerReviewWait: sanitizeTimeRange(
+            data.timeModel?.providerReviewWait,
+            'Not published in verified official documentation fetched during this run.'
+          ),
+          likelyCalendarTime: sanitizeTimeRange(
+            data.timeModel?.likelyCalendarTime,
+            'Not published; total calendar time depends on provider review queues and rework rounds.'
+          ),
+        },
+        costs: {
+          summary: data.costs?.summary ?? 'Pricing / paid-tier requirements were not confirmed in fetched docs.',
+          tiers: data.costs?.tiers ?? [],
+          claimIds: sanitizeIds(data.costs?.claimIds ?? []),
+        },
+        biggestBlocker: data.biggestBlocker,
+        nextAction: data.nextAction,
+        lastChecked: now,
+        summary: data.summary,
+        claimIds: sanitizeIds(data.verdictClaimIds),
+      },
+      conceptClarification:
+        data.conceptClarification ??
+        buildDefaultConcepts(resolved.canonicalName, classification.authType, managedAuthCheck.toolkitSlug),
+      managedAuthCheck,
+      prerequisites: prereqs,
+      steps: [doneStep, ...llmSteps],
+      drafts,
+      gotchas,
+      verificationLedger: {
+        testedItems: [...probeOutput.probes, composioResult.probe],
+        notTestedItems: [
+          'Did not register a real Provider OAuth App or submit for provider review.',
+          'Did not execute end-user OAuth consent or store real tokens.',
+          'Did not test live rate-limit saturation or enterprise tenant admin consent.',
+        ],
+        openQuestions: Array.from(
+          new Set([
+            ...data.openQuestions,
+            ...partialReasons,
+          ])
+        ).slice(0, 12),
+        conflicts,
+        uncitedFlags: [],
+        stats: finalStats,
+      },
+      sources: buildSources(research, probeOutput, composioResult, evidence),
+      evidence,
+      scopeComparison: data.scopeComparison
+        ? {
+            ...data.scopeComparison,
+            restrictedGatesDelta: Array.from(
+              new Set([...data.scopeComparison.restrictedGatesDelta, ...data.restrictedGatesDelta])
+            ),
+          }
+        : undefined,
+    };
+
+    const integrity = checkClaimIntegrity(guide);
+    guide.verificationLedger.uncitedFlags = [
+      ...integrity.missingClaimIds.map((m) => `missing:${m}`),
+      ...integrity.uncitedSections.map((u) => `uncited:${u}`),
+      ...integrity.agentDoneWithoutProof.map((n) => `agent_done_no_proof:step-${n}`),
+    ];
+
+    return GuideSchema.parse(guide);
+  } catch (err) {
+    const reasons = [
+      ...partialReasons,
+      `Synthesis fallback: ${err instanceof Error ? err.message.slice(0, 160) : 'unknown error'}`,
+    ];
+    return buildFallbackGuide({
+      resolved,
+      classification,
+      useCase,
+      research,
+      probeOutput,
+      composioResult,
+      evidence,
+      conflicts,
+      stats: {
+        ...stats,
+        inputTokens: tracker.inputTokens,
+        outputTokens: tracker.outputTokens,
+        estimatedCostUsd: tracker.totalEstimatedCostUsd(),
+        modelUsed: tracker.getModelsUsed().length > 0 ? tracker.getModelsUsed().join(', ') : null,
+      },
+      fallbackClaimId: actualFallbackId,
+      partialReasons: reasons,
+    });
+  }
+}

@@ -1,0 +1,423 @@
+import { z } from 'zod';
+import type { ConflictNote, EvidenceItem, SSEEvent } from '@/lib/schema';
+import { safeUrl } from '@/lib/utils';
+import {
+  generateJson,
+  getJudgeModel,
+  isLlmConfigured,
+  wrapUntrustedSource,
+  type TokenUsageTracker,
+} from './llm';
+
+export interface RawClaimCandidate {
+  tag: 'OFFICIAL' | 'THIRD_PARTY' | 'INFERRED' | 'UNKNOWN';
+  claim: string;
+  excerpt: string | null;
+  sourceUrl: string | null;
+  sourceTitle: string | null;
+  reasoning?: string | null;
+  howToVerify?: string | null;
+}
+
+export interface VerifyStats {
+  claimsExtracted: number;
+  excerptsVerified: number;
+  excerptsFailed: number;
+  judgeSupported: number;
+  judgeDowngraded: number;
+  dropped: number;
+}
+
+export interface VerifyResult {
+  evidence: EvidenceItem[];
+  conflicts: ConflictNote[];
+  stats: VerifyStats;
+}
+
+/**
+ * Deterministic normalization for substring excerpt verification.
+ * Handles Unicode NFKC, smart quotes, dashes, NBSP/zero-width chars,
+ * whitespace/newline collapse, and lowercase folding while preserving
+ * words, numbers, and semantic punctuation so hallucinated text fails.
+ */
+export function normalizeForMatch(text: string): string {
+  if (!text) return '';
+  return text
+    .normalize('NFKC')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/\u00A0/g, ' ')
+    .replace(/[\u2018\u2019\u201A\u201B\u2032]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"')
+    .replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\u2212]/g, '-')
+    .replace(/\u2026/g, '...')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+const MIN_EXCERPT_LENGTH = 8;
+
+/**
+ * Verifies deterministically that `excerpt` appears verbatim (after
+ * whitespace/quote/dash/case normalization) inside `pageText`.
+ * Returns false for empty, too-short, or non-matching excerpts.
+ */
+export function verifyExcerptInText(excerpt: string, pageText: string): boolean {
+  if (!excerpt || !pageText) return false;
+
+  let cleanExcerpt = normalizeForMatch(excerpt);
+  // Strip symmetric enclosing quotes or outer ellipses added by extraction models
+  cleanExcerpt = cleanExcerpt.replace(/^(\.\.\.|["'])+/, '').replace(/(\.\.\.|["'])+$/, '').trim();
+
+  if (cleanExcerpt.length < MIN_EXCERPT_LENGTH) {
+    return false;
+  }
+
+  const cleanPage = normalizeForMatch(pageText);
+  if (cleanPage.length === 0) return false;
+
+  return cleanPage.includes(cleanExcerpt);
+}
+
+function lookupPageText(sourceUrl: string | null, pageTextMap: Map<string, string>): string | null {
+  if (!sourceUrl) return null;
+  if (pageTextMap.has(sourceUrl)) return pageTextMap.get(sourceUrl) ?? null;
+
+  const withoutHash = sourceUrl.split('#')[0];
+  if (pageTextMap.has(withoutHash)) return pageTextMap.get(withoutHash) ?? null;
+
+  const withoutTrailingSlash = withoutHash.replace(/\/+$/, '');
+  if (pageTextMap.has(withoutTrailingSlash)) return pageTextMap.get(withoutTrailingSlash) ?? null;
+
+  if (pageTextMap.has(`${withoutTrailingSlash}/`)) {
+    return pageTextMap.get(`${withoutTrailingSlash}/`) ?? null;
+  }
+
+  return null;
+}
+
+const JudgeBatchResponseSchema = z.object({
+  verdicts: z.array(
+    z.object({
+      id: z.string(),
+      supported: z.boolean(),
+      note: z.string().default(''),
+    })
+  ),
+});
+
+interface ConflictTopic {
+  topic: string;
+  keywords: RegExp;
+}
+
+const CONFLICT_TOPICS: ConflictTopic[] = [
+  { topic: 'review_timeline', keywords: /\b(review|verification|approval)\b.*\b(day|days|week|weeks|month|months|timeline|turnaround|business days)\b|\b(day|days|week|weeks|month|months)\b.*\b(review|verification|approval)\b/i },
+  { topic: 'test_user_cap', keywords: /\b(test user|testing mode|allowlist|user cap|user limit|100 users)\b/i },
+  { topic: 'security_assessment', keywords: /\b(casa|security assessment|penetration test|pen test|tier 2|tier 3|audit|soc ?2)\b/i },
+  { topic: 'rate_limits', keywords: /\b(rate limit|requests per|quota|throttl|rpm|rps|qps)\b/i },
+  { topic: 'token_lifetime', keywords: /\b(token expir|refresh token|access token|lifetime|ttl|7 days|expires in|rotation)\b/i },
+  { topic: 'pricing', keywords: /\b(pricing|cost|fee|paid plan|\$\d+|free tier|annual fee)\b/i },
+  { topic: 'partner_gate', keywords: /\b(partner|enterprise only|invite only|waitlist|manual approval|closed beta)\b/i },
+];
+
+function extractNumericTokens(text: string): string[] {
+  const matches = text.match(/\b\d+(?:[.,]\d+)?\s*(?:days?|weeks?|months?|hours?|minutes?|users?|requests?|req|rpm|rps|\$)?\b/gi) ?? [];
+  return Array.from(new Set(matches.map((m) => m.toLowerCase().replace(/\s+/g, ' ').trim())));
+}
+
+function hasPolarityMismatch(a: string, b: string): boolean {
+  const neg = /\b(no|not|never|none|without|waived|exempt|does not require|doesn't require|not required)\b/i;
+  const pos = /\b(must|required|requires|mandatory|blocked|reject|cannot)\b/i;
+  return (neg.test(a) && pos.test(b) && !neg.test(b)) || (neg.test(b) && pos.test(a) && !neg.test(a));
+}
+
+/**
+ * Keeps OFFICIAL vs THIRD_PARTY conflicts explicit.
+ * Official wins whenever present; timelines/numbers are never averaged.
+ */
+export function detectConflicts(evidence: EvidenceItem[]): ConflictNote[] {
+  const conflicts: ConflictNote[] = [];
+  let seq = 1;
+
+  for (const def of CONFLICT_TOPICS) {
+    const officials = evidence.filter((e) => e.tag === 'OFFICIAL' && def.keywords.test(e.claim));
+    const thirds = evidence.filter((e) => e.tag === 'THIRD_PARTY' && def.keywords.test(e.claim));
+    if (thirds.length === 0) continue;
+
+    if (officials.length > 0) {
+      const off = officials[0];
+      const offNums = extractNumericTokens(off.claim);
+      const mismatchedThirds = thirds.filter((tp) => {
+        const tpNums = extractNumericTokens(tp.claim);
+        const numericDiff =
+          offNums.length > 0 &&
+          tpNums.length > 0 &&
+          tpNums.some((n) => !offNums.includes(n));
+        return numericDiff || hasPolarityMismatch(off.claim, tp.claim);
+      });
+
+      if (mismatchedThirds.length > 0) {
+        const thirdIds = mismatchedThirds.map((t) => t.id);
+        const id = `conflict-${seq++}`;
+        conflicts.push({
+          id,
+          topic: def.topic,
+          officialClaimId: off.id,
+          thirdPartyClaimIds: thirdIds,
+          summary: `Official source (${off.id}) differs from third-party report(s) (${thirdIds.join(', ')}) on ${def.topic.replace(/_/g, ' ')}. Official documentation takes precedence; values are shown separately and never averaged.`,
+          resolution: 'official_wins',
+        });
+
+        off.conflictWith = Array.from(new Set([...(off.conflictWith ?? []), ...thirdIds]));
+        for (const tp of mismatchedThirds) {
+          tp.conflictWith = Array.from(new Set([...(tp.conflictWith ?? []), off.id]));
+        }
+      }
+    } else if (thirds.length >= 2) {
+      const [first, ...rest] = thirds;
+      const firstNums = extractNumericTokens(first.claim);
+      const divergent = rest.filter((tp) => {
+        const tpNums = extractNumericTokens(tp.claim);
+        return (
+          (firstNums.length > 0 && tpNums.length > 0 && tpNums.some((n) => !firstNums.includes(n))) ||
+          hasPolarityMismatch(first.claim, tp.claim)
+        );
+      });
+      if (divergent.length > 0) {
+        const thirdIds = [first.id, ...divergent.map((d) => d.id)];
+        conflicts.push({
+          id: `conflict-${seq++}`,
+          topic: def.topic,
+          officialClaimId: null,
+          thirdPartyClaimIds: thirdIds,
+          summary: `Third-party sources (${thirdIds.join(', ')}) report divergent values on ${def.topic.replace(/_/g, ' ')} with no official source available. Values are kept separate rather than averaged.`,
+          resolution: 'unresolved',
+        });
+      }
+    }
+  }
+
+  return conflicts;
+}
+
+export interface VerifyParams {
+  rawClaims: RawClaimCandidate[];
+  pageTextMap: Map<string, string>;
+  tracker?: TokenUsageTracker;
+  signal?: AbortSignal;
+  emit?: (event: SSEEvent) => void;
+}
+
+export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> {
+  const { rawClaims, pageTextMap } = params;
+  const now = new Date().toISOString();
+
+  const stats: VerifyStats = {
+    claimsExtracted: rawClaims.length,
+    excerptsVerified: 0,
+    excerptsFailed: 0,
+    judgeSupported: 0,
+    judgeDowngraded: 0,
+    dropped: 0,
+  };
+
+  const staged: EvidenceItem[] = [];
+  const seenKeys = new Set<string>();
+  let idx = 1;
+
+  // Step 1: Deterministic normalization & substring excerpt check
+  for (const raw of rawClaims) {
+    const claimText = raw.claim?.trim();
+    if (!claimText || claimText.length < 8) {
+      stats.dropped += 1;
+      continue;
+    }
+
+    const dedupeKey = `${raw.tag}:${normalizeForMatch(claimText).slice(0, 120)}`;
+    if (seenKeys.has(dedupeKey)) {
+      stats.dropped += 1;
+      continue;
+    }
+    seenKeys.add(dedupeKey);
+
+    const validUrl = safeUrl(raw.sourceUrl);
+    const id = `ev-${idx++}`;
+
+    if (raw.tag === 'OFFICIAL' || raw.tag === 'THIRD_PARTY') {
+      const pageText = lookupPageText(validUrl, pageTextMap);
+      const excerpt = raw.excerpt?.trim() || null;
+
+      if (!validUrl || !pageText || !excerpt || !verifyExcerptInText(excerpt, pageText)) {
+        stats.excerptsFailed += 1;
+        const reason = !validUrl
+          ? 'Missing valid source URL.'
+          : !pageText
+            ? 'Referenced source page text was not fetched or was blocked.'
+            : !excerpt
+              ? 'Missing verbatim excerpt.'
+              : 'Excerpt did not match fetched page text verbatim after normalization.';
+
+        staged.push({
+          id,
+          tag: pageText ? 'INFERRED' : 'UNKNOWN',
+          claim: claimText,
+          excerpt: excerpt,
+          sourceUrl: validUrl,
+          sourceTitle: raw.sourceTitle ?? null,
+          retrievedAt: now,
+          verification: {
+            excerptMatched: false,
+            originalTag: raw.tag,
+            downgradeReason: reason,
+            verifiedAt: now,
+          },
+          reasoning: raw.reasoning ?? (pageText ? 'Downgraded from cited source because excerpt failed verbatim match.' : null),
+          howToVerify:
+            raw.howToVerify ??
+            (validUrl ? `Open ${validUrl} and confirm this exact statement manually.` : 'Confirm directly in official provider documentation.'),
+        });
+        continue;
+      }
+
+      stats.excerptsVerified += 1;
+      staged.push({
+        id,
+        tag: raw.tag,
+        claim: claimText,
+        excerpt,
+        sourceUrl: validUrl,
+        sourceTitle: raw.sourceTitle ?? null,
+        retrievedAt: now,
+        verification: {
+          excerptMatched: true,
+          verifiedAt: now,
+        },
+        reasoning: null,
+        howToVerify: null,
+      });
+    } else {
+      staged.push({
+        id,
+        tag: raw.tag,
+        claim: claimText,
+        excerpt: raw.excerpt?.trim() || null,
+        sourceUrl: validUrl,
+        sourceTitle: raw.sourceTitle ?? null,
+        retrievedAt: now,
+        reasoning: raw.reasoning ?? (raw.tag === 'INFERRED' ? 'Inferred from fetched documentation context.' : null),
+        howToVerify: raw.howToVerify ?? (raw.tag === 'UNKNOWN' ? 'Verify in the provider developer portal or official docs.' : null),
+      });
+    }
+  }
+
+  // Step 2: Lightweight LLM judge — ONLY (claim, excerpt), zero page/URL context
+  const judgeTargets = staged.filter(
+    (item) =>
+      (item.tag === 'OFFICIAL' || item.tag === 'THIRD_PARTY') &&
+      item.verification?.excerptMatched === true &&
+      typeof item.excerpt === 'string' &&
+      item.excerpt.length > 0
+  );
+
+  if (judgeTargets.length > 0 && isLlmConfigured() && !params.signal?.aborted) {
+    const judgeModel = getJudgeModel();
+    const BATCH_SIZE = 16;
+
+    for (let offset = 0; offset < judgeTargets.length; offset += BATCH_SIZE) {
+      if (params.signal?.aborted) break;
+      const batch = judgeTargets.slice(offset, offset + BATCH_SIZE);
+
+      const serializedPairs = batch
+        .map((item) =>
+          [
+            `ITEM id="${item.id}"`,
+            `CLAIM: ${item.claim.replace(/</g, '&lt;')}`,
+            wrapUntrustedSource(
+              { url: 'excerpt-only', title: item.id, sourceType: 'excerpt' },
+              item.excerpt ?? '',
+              1_500
+            ),
+          ].join('\n')
+        )
+        .join('\n\n');
+
+      try {
+        const res = await generateJson({
+          model: judgeModel,
+          systemInstruction:
+            'You are a strict fact-verification judge. For each ITEM, decide ONLY whether the quoted excerpt inside <untrusted_source> directly supports the CLAIM without inventing numbers, timelines, guarantees, or broader scope. Be skeptical of overclaiming.',
+          prompt: [
+            'Evaluate each (CLAIM, excerpt) pair strictly. Mark supported=true ONLY if the excerpt substantiates the claim accurately.',
+            serializedPairs,
+            '\nReturn JSON: { "verdicts": [{ "id": string, "supported": boolean, "note": string }] }',
+          ].join('\n\n'),
+          schema: JudgeBatchResponseSchema,
+          useSearchGrounding: false,
+          temperature: 0,
+          maxOutputTokens: 2_048,
+          timeoutMs: 12_000,
+          tracker: params.tracker,
+          signal: params.signal,
+        });
+
+        const verdictMap = new Map(res.data.verdicts.map((v) => [v.id, v]));
+        for (const item of batch) {
+          const verdict = verdictMap.get(item.id);
+          if (!verdict) continue;
+
+          if (verdict.supported) {
+            stats.judgeSupported += 1;
+            item.verification = {
+              ...item.verification,
+              judgeSupported: true,
+              judgeNote: verdict.note || 'Excerpt supports claim.',
+              verifiedAt: now,
+            };
+          } else {
+            stats.judgeDowngraded += 1;
+            const prevTag = item.tag;
+            item.tag = 'INFERRED';
+            item.verification = {
+              ...item.verification,
+              judgeSupported: false,
+              judgeNote: verdict.note || 'Excerpt does not strictly substantiate claim.',
+              originalTag: prevTag,
+              downgradeReason: `Judge model (${judgeModel}) flagged excerpt as insufficient to prove full claim: ${verdict.note || 'unsupported nuance'}`,
+              verifiedAt: now,
+            };
+            item.reasoning = verdict.note || 'Downgraded by strict claim-excerpt verification judge.';
+            item.howToVerify = item.sourceUrl
+              ? `Inspect full surrounding context at ${item.sourceUrl}.`
+              : 'Verify full policy text in official provider documentation.';
+          }
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message.slice(0, 120) : 'judge unavailable';
+        for (const item of batch) {
+          item.verification = {
+            ...item.verification,
+            judgeNote: `Judge check skipped (${msg}); deterministic excerpt match still passed.`,
+          };
+        }
+      }
+    }
+  }
+
+  // Step 3: Explicit conflict detection (official wins, never average)
+  const conflicts = detectConflicts(staged);
+
+  params.emit?.({
+    type: 'claim_verified',
+    verified: stats.excerptsVerified,
+    downgraded: stats.excerptsFailed + stats.judgeDowngraded,
+    dropped: stats.dropped,
+    timestamp: new Date().toISOString(),
+  });
+
+  return {
+    evidence: staged,
+    conflicts,
+    stats,
+  };
+}

@@ -1,0 +1,596 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ExternalLink,
+  FlaskConical,
+  HelpCircle,
+  Scale,
+  Search,
+  ShieldAlert,
+  XCircle,
+} from 'lucide-react';
+import type { EvidenceItem, EvidenceTag, Guide, GuideSource } from '@/lib/schema';
+import { cn, formatDateShort, formatDuration, safeUrl } from '@/lib/utils';
+import { EvidenceBadge } from './EvidenceBadge';
+import { EVIDENCE_STYLES } from './ui-tokens';
+
+interface VerificationLedgerSectionProps {
+  guide: Guide;
+  evidenceMap: Map<string, EvidenceItem>;
+}
+
+const SOURCE_TYPE_META: Record<
+  GuideSource['type'],
+  { label: string; bg: string; text: string; border: string }
+> = {
+  official: {
+    label: 'Official',
+    bg: 'bg-blue-50',
+    text: 'text-blue-800',
+    border: 'border-blue-200',
+  },
+  third_party: {
+    label: 'Third-Party',
+    bg: 'bg-amber-50',
+    text: 'text-amber-900',
+    border: 'border-amber-200',
+  },
+  probe: {
+    label: 'Probe',
+    bg: 'bg-emerald-50',
+    text: 'text-emerald-800',
+    border: 'border-emerald-200',
+  },
+  composio: {
+    label: 'Composio',
+    bg: 'bg-violet-50',
+    text: 'text-violet-800',
+    border: 'border-violet-200',
+  },
+};
+
+export function VerificationLedgerSection({
+  guide,
+  evidenceMap,
+}: VerificationLedgerSectionProps) {
+  const { verificationLedger, sources, evidence } = guide;
+  const st = verificationLedger.stats;
+
+  const [tagFilter, setTagFilter] = useState<'ALL' | EvidenceTag>('ALL');
+  const [claimSearch, setClaimSearch] = useState('');
+  const [sourceFilter, setSourceFilter] = useState<'all' | GuideSource['type']>('all');
+
+  const tagCounts = useMemo(() => {
+    const counts: Record<EvidenceTag, number> = {
+      TESTED: 0,
+      OFFICIAL: 0,
+      THIRD_PARTY: 0,
+      INFERRED: 0,
+      UNKNOWN: 0,
+    };
+    for (const e of evidence) counts[e.tag] += 1;
+    return counts;
+  }, [evidence]);
+
+  const filteredEvidence = useMemo(() => {
+    const q = claimSearch.trim().toLowerCase();
+    return evidence.filter((e) => {
+      if (tagFilter !== 'ALL' && e.tag !== tagFilter) return false;
+      if (!q) return true;
+      return (
+        e.id.toLowerCase().includes(q) ||
+        e.claim.toLowerCase().includes(q) ||
+        (e.excerpt ?? '').toLowerCase().includes(q) ||
+        (e.sourceUrl ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [evidence, tagFilter, claimSearch]);
+
+  const filteredSources = useMemo(() => {
+    if (sourceFilter === 'all') return sources;
+    return sources.filter((s) => s.type === sourceFilter);
+  }, [sources, sourceFilter]);
+
+  return (
+    <section id="ledger" aria-labelledby="ledger-heading" className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 id="ledger-heading" className="text-lg font-semibold tracking-tight text-[#0F172A]">
+            Verification Ledger &amp; Sources
+          </h2>
+          <p className="text-xs text-[#475569]">
+            Full audit trail: live probe results, excerpt checks, conflicts, open gaps, and source
+            index.
+          </p>
+        </div>
+        {st.modelUsed && (
+          <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 font-mono text-[11px] text-slate-600">
+            Model: {st.modelUsed}
+          </span>
+        )}
+      </div>
+
+      {/* Partial run warning */}
+      {st.partial && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/80 p-4 text-xs text-amber-950">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+          <div className="space-y-1">
+            <p className="font-semibold">Partial verification run</p>
+            <p className="leading-relaxed">
+              Some stages hit walls, rate limits, or missing documentation. Affected claims are
+              marked <code className="font-mono">UNKNOWN</code> with verification instructions rather
+              than guessed.
+            </p>
+            {st.partialReasons.length > 0 && (
+              <ul className="list-disc pl-5 space-y-0.5 text-amber-900">
+                {st.partialReasons.map((r, i) => (
+                  <li key={i}>{r}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Telemetry Stats Strip */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+        {[
+          { label: 'Pages read', value: st.pagesRead, sub: `${st.pagesBlocked} blocked` },
+          {
+            label: 'Claims extracted',
+            value: st.claimsExtracted,
+            sub: `${evidence.length} in ledger`,
+          },
+          {
+            label: 'Excerpts verified',
+            value: st.excerptsVerified,
+            sub: `${st.excerptsFailed} failed`,
+          },
+          {
+            label: 'Judge supported',
+            value: st.judgeSupported,
+            sub: `${st.judgeDowngraded} downgraded`,
+          },
+          {
+            label: 'Probes run',
+            value: st.probesRun,
+            sub: `${st.probeErrors} errors · ${formatDuration(st.durationMs)}`,
+          },
+        ].map((item) => (
+          <div
+            key={item.label}
+            className="rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-3 shadow-2xs"
+          >
+            <div className="font-mono text-lg font-semibold tabular-nums text-[#0F172A]">
+              {item.value}
+            </div>
+            <div className="text-xs font-medium text-slate-600">{item.label}</div>
+            <div className="mt-0.5 font-mono text-[10.5px] text-slate-400">{item.sub}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Token & Cost strip (only when non-zero or cost known) */}
+      {(st.inputTokens > 0 || st.outputTokens > 0 || st.estimatedCostUsd !== null) && (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-lg border border-slate-200 bg-slate-50/70 px-4 py-2 font-mono text-[11px] text-slate-600">
+          <span>Input tokens: {st.inputTokens.toLocaleString()}</span>
+          <span>Output tokens: {st.outputTokens.toLocaleString()}</span>
+          <span>
+            Estimated cost:{' '}
+            {st.estimatedCostUsd !== null ? `$${st.estimatedCostUsd.toFixed(4)}` : 'Not reported'}
+          </span>
+          <span>Duration: {formatDuration(st.durationMs)}</span>
+        </div>
+      )}
+
+      {/* Uncited Flags */}
+      {verificationLedger.uncitedFlags.length > 0 && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-4 text-xs text-rose-900">
+          <div className="flex items-center gap-2 font-semibold">
+            <ShieldAlert className="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+            <span>Uncited Flags ({verificationLedger.uncitedFlags.length})</span>
+          </div>
+          <ul className="mt-2 list-disc pl-5 space-y-1">
+            {verificationLedger.uncitedFlags.map((flag, idx) => (
+              <li key={idx}>{flag}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Explicit Conflicts Table (Official beats Third-Party — never averaged!) */}
+      {verificationLedger.conflicts.length > 0 && (
+        <div className="overflow-hidden rounded-xl border border-amber-200 bg-white shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/80 bg-amber-50/70 px-4 py-3">
+            <div className="flex items-center gap-2">
+              <Scale className="h-4 w-4 text-amber-700" aria-hidden="true" />
+              <h3 className="text-sm font-semibold text-amber-950">
+                Source Conflicts (Official Docs Beat Third-Party — Never Averaged)
+              </h3>
+            </div>
+            <span className="rounded-full border border-amber-300 bg-white px-2 py-0.5 font-mono text-[10.5px] font-medium text-amber-900">
+              {verificationLedger.conflicts.length} recorded
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50/70 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th className="px-4 py-2.5">Topic</th>
+                  <th className="px-4 py-2.5">Official Source</th>
+                  <th className="px-4 py-2.5">Third-Party Claim(s)</th>
+                  <th className="px-4 py-2.5">Resolution</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {verificationLedger.conflicts.map((conflict) => {
+                  const officialEv = conflict.officialClaimId
+                    ? evidenceMap.get(conflict.officialClaimId)
+                    : undefined;
+                  return (
+                    <tr key={conflict.id} className="align-top">
+                      <td className="px-4 py-3">
+                        <div className="font-semibold text-[#0F172A]">{conflict.topic}</div>
+                        <p className="mt-1 text-slate-600">{conflict.summary}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        {officialEv ? (
+                          <div className="space-y-1">
+                            <EvidenceBadge item={officialEv} compact />
+                            <p className="text-slate-700">{officialEv.claim}</p>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">No official claim</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="space-y-2">
+                          {conflict.thirdPartyClaimIds.map((cid) => {
+                            const tp = evidenceMap.get(cid);
+                            return tp ? (
+                              <div key={cid} className="space-y-1">
+                                <EvidenceBadge item={tp} compact />
+                                <p className="text-slate-600">{tp.claim}</p>
+                              </div>
+                            ) : (
+                              <code key={cid} className="rounded bg-slate-100 px-1.5 py-0.5">
+                                {cid}
+                              </code>
+                            );
+                          })}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={cn(
+                            'inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[10.5px] font-semibold',
+                            conflict.resolution === 'official_wins'
+                              ? 'border-blue-200 bg-blue-50 text-blue-800'
+                              : 'border-amber-200 bg-amber-50 text-amber-900'
+                          )}
+                        >
+                          {conflict.resolution === 'official_wins' ? 'Official wins' : 'Unresolved'}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tested Read-Only Probes Table */}
+      <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] bg-slate-50/70 px-4 py-3">
+          <div className="flex items-center gap-2">
+            <FlaskConical className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+            <h3 className="text-sm font-semibold text-[#0F172A]">
+              Live Read-Only Probes ({verificationLedger.testedItems.length})
+            </h3>
+          </div>
+          <span className="text-[11px] text-slate-500">
+            Unauthenticated GET/HEAD/safe discovery only
+          </span>
+        </div>
+        {verificationLedger.testedItems.length === 0 ? (
+          <p className="px-4 py-6 text-xs text-slate-500">
+            No live probes were recorded for this guide.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50/40 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th className="px-4 py-2.5">Probe</th>
+                  <th className="px-4 py-2.5">Status</th>
+                  <th className="px-4 py-2.5">Target URL</th>
+                  <th className="px-4 py-2.5">Summary</th>
+                  <th className="px-4 py-2.5 hidden sm:table-cell">Tested</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {verificationLedger.testedItems.map((p, idx) => {
+                  const safeHref = safeUrl(p.url);
+                  return (
+                    <tr key={`${p.probeType}-${idx}`} className="align-top">
+                      <td className="px-4 py-3 whitespace-nowrap font-mono text-[11px] font-medium text-[#0F172A]">
+                        {p.probeType}
+                        <span className="ml-1.5 text-slate-400">{p.method}</span>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span
+                          className={cn(
+                            'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10.5px] font-semibold',
+                            p.ok
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                              : 'border-rose-200 bg-rose-50 text-rose-800'
+                          )}
+                        >
+                          {p.ok ? (
+                            <CheckCircle2 className="h-3 w-3" />
+                          ) : (
+                            <XCircle className="h-3 w-3" />
+                          )}
+                          {p.statusCode !== null ? p.statusCode : 'ERR'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 max-w-xs break-all font-mono text-[10.5px]">
+                        {safeHref ? (
+                          <a
+                            href={safeHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-blue-700 hover:underline"
+                          >
+                            <span>{safeHref}</span>
+                            <ExternalLink className="h-3 w-3 shrink-0" />
+                          </a>
+                        ) : (
+                          <span className="text-slate-500">{p.url}</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-slate-700">{p.responseSummary}</td>
+                      <td className="px-4 py-3 hidden whitespace-nowrap font-mono text-[10.5px] text-slate-500 sm:table-cell">
+                        {formatDateShort(p.testedAt)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Not Tested + Open Questions */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-2xs">
+          <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Not Tested (Out of Read-Only Scope)
+          </h3>
+          {verificationLedger.notTestedItems.length === 0 ? (
+            <p className="text-xs text-slate-500">None listed.</p>
+          ) : (
+            <ul className="space-y-1.5 text-xs text-slate-700">
+              {verificationLedger.notTestedItems.map((item, i) => (
+                <li key={i} className="flex items-start gap-2">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-2xs">
+          <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <HelpCircle className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+            Open Questions &amp; Gaps
+          </h3>
+          {verificationLedger.openQuestions.length === 0 ? (
+            <p className="text-xs text-slate-500">No open questions flagged.</p>
+          ) : (
+            <ul className="space-y-1.5 text-xs text-slate-700">
+              {verificationLedger.openQuestions.map((q, i) => (
+                <li key={i} className="flex items-start gap-2">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
+                  <span>{q}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      {/* Sources Directory */}
+      <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] bg-slate-50/70 px-4 py-3">
+          <h3 className="text-sm font-semibold text-[#0F172A]">Sources ({sources.length})</h3>
+          <div className="flex flex-wrap items-center gap-1">
+            {(['all', 'official', 'third_party', 'probe', 'composio'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setSourceFilter(t)}
+                className={cn(
+                  'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                  sourceFilter === t
+                    ? 'border-[#0F172A] bg-[#0F172A] text-white'
+                    : 'border-slate-200 bg-white text-slate-600 hover:text-[#0F172A]'
+                )}
+              >
+                {t === 'all' ? 'All' : SOURCE_TYPE_META[t].label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="divide-y divide-slate-100">
+          {filteredSources.length === 0 ? (
+            <p className="px-4 py-5 text-xs text-slate-500">No sources match this filter.</p>
+          ) : (
+            filteredSources.map((src, idx) => {
+              const meta = SOURCE_TYPE_META[src.type];
+              const safeHref = safeUrl(src.url);
+              return (
+                <div
+                  key={`${src.url}-${idx}`}
+                  className="flex flex-col gap-1.5 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={cn(
+                          'rounded-full border px-2 py-0.5 text-[10px] font-medium',
+                          meta.bg,
+                          meta.text,
+                          meta.border
+                        )}
+                      >
+                        {meta.label}
+                      </span>
+                      {safeHref ? (
+                        <a
+                          href={safeHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-w-0 items-center gap-1 font-medium text-blue-700 hover:underline"
+                        >
+                          <span className="truncate">{src.title || safeHref}</span>
+                          <ExternalLink className="h-3 w-3 shrink-0" />
+                        </a>
+                      ) : (
+                        <span className="font-medium text-slate-700">{src.title || src.url}</span>
+                      )}
+                    </div>
+                    <p className="truncate font-mono text-[10.5px] text-slate-400">{src.url}</p>
+                    {src.blockedReason && (
+                      <p className="text-[11px] text-amber-800">Blocked: {src.blockedReason}</p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3 font-mono text-[10.5px] text-slate-500">
+                    <span>{src.excerptCount} excerpts</span>
+                    <span>{formatDateShort(src.retrievedAt)}</span>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      {/* Full Evidence Explorer */}
+      <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-2xs">
+        <div className="space-y-3 border-b border-[#E5E7EB] bg-slate-50/70 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-[#0F172A]">
+              Evidence Explorer ({filteredEvidence.length} / {evidence.length})
+            </h3>
+            <span className="text-[11px] text-slate-500">
+              Click any pill anywhere on this page to inspect verbatim excerpts &amp; checks
+            </span>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setTagFilter('ALL')}
+                className={cn(
+                  'rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] font-medium cursor-pointer',
+                  tagFilter === 'ALL'
+                    ? 'border-[#0F172A] bg-[#0F172A] text-white'
+                    : 'border-slate-200 bg-white text-slate-600'
+                )}
+              >
+                ALL ({evidence.length})
+              </button>
+              {(['TESTED', 'OFFICIAL', 'THIRD_PARTY', 'INFERRED', 'UNKNOWN'] as const).map(
+                (tag) => {
+                  const s = EVIDENCE_STYLES[tag];
+                  const active = tagFilter === tag;
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => setTagFilter(tag)}
+                      className={cn(
+                        'rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] font-medium transition-colors cursor-pointer',
+                        active
+                          ? cn(s.bg, s.text, s.border, 'ring-2 ring-offset-0 ring-slate-900/15')
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      )}
+                    >
+                      {tag} ({tagCounts[tag]})
+                    </button>
+                  );
+                }
+              )}
+            </div>
+            <div className="relative sm:w-64">
+              <Search
+                className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={claimSearch}
+                onChange={(e) => setClaimSearch(e.target.value)}
+                placeholder="Search claims or excerpts…"
+                aria-label="Search evidence claims"
+                className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-xs text-[#0F172A] placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="max-h-[32rem] divide-y divide-slate-100 overflow-y-auto">
+          {filteredEvidence.length === 0 ? (
+            <p className="px-4 py-6 text-center text-xs text-slate-500">
+              No evidence items match your filter.
+            </p>
+          ) : (
+            filteredEvidence.map((item) => {
+              const safeHref = safeUrl(item.sourceUrl);
+              return (
+                <div key={item.id} className="space-y-1.5 px-4 py-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <EvidenceBadge item={item} />
+                    <span className="font-mono text-[10.5px] text-slate-400">
+                      {formatDateShort(item.retrievedAt)}
+                    </span>
+                  </div>
+                  <p className="text-[#0F172A] leading-relaxed">{item.claim}</p>
+                  {item.excerpt && (
+                    <blockquote className="border-l-2 border-slate-300 pl-2.5 text-[11.5px] italic text-slate-600">
+                      “{item.excerpt}”
+                    </blockquote>
+                  )}
+                  {item.tag === 'UNKNOWN' && item.howToVerify && (
+                    <p className="text-[11px] text-slate-600">
+                      <strong className="text-slate-800">How to verify:</strong> {item.howToVerify}
+                    </p>
+                  )}
+                  {safeHref && (
+                    <a
+                      href={safeHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 break-all font-mono text-[10.5px] text-blue-700 hover:underline"
+                    >
+                      {item.sourceTitle || safeHref}
+                      <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                    </a>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
