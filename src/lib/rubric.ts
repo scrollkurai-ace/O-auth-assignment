@@ -224,28 +224,40 @@ export function computeDifficulty(
 
 /**
  * Deterministic Readiness Ladder invariant:
- * If L3_PRODUCTION is blocked, L4_SCALE cannot be reported as ready.
- * Caps L4_SCALE to "blocked" with an explicit explanatory note without mutating input.
+ * A rung must never be "ready" when any earlier required rung (L1 -> L2 -> L3 -> L4)
+ * is "blocked". (`not_applicable` rungs do not block later rungs.)
+ * Caps violating later rungs to "blocked" with an explicit explanatory note without mutating input.
  */
 export function enforceLadderInvariant(ladder: ReadinessRung[]): ReadinessRung[] {
-  const l3 = ladder.find((r) => r.id === 'L3_PRODUCTION');
-  if (!l3 || l3.status !== 'blocked') {
-    return ladder.map((r) => ({ ...r }));
-  }
-  const capNote = 'Capped by L3 Production blocker';
-  return ladder.map((r) => {
-    if (r.id === 'L4_SCALE' && r.status === 'ready') {
+  const order: ReadinessRung['id'][] = ['L1_TEST', 'L2_PILOT', 'L3_PRODUCTION', 'L4_SCALE'];
+  const byId = new Map<ReadinessRung['id'], ReadinessRung>();
+  for (const r of ladder) byId.set(r.id, r);
+
+  let earliestBlocker: ReadinessRung['id'] | null = null;
+  const overrides = new Map<ReadinessRung['id'], ReadinessRung>();
+
+  for (const id of order) {
+    const rung = byId.get(id);
+    if (!rung) continue;
+    if (earliestBlocker && rung.status === 'ready') {
+      const capNote =
+        earliestBlocker === 'L3_PRODUCTION'
+          ? 'Capped by L3 Production blocker'
+          : `Capped by earlier blocked rung (${earliestBlocker})`;
       const hasNote =
-        r.summary.includes(capNote) || r.blockers.some((b) => b.includes(capNote));
-      return {
-        ...r,
+        rung.summary.includes(capNote) || rung.blockers.some((b) => b.includes(capNote));
+      overrides.set(id, {
+        ...rung,
         status: 'blocked' as const,
-        summary: hasNote ? r.summary : `${r.summary} (${capNote}.)`,
-        blockers: hasNote ? r.blockers : [capNote, ...r.blockers],
-      };
+        summary: hasNote ? rung.summary : `${rung.summary} (${capNote}.)`,
+        blockers: hasNote ? rung.blockers : [capNote, ...rung.blockers],
+      });
+    } else if (rung.status === 'blocked' && earliestBlocker === null) {
+      earliestBlocker = id;
     }
-    return { ...r };
-  });
+  }
+
+  return ladder.map((r) => overrides.get(r.id) ?? { ...r });
 }
 
 export interface UseCaseEvaluation {

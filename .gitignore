@@ -12,10 +12,11 @@
 *.tsbuildinfo
 next-env.d.ts
 
-# local database files
+# local database files & backups (never commit snapshots)
 /data/*.db
 /data/*.db-shm
 /data/*.db-wal
+/data/backups/
 *.sqlite
 *.sqlite3
 

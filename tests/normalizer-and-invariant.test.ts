@@ -82,6 +82,42 @@ describe('enforceLadderInvariant', () => {
     });
     expect(result.ladder.find((r) => r.id === 'L4_SCALE')?.status).toBe('blocked');
   });
+
+  it('caps any later ready rung to blocked when an earlier required rung (L1 or L2) is blocked', () => {
+    const l1Blocked: ReadinessRung[] = [
+      { ...makeLadder('ready', 'ready')[0], status: 'blocked', blockers: ['No self-serve'] },
+      { ...makeLadder('ready', 'ready')[1], status: 'ready' },
+      { ...makeLadder('ready', 'ready')[2], status: 'ready' },
+      { ...makeLadder('ready', 'ready')[3], status: 'ready' },
+    ];
+    const out1 = enforceLadderInvariant(l1Blocked);
+    expect(out1.find((r) => r.id === 'L2_PILOT')?.status).toBe('blocked');
+    expect(out1.find((r) => r.id === 'L3_PRODUCTION')?.status).toBe('blocked');
+    expect(out1.find((r) => r.id === 'L4_SCALE')?.status).toBe('blocked');
+    expect(out1.find((r) => r.id === 'L2_PILOT')?.blockers[0]).toContain('L1_TEST');
+
+    const l2Blocked: ReadinessRung[] = [
+      { ...makeLadder('ready', 'ready')[0], status: 'ready' },
+      { ...makeLadder('ready', 'ready')[1], status: 'blocked', blockers: ['Invite only'] },
+      { ...makeLadder('ready', 'ready')[2], status: 'ready' },
+      { ...makeLadder('ready', 'ready')[3], status: 'ready' },
+    ];
+    const out2 = enforceLadderInvariant(l2Blocked);
+    expect(out2.find((r) => r.id === 'L1_TEST')?.status).toBe('ready');
+    expect(out2.find((r) => r.id === 'L3_PRODUCTION')?.status).toBe('blocked');
+    expect(out2.find((r) => r.id === 'L4_SCALE')?.status).toBe('blocked');
+    expect(out2.find((r) => r.id === 'L3_PRODUCTION')?.blockers[0]).toContain('L2_PILOT');
+
+    // not_applicable does NOT block later rungs
+    const l3Na: ReadinessRung[] = [
+      { ...makeLadder('ready', 'ready')[0], status: 'ready' },
+      { ...makeLadder('ready', 'ready')[1], status: 'ready' },
+      { ...makeLadder('ready', 'ready')[2], status: 'not_applicable' },
+      { ...makeLadder('ready', 'ready')[3], status: 'ready' },
+    ];
+    const out3 = enforceLadderInvariant(l3Na);
+    expect(out3.find((r) => r.id === 'L4_SCALE')?.status).toBe('ready');
+  });
 });
 
 describe('pre-Zod synthesis normalizer', () => {
