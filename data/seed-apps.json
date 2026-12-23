@@ -1,104 +1,816 @@
 [
-  { "slug": "gmail", "name": "Gmail", "category": "Communication", "website": "https://mail.google.com", "docsHint": "https://developers.google.com/workspace/gmail/api/guides", "tier": "demo", "status": "not_yet_investigated", "shortNote": "Restricted scopes, CASA audit, testing user caps" },
-  { "slug": "slack", "name": "Slack", "category": "Communication", "website": "https://slack.com", "docsHint": "https://api.slack.com/authentication/oauth-v2", "tier": "demo", "status": "not_yet_investigated", "shortNote": "Easy internal install vs Marketplace distribution" },
-  { "slug": "github", "name": "GitHub", "category": "Developer Tools", "website": "https://github.com", "docsHint": "https://docs.github.com/en/apps/oauth-apps", "tier": "demo", "status": "not_yet_investigated", "shortNote": "Easy baseline + OAuth App vs GitHub App nuance" },
-  { "slug": "linkedin", "name": "LinkedIn", "category": "Social", "website": "https://www.linkedin.com", "docsHint": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authentication", "tier": "demo", "status": "not_yet_investigated", "shortNote": "Product & partner-gated API access" },
-  { "slug": "postmark", "name": "Postmark", "category": "Communication", "website": "https://postmarkapp.com", "docsHint": "https://postmarkapp.com/developer", "tier": "demo", "status": "not_yet_investigated", "shortNote": "Token/API-key-only email delivery (non-OAuth short-circuit demo)" },
-
-  { "slug": "linear", "name": "Linear", "category": "Project Management", "website": "https://linear.app", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "airtable", "name": "Airtable", "category": "Productivity", "website": "https://airtable.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "calendly", "name": "Calendly", "category": "Scheduling", "website": "https://calendly.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "stripe", "name": "Stripe", "category": "Payments", "website": "https://stripe.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "resend", "name": "Resend", "category": "Communication", "website": "https://resend.com", "tier": "library", "status": "not_yet_investigated" },
-
-  { "slug": "notion", "name": "Notion", "category": "Productivity", "website": "https://www.notion.so", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "google-calendar", "name": "Google Calendar", "category": "Scheduling", "website": "https://calendar.google.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "google-drive", "name": "Google Drive", "category": "Storage", "website": "https://drive.google.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "google-sheets", "name": "Google Sheets", "category": "Productivity", "website": "https://sheets.google.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "google-docs", "name": "Google Docs", "category": "Productivity", "website": "https://docs.google.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "youtube", "name": "YouTube", "category": "Media", "website": "https://www.youtube.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "outlook", "name": "Microsoft Outlook", "category": "Communication", "website": "https://outlook.office.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "microsoft-teams", "name": "Microsoft Teams", "category": "Communication", "website": "https://www.microsoft.com/en-us/microsoft-teams", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "onedrive", "name": "Microsoft OneDrive", "category": "Storage", "website": "https://www.microsoft.com/en-us/microsoft-365/onedrive", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "sharepoint", "name": "SharePoint", "category": "Storage", "website": "https://www.microsoft.com/en-us/microsoft-365/sharepoint", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "hubspot", "name": "HubSpot", "category": "CRM", "website": "https://www.hubspot.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "salesforce", "name": "Salesforce", "category": "CRM", "website": "https://www.salesforce.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "pipedrive", "name": "Pipedrive", "category": "CRM", "website": "https://www.pipedrive.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "zoho-crm", "name": "Zoho CRM", "category": "CRM", "website": "https://www.zoho.com/crm", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "attio", "name": "Attio", "category": "CRM", "website": "https://attio.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "close", "name": "Close CRM", "category": "CRM", "website": "https://www.close.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "jira", "name": "Jira", "category": "Project Management", "website": "https://www.atlassian.com/software/jira", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "confluence", "name": "Confluence", "category": "Productivity", "website": "https://www.atlassian.com/software/confluence", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "trello", "name": "Trello", "category": "Project Management", "website": "https://trello.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "asana", "name": "Asana", "category": "Project Management", "website": "https://asana.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "monday", "name": "monday.com", "category": "Project Management", "website": "https://monday.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "clickup", "name": "ClickUp", "category": "Project Management", "website": "https://clickup.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "shortcut", "name": "Shortcut", "category": "Project Management", "website": "https://www.shortcut.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "basecamp", "name": "Basecamp", "category": "Project Management", "website": "https://basecamp.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "todoist", "name": "Todoist", "category": "Productivity", "website": "https://todoist.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "coda", "name": "Coda", "category": "Productivity", "website": "https://coda.io", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "miro", "name": "Miro", "category": "Design", "website": "https://miro.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "figma", "name": "Figma", "category": "Design", "website": "https://www.figma.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "canva", "name": "Canva", "category": "Design", "website": "https://www.canva.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "dropbox", "name": "Dropbox", "category": "Storage", "website": "https://www.dropbox.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "box", "name": "Box", "category": "Storage", "website": "https://www.box.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "gitlab", "name": "GitLab", "category": "Developer Tools", "website": "https://gitlab.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "bitbucket", "name": "Bitbucket", "category": "Developer Tools", "website": "https://bitbucket.org", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "vercel", "name": "Vercel", "category": "Developer Tools", "website": "https://vercel.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "netlify", "name": "Netlify", "category": "Developer Tools", "website": "https://www.netlify.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "supabase", "name": "Supabase", "category": "Developer Tools", "website": "https://supabase.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "sentry", "name": "Sentry", "category": "Developer Tools", "website": "https://sentry.io", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "datadog", "name": "Datadog", "category": "Developer Tools", "website": "https://www.datadoghq.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "pagerduty", "name": "PagerDuty", "category": "Developer Tools", "website": "https://www.pagerduty.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "cloudflare", "name": "Cloudflare", "category": "Developer Tools", "website": "https://www.cloudflare.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "digitalocean", "name": "DigitalOcean", "category": "Developer Tools", "website": "https://www.digitalocean.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "postman", "name": "Postman", "category": "Developer Tools", "website": "https://www.postman.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "discord", "name": "Discord", "category": "Communication", "website": "https://discord.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "zoom", "name": "Zoom", "category": "Communication", "website": "https://zoom.us", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "webex", "name": "Webex", "category": "Communication", "website": "https://www.webex.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "intercom", "name": "Intercom", "category": "Support", "website": "https://www.intercom.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "zendesk", "name": "Zendesk", "category": "Support", "website": "https://www.zendesk.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "freshdesk", "name": "Freshdesk", "category": "Support", "website": "https://www.freshworks.com/freshdesk", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "helpscout", "name": "Help Scout", "category": "Support", "website": "https://www.helpscout.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "front", "name": "Front", "category": "Support", "website": "https://front.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "crisp", "name": "Crisp", "category": "Support", "website": "https://crisp.chat", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "twilio", "name": "Twilio", "category": "Communication", "website": "https://www.twilio.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "sendgrid", "name": "SendGrid", "category": "Communication", "website": "https://sendgrid.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "mailchimp", "name": "Mailchimp", "category": "Marketing", "website": "https://mailchimp.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "klaviyo", "name": "Klaviyo", "category": "Marketing", "website": "https://www.klaviyo.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "brevo", "name": "Brevo", "category": "Marketing", "website": "https://www.brevo.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "customer-io", "name": "Customer.io", "category": "Marketing", "website": "https://customer.io", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "activecampaign", "name": "ActiveCampaign", "category": "Marketing", "website": "https://www.activecampaign.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "shopify", "name": "Shopify", "category": "Commerce", "website": "https://www.shopify.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "square", "name": "Square", "category": "Payments", "website": "https://squareup.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "paypal", "name": "PayPal", "category": "Payments", "website": "https://www.paypal.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "plaid", "name": "Plaid", "category": "Finance", "website": "https://plaid.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "quickbooks", "name": "QuickBooks Online", "category": "Finance", "website": "https://quickbooks.intuit.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "xero", "name": "Xero", "category": "Finance", "website": "https://www.xero.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "brex", "name": "Brex", "category": "Finance", "website": "https://www.brex.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "ramp", "name": "Ramp", "category": "Finance", "website": "https://ramp.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "gusto", "name": "Gusto", "category": "HR", "website": "https://gusto.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "bamboohr", "name": "BambooHR", "category": "HR", "website": "https://www.bamboohr.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "workday", "name": "Workday", "category": "HR", "website": "https://www.workday.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "greenhouse", "name": "Greenhouse", "category": "HR", "website": "https://www.greenhouse.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "lever", "name": "Lever", "category": "HR", "website": "https://www.lever.co", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "docusign", "name": "DocuSign", "category": "Legal", "website": "https://www.docusign.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "pandadoc", "name": "PandaDoc", "category": "Legal", "website": "https://www.pandadoc.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "typeform", "name": "Typeform", "category": "Forms", "website": "https://www.typeform.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "tally", "name": "Tally", "category": "Forms", "website": "https://tally.so", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "webflow", "name": "Webflow", "category": "CMS", "website": "https://webflow.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "contentful", "name": "Contentful", "category": "CMS", "website": "https://www.contentful.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "snowflake", "name": "Snowflake", "category": "Data", "website": "https://www.snowflake.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "amplitude", "name": "Amplitude", "category": "Analytics", "website": "https://amplitude.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "mixpanel", "name": "Mixpanel", "category": "Analytics", "website": "https://mixpanel.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "posthog", "name": "PostHog", "category": "Analytics", "website": "https://posthog.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "x-twitter", "name": "X (Twitter)", "category": "Social", "website": "https://x.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "instagram", "name": "Instagram", "category": "Social", "website": "https://www.instagram.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "reddit", "name": "Reddit", "category": "Social", "website": "https://www.reddit.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "spotify", "name": "Spotify", "category": "Media", "website": "https://open.spotify.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "loom", "name": "Loom", "category": "Media", "website": "https://www.loom.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "gong", "name": "Gong", "category": "Sales", "website": "https://www.gong.io", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "apollo", "name": "Apollo.io", "category": "Sales", "website": "https://www.apollo.io", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "cal-com", "name": "Cal.com", "category": "Scheduling", "website": "https://cal.com", "tier": "library", "status": "not_yet_investigated" },
-  { "slug": "granola", "name": "Granola", "category": "Productivity", "website": "https://www.granola.ai", "tier": "library", "status": "not_yet_investigated" }
+  {
+    "slug": "gmail",
+    "name": "Gmail",
+    "category": "Communication",
+    "website": "https://mail.google.com",
+    "docsHint": "https://developers.google.com/workspace/gmail/api/guides",
+    "tier": "demo",
+    "status": "not_yet_investigated",
+    "shortNote": "Restricted scopes, CASA audit, testing user caps"
+  },
+  {
+    "slug": "slack",
+    "name": "Slack",
+    "category": "Communication",
+    "website": "https://slack.com",
+    "docsHint": "https://docs.slack.dev/authentication/installing-with-oauth/",
+    "tier": "demo",
+    "status": "not_yet_investigated",
+    "shortNote": "Easy internal install vs Marketplace distribution"
+  },
+  {
+    "slug": "github",
+    "name": "GitHub",
+    "category": "Developer Tools",
+    "website": "https://github.com",
+    "docsHint": "https://docs.github.com/en/apps/oauth-apps",
+    "tier": "demo",
+    "status": "not_yet_investigated",
+    "shortNote": "Easy baseline + OAuth App vs GitHub App nuance"
+  },
+  {
+    "slug": "linkedin",
+    "name": "LinkedIn",
+    "category": "Social",
+    "website": "https://www.linkedin.com",
+    "docsHint": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authentication",
+    "tier": "demo",
+    "status": "not_yet_investigated",
+    "shortNote": "Product & partner-gated API access"
+  },
+  {
+    "slug": "postmark",
+    "name": "Postmark",
+    "category": "Communication",
+    "website": "https://postmarkapp.com",
+    "docsHint": "https://postmarkapp.com/developer",
+    "tier": "demo",
+    "status": "not_yet_investigated",
+    "shortNote": "Token/API-key-only email delivery (non-OAuth short-circuit demo)"
+  },
+  {
+    "slug": "linear",
+    "name": "Linear",
+    "category": "Project Management",
+    "website": "https://linear.app",
+    "tier": "library",
+    "status": "not_yet_investigated",
+    "docsHint": "https://linear.app/developers/oauth-2-0-authentication"
+  },
+  {
+    "slug": "airtable",
+    "name": "Airtable",
+    "category": "Productivity",
+    "website": "https://airtable.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "calendly",
+    "name": "Calendly",
+    "category": "Scheduling",
+    "website": "https://calendly.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "stripe",
+    "name": "Stripe",
+    "category": "Payments",
+    "website": "https://stripe.com",
+    "tier": "library",
+    "status": "not_yet_investigated",
+    "docsHint": "https://docs.stripe.com/connect/oauth-reference"
+  },
+  {
+    "slug": "resend",
+    "name": "Resend",
+    "category": "Communication",
+    "website": "https://resend.com",
+    "tier": "library",
+    "status": "not_yet_investigated",
+    "docsHint": "https://resend.com/docs/introduction"
+  },
+  {
+    "slug": "notion",
+    "name": "Notion",
+    "category": "Productivity",
+    "website": "https://www.notion.so",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "google-calendar",
+    "name": "Google Calendar",
+    "category": "Scheduling",
+    "website": "https://calendar.google.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "google-drive",
+    "name": "Google Drive",
+    "category": "Storage",
+    "website": "https://drive.google.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "google-sheets",
+    "name": "Google Sheets",
+    "category": "Productivity",
+    "website": "https://sheets.google.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "google-docs",
+    "name": "Google Docs",
+    "category": "Productivity",
+    "website": "https://docs.google.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "youtube",
+    "name": "YouTube",
+    "category": "Media",
+    "website": "https://www.youtube.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "outlook",
+    "name": "Microsoft Outlook",
+    "category": "Communication",
+    "website": "https://outlook.office.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "microsoft-teams",
+    "name": "Microsoft Teams",
+    "category": "Communication",
+    "website": "https://www.microsoft.com/en-us/microsoft-teams",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "onedrive",
+    "name": "Microsoft OneDrive",
+    "category": "Storage",
+    "website": "https://www.microsoft.com/en-us/microsoft-365/onedrive",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "sharepoint",
+    "name": "SharePoint",
+    "category": "Storage",
+    "website": "https://www.microsoft.com/en-us/microsoft-365/sharepoint",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "hubspot",
+    "name": "HubSpot",
+    "category": "CRM",
+    "website": "https://www.hubspot.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "salesforce",
+    "name": "Salesforce",
+    "category": "CRM",
+    "website": "https://www.salesforce.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "pipedrive",
+    "name": "Pipedrive",
+    "category": "CRM",
+    "website": "https://www.pipedrive.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "zoho-crm",
+    "name": "Zoho CRM",
+    "category": "CRM",
+    "website": "https://www.zoho.com/crm",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "attio",
+    "name": "Attio",
+    "category": "CRM",
+    "website": "https://attio.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "close",
+    "name": "Close CRM",
+    "category": "CRM",
+    "website": "https://www.close.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "jira",
+    "name": "Jira",
+    "category": "Project Management",
+    "website": "https://www.atlassian.com/software/jira",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "confluence",
+    "name": "Confluence",
+    "category": "Productivity",
+    "website": "https://www.atlassian.com/software/confluence",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "trello",
+    "name": "Trello",
+    "category": "Project Management",
+    "website": "https://trello.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "asana",
+    "name": "Asana",
+    "category": "Project Management",
+    "website": "https://asana.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "monday",
+    "name": "monday.com",
+    "category": "Project Management",
+    "website": "https://monday.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "clickup",
+    "name": "ClickUp",
+    "category": "Project Management",
+    "website": "https://clickup.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "shortcut",
+    "name": "Shortcut",
+    "category": "Project Management",
+    "website": "https://www.shortcut.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "basecamp",
+    "name": "Basecamp",
+    "category": "Project Management",
+    "website": "https://basecamp.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "todoist",
+    "name": "Todoist",
+    "category": "Productivity",
+    "website": "https://todoist.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "coda",
+    "name": "Coda",
+    "category": "Productivity",
+    "website": "https://coda.io",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "miro",
+    "name": "Miro",
+    "category": "Design",
+    "website": "https://miro.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "figma",
+    "name": "Figma",
+    "category": "Design",
+    "website": "https://www.figma.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "canva",
+    "name": "Canva",
+    "category": "Design",
+    "website": "https://www.canva.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "dropbox",
+    "name": "Dropbox",
+    "category": "Storage",
+    "website": "https://www.dropbox.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "box",
+    "name": "Box",
+    "category": "Storage",
+    "website": "https://www.box.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "gitlab",
+    "name": "GitLab",
+    "category": "Developer Tools",
+    "website": "https://gitlab.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "bitbucket",
+    "name": "Bitbucket",
+    "category": "Developer Tools",
+    "website": "https://bitbucket.org",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "vercel",
+    "name": "Vercel",
+    "category": "Developer Tools",
+    "website": "https://vercel.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "netlify",
+    "name": "Netlify",
+    "category": "Developer Tools",
+    "website": "https://www.netlify.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "supabase",
+    "name": "Supabase",
+    "category": "Developer Tools",
+    "website": "https://supabase.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "sentry",
+    "name": "Sentry",
+    "category": "Developer Tools",
+    "website": "https://sentry.io",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "datadog",
+    "name": "Datadog",
+    "category": "Developer Tools",
+    "website": "https://www.datadoghq.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "pagerduty",
+    "name": "PagerDuty",
+    "category": "Developer Tools",
+    "website": "https://www.pagerduty.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "cloudflare",
+    "name": "Cloudflare",
+    "category": "Developer Tools",
+    "website": "https://www.cloudflare.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "digitalocean",
+    "name": "DigitalOcean",
+    "category": "Developer Tools",
+    "website": "https://www.digitalocean.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "postman",
+    "name": "Postman",
+    "category": "Developer Tools",
+    "website": "https://www.postman.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "discord",
+    "name": "Discord",
+    "category": "Communication",
+    "website": "https://discord.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "zoom",
+    "name": "Zoom",
+    "category": "Communication",
+    "website": "https://zoom.us",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "webex",
+    "name": "Webex",
+    "category": "Communication",
+    "website": "https://www.webex.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "intercom",
+    "name": "Intercom",
+    "category": "Support",
+    "website": "https://www.intercom.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "zendesk",
+    "name": "Zendesk",
+    "category": "Support",
+    "website": "https://www.zendesk.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "freshdesk",
+    "name": "Freshdesk",
+    "category": "Support",
+    "website": "https://www.freshworks.com/freshdesk",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "helpscout",
+    "name": "Help Scout",
+    "category": "Support",
+    "website": "https://www.helpscout.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "front",
+    "name": "Front",
+    "category": "Support",
+    "website": "https://front.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "crisp",
+    "name": "Crisp",
+    "category": "Support",
+    "website": "https://crisp.chat",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "twilio",
+    "name": "Twilio",
+    "category": "Communication",
+    "website": "https://www.twilio.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "sendgrid",
+    "name": "SendGrid",
+    "category": "Communication",
+    "website": "https://sendgrid.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "mailchimp",
+    "name": "Mailchimp",
+    "category": "Marketing",
+    "website": "https://mailchimp.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "klaviyo",
+    "name": "Klaviyo",
+    "category": "Marketing",
+    "website": "https://www.klaviyo.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "brevo",
+    "name": "Brevo",
+    "category": "Marketing",
+    "website": "https://www.brevo.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "customer-io",
+    "name": "Customer.io",
+    "category": "Marketing",
+    "website": "https://customer.io",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "activecampaign",
+    "name": "ActiveCampaign",
+    "category": "Marketing",
+    "website": "https://www.activecampaign.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "shopify",
+    "name": "Shopify",
+    "category": "Commerce",
+    "website": "https://www.shopify.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "square",
+    "name": "Square",
+    "category": "Payments",
+    "website": "https://squareup.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "paypal",
+    "name": "PayPal",
+    "category": "Payments",
+    "website": "https://www.paypal.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "plaid",
+    "name": "Plaid",
+    "category": "Finance",
+    "website": "https://plaid.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "quickbooks",
+    "name": "QuickBooks Online",
+    "category": "Finance",
+    "website": "https://quickbooks.intuit.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "xero",
+    "name": "Xero",
+    "category": "Finance",
+    "website": "https://www.xero.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "brex",
+    "name": "Brex",
+    "category": "Finance",
+    "website": "https://www.brex.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "ramp",
+    "name": "Ramp",
+    "category": "Finance",
+    "website": "https://ramp.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "gusto",
+    "name": "Gusto",
+    "category": "HR",
+    "website": "https://gusto.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "bamboohr",
+    "name": "BambooHR",
+    "category": "HR",
+    "website": "https://www.bamboohr.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "workday",
+    "name": "Workday",
+    "category": "HR",
+    "website": "https://www.workday.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "greenhouse",
+    "name": "Greenhouse",
+    "category": "HR",
+    "website": "https://www.greenhouse.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "lever",
+    "name": "Lever",
+    "category": "HR",
+    "website": "https://www.lever.co",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "docusign",
+    "name": "DocuSign",
+    "category": "Legal",
+    "website": "https://www.docusign.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "pandadoc",
+    "name": "PandaDoc",
+    "category": "Legal",
+    "website": "https://www.pandadoc.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "typeform",
+    "name": "Typeform",
+    "category": "Forms",
+    "website": "https://www.typeform.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "tally",
+    "name": "Tally",
+    "category": "Forms",
+    "website": "https://tally.so",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "webflow",
+    "name": "Webflow",
+    "category": "CMS",
+    "website": "https://webflow.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "contentful",
+    "name": "Contentful",
+    "category": "CMS",
+    "website": "https://www.contentful.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "snowflake",
+    "name": "Snowflake",
+    "category": "Data",
+    "website": "https://www.snowflake.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "amplitude",
+    "name": "Amplitude",
+    "category": "Analytics",
+    "website": "https://amplitude.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "mixpanel",
+    "name": "Mixpanel",
+    "category": "Analytics",
+    "website": "https://mixpanel.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "posthog",
+    "name": "PostHog",
+    "category": "Analytics",
+    "website": "https://posthog.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "x-twitter",
+    "name": "X (Twitter)",
+    "category": "Social",
+    "website": "https://x.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "instagram",
+    "name": "Instagram",
+    "category": "Social",
+    "website": "https://www.instagram.com",
+    "tier": "library",
+    "status": "not_yet_investigated",
+    "docsHint": "https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login"
+  },
+  {
+    "slug": "reddit",
+    "name": "Reddit",
+    "category": "Social",
+    "website": "https://www.reddit.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "spotify",
+    "name": "Spotify",
+    "category": "Media",
+    "website": "https://open.spotify.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "loom",
+    "name": "Loom",
+    "category": "Media",
+    "website": "https://www.loom.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "gong",
+    "name": "Gong",
+    "category": "Sales",
+    "website": "https://www.gong.io",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "apollo",
+    "name": "Apollo.io",
+    "category": "Sales",
+    "website": "https://www.apollo.io",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "cal-com",
+    "name": "Cal.com",
+    "category": "Scheduling",
+    "website": "https://cal.com",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  },
+  {
+    "slug": "granola",
+    "name": "Granola",
+    "category": "Productivity",
+    "website": "https://www.granola.ai",
+    "tier": "library",
+    "status": "not_yet_investigated"
+  }
 ]

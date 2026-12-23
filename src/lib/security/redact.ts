@@ -8,6 +8,8 @@ export function redactSecrets(input: string): string {
     .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED_GEMINI_KEY]')
     .replace(/AQ\.[0-9A-Za-z._-]{20,}/g, '[REDACTED_GEMINI_KEY]')
     .replace(/gsk_[0-9A-Za-z_-]{20,}/g, '[REDACTED_GROQ_KEY]')
+    .replace(/tvly-[0-9A-Za-z._-]{12,}/g, '[REDACTED_TAVILY_KEY]')
+    .replace(/\bak_[0-9A-Za-z_-]{12,}/g, '[REDACTED_COMPOSIO_KEY]')
     .replace(/sb_(?:secret|publishable)_[0-9A-Za-z_-]{16,}/g, '[REDACTED_SUPABASE_KEY]')
     .replace(/eyJ[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}/g, '[REDACTED_JWT]')
     .replace(/Bearer\s+[A-Za-z0-9._~+/=-]{12,}/gi, 'Bearer [REDACTED_TOKEN]')
@@ -29,6 +31,7 @@ export function redactSecrets(input: string): string {
       'GROQ_API_KEY',
       'SUPABASE_SERVICE_ROLE_KEY',
       'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+      'TAVILY_API_KEY',
       'COMPOSIO_API_KEY',
       'TURSO_AUTH_TOKEN',
     ] as const) {

@@ -675,7 +675,11 @@ export function JobStreamView({ initialJob }: { initialJob: InitialJobViewData }
                 <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
                 <div>
                   <p className="font-semibold">
-                    {status === 'failed' ? 'Investigation could not finish' : 'Stream notice'}
+                    {status === 'failed'
+                      ? /429|quota|rate.?limit/i.test(streamError ?? '')
+                        ? 'Search or LLM quota exceeded (not cached)'
+                        : 'Investigation could not finish'
+                      : 'Stream notice'}
                   </p>
                   <p className="mt-0.5">{streamError ?? 'Unknown failure.'}</p>
                   {status === 'failed' && (

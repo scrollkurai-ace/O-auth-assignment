@@ -10,6 +10,7 @@ import { TokenUsageTracker, getMaxDurationMs, isLlmConfigured, redactPotentialSe
 import { researchApp, type ResearchOutput } from './research';
 import { resolveApp } from './resolve';
 import { synthesizeGuide } from './synthesize';
+import { isQuotaErrorMessage } from './search';
 import { verifyClaims, type VerifyResult } from './verify';
 
 function emptyProbeOutput(): OAuthProbeOutput {
@@ -303,6 +304,42 @@ export async function runPipeline(params: RunPipelineParams): Promise<Guide | nu
       }
     }
 
+    // If initial classification had no fetched source pages (e.g., unseen app with no docsHint),
+    // re-classify using the pages discovered and fetched by researchApp() (zero extra fetches).
+    if (classification.authType === 'unknown' && research && research.pages.length > 0 && !signal.aborted) {
+      try {
+        const prefetchedSnippets = research.pages
+          .filter((p) => p.sourceType === 'official')
+          .slice(0, 3)
+          .map((p) => ({
+            url: p.finalUrl,
+            title: p.title,
+            text: p.normalizedText.slice(0, 10_000),
+          }));
+        if (prefetchedSnippets.length > 0) {
+          const reclassified = await classifyApp({
+            resolved,
+            safeFetch: params.deps.safeFetch,
+            prefetchedSnippets,
+            tracker,
+            signal,
+            emit,
+          });
+          if (reclassified.authType !== 'unknown') {
+            classification.authType = reclassified.authType;
+            classification.supportsOAuth2 = reclassified.supportsOAuth2;
+            classification.supportsOAuth1a = reclassified.supportsOAuth1a;
+            classification.supportsApiKey = reclassified.supportsApiKey;
+            classification.shortCircuit = reclassified.shortCircuit;
+            classification.reason = reclassified.reason;
+            classification.evidence = reclassified.evidence;
+          }
+        }
+      } catch {
+        partialReasons.push('Post-research auth re-classification encountered an error.');
+      }
+    }
+
     // 4. VERIFY (deterministic excerpt match + LLM judge + conflict detection)
     emit({
       type: 'stage_start',
@@ -317,6 +354,7 @@ export async function runPipeline(params: RunPipelineParams): Promise<Guide | nu
         verified = await verifyClaims({
           rawClaims: research.rawClaims,
           pageTextMap: research.pageTextMap,
+          sourceTypeByUrl: research.sourceTypeByUrl,
           tracker,
           signal,
           emit,
@@ -363,6 +401,47 @@ export async function runPipeline(params: RunPipelineParams): Promise<Guide | nu
       message: `Saving guide and telemetry for ${guide.appName}...`,
       timestamp: new Date().toISOString(),
     });
+
+    // Step 3 rule: If search or LLM hit quota and run failed/unrated, NEVER cache as a guide.
+    const quotaHit =
+      Boolean(research?.quotaHit) ||
+      partialReasons.some((r) => isQuotaErrorMessage(r)) ||
+      guide.verificationLedger.stats.partialReasons.some((r) => isQuotaErrorMessage(r));
+    const shouldSkipCacheForQuota =
+      quotaHit && (guide.verdictCard.runState === 'failed' || !guide.verdictCard.rated);
+
+    if (shouldSkipCacheForQuota) {
+      const quotaMsg =
+        'Search or LLM quota exceeded (HTTP 429). This run was NOT cached as a guide. Wait briefly or check provider quota/keys, then click Retry.';
+      emit({
+        type: 'error',
+        stage: 'publish',
+        message: quotaMsg,
+        recoverable: false,
+        timestamp: new Date().toISOString(),
+      });
+      const recordFn = params.deps.recordGuideRun ?? (await import('@/lib/db')).recordGuideRun;
+      await recordFn({
+        id: runId,
+        slug: guide.slug,
+        query: params.query,
+        useCaseKey,
+        status: 'failed',
+        durationMs: Date.now() - startedAt,
+        inputTokens: guide.verificationLedger.stats.inputTokens,
+        outputTokens: guide.verificationLedger.stats.outputTokens,
+        estimatedCostUsd: guide.verificationLedger.stats.estimatedCostUsd,
+        errorMessage: quotaMsg,
+      });
+      emit({
+        type: 'done',
+        slug: null,
+        durationMs: Date.now() - startedAt,
+        cached: false,
+        timestamp: new Date().toISOString(),
+      });
+      return guide;
+    }
 
     try {
       const saveFn = params.deps.saveGuide ?? (await import('@/lib/db')).saveGuide;

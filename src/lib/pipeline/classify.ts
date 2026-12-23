@@ -13,11 +13,11 @@ import {
   extractHtmlTitle,
   generateJson,
   isLlmConfigured,
-  isSearchGroundingEnabled,
   sanitizeUntrustedText,
   wrapUntrustedSource,
   type TokenUsageTracker,
 } from './llm';
+import { MAX_DOC_FETCH_BYTES, isOfficialUrl } from './research';
 import { verifyExcerptInText } from './verify';
 
 const LlmClassifySchema = z.object({
@@ -44,6 +44,7 @@ const LlmClassifySchema = z.object({
 export interface ClassifyParams {
   resolved: ResolveResult;
   safeFetch: SafeFetchFn;
+  prefetchedSnippets?: Array<{ url: string; title: string; text: string }>;
   tracker?: TokenUsageTracker;
   signal?: AbortSignal;
   emit?: (event: SSEEvent) => void;
@@ -62,17 +63,55 @@ export async function classifyApp(params: ClassifyParams): Promise<ClassifyResul
     )
   ).slice(0, 2);
 
-  const fetchedSnippets: Array<{ url: string; title: string; text: string }> = [];
-  for (const targetUrl of seedUrls) {
-    if (params.signal?.aborted) break;
-    const res = await safeFetch(targetUrl, { timeoutMs: 6_000, maxBytes: 300_000 });
-    if (res.ok && res.text && (res.contentType.includes('html') || res.contentType.includes('text') || res.contentType.includes('json'))) {
-      const title = extractHtmlTitle(res.text) ?? new URL(res.finalUrl || targetUrl).hostname;
-      const clean = sanitizeUntrustedText(res.text, 10_000);
-      if (clean.length >= 120) {
-        fetchedSnippets.push({ url: res.finalUrl || targetUrl, title, text: clean });
+  const fetchedSnippets: Array<{ url: string; title: string; text: string }> = params.prefetchedSnippets
+    ? [...params.prefetchedSnippets.slice(0, 3)]
+    : [];
+
+  if (!params.prefetchedSnippets) {
+    for (const targetUrl of seedUrls) {
+      if (params.signal?.aborted) break;
+      const res = await safeFetch(targetUrl, { timeoutMs: 8_000, maxBytes: MAX_DOC_FETCH_BYTES });
+      if (
+        res.ok &&
+        res.text &&
+        (res.contentType.includes('html') ||
+          res.contentType.includes('text') ||
+          res.contentType.includes('json'))
+      ) {
+        const finalUrl = safeUrl(res.finalUrl) ?? targetUrl;
+        const title = extractHtmlTitle(res.text) ?? new URL(finalUrl).hostname;
+        const clean = sanitizeUntrustedText(res.text, 10_000);
+        if (clean.length >= 120) {
+          fetchedSnippets.push({ url: finalUrl, title, text: clean });
+        }
       }
     }
+  }
+
+  // Step 3 rule: Auth type is ALWAYS Unknown unless a fetched source supports it!
+  if (fetchedSnippets.length === 0) {
+    return ClassifyResultSchema.parse({
+      authType: 'unknown',
+      supportsOAuth2: false,
+      supportsOAuth1a: false,
+      supportsApiKey: false,
+      shortCircuit: false,
+      reason:
+        'No readable official documentation page was fetched during classification; auth type left as unknown rather than guessing.',
+      evidence: [
+        {
+          id: 'ev-classify-no-source',
+          tag: 'UNKNOWN',
+          claim: `Authentication mechanism for ${resolved.canonicalName} is unknown because no source documentation page was fetched.`,
+          excerpt: null,
+          sourceUrl: seedUrls[0] ?? null,
+          sourceTitle: resolved.canonicalName,
+          retrievedAt: now,
+          reasoning: null,
+          howToVerify: `Fetch official developer documentation for ${resolved.canonicalName} to confirm OAuth 2.0, OAuth 1.0a, API key, or partner-gated auth.`,
+        },
+      ],
+    });
   }
 
   if (!isLlmConfigured()) {
@@ -141,7 +180,7 @@ export async function classifyApp(params: ClassifyParams): Promise<ClassifyResul
         `  "evidence": [{ "tag": "OFFICIAL"|"THIRD_PARTY"|"INFERRED"|"UNKNOWN", "claim": string, "excerpt": string|null, "sourceUrl": string|null, "sourceTitle": string|null, "howToVerify": string|null }]`,
         `}`,
       ].join('\n'),
-      useSearchGrounding: fetchedSnippets.length === 0 && isSearchGroundingEnabled(),
+      useSearchGrounding: false,
       schema: LlmClassifySchema,
       timeoutMs: 15_000,
       temperature: 0,
@@ -162,6 +201,8 @@ export async function classifyApp(params: ClassifyParams): Promise<ClassifyResul
         (s) => s.url === cleanedUrl || (cleanedUrl && s.url.startsWith(cleanedUrl.split('#')[0]))
       );
       if (ev.tag === 'OFFICIAL' || ev.tag === 'THIRD_PARTY') {
+        const domainOfficial = isOfficialUrl(cleanedUrl ?? '', resolved.officialDomains);
+        const effectiveTag = ev.tag === 'OFFICIAL' && !domainOfficial ? 'THIRD_PARTY' : ev.tag;
         const matched = Boolean(
           ev.excerpt && matchingSnippet && verifyExcerptInText(ev.excerpt, matchingSnippet.text)
         );
@@ -188,7 +229,7 @@ export async function classifyApp(params: ClassifyParams): Promise<ClassifyResul
         }
         return {
           id: `ev-classify-${idx + 1}`,
-          tag: ev.tag,
+          tag: effectiveTag,
           claim: ev.claim,
           excerpt: ev.excerpt,
           sourceUrl: cleanedUrl,
@@ -196,6 +237,12 @@ export async function classifyApp(params: ClassifyParams): Promise<ClassifyResul
           retrievedAt: now,
           verification: {
             excerptMatched: true,
+            ...(effectiveTag !== ev.tag
+              ? {
+                  originalTag: ev.tag,
+                  downgradeReason: 'Source URL domain is not in confirmed official domains; downgraded to THIRD_PARTY.',
+                }
+              : {}),
             verifiedAt: now,
           },
           reasoning: null,
@@ -230,13 +277,22 @@ export async function classifyApp(params: ClassifyParams): Promise<ClassifyResul
       });
     }
 
+    // Require at least one verbatim-matched OFFICIAL excerpt on a confirmed official domain
+    const hasVerifiedOfficialSource = evidence.some(
+      (e) => e.tag === 'OFFICIAL' && e.verification?.excerptMatched === true
+    );
+    const finalAuthType = hasVerifiedOfficialSource ? data.authType : 'unknown';
+    const finalShortCircuit = hasVerifiedOfficialSource && isShortCircuitType;
+
     return ClassifyResultSchema.parse({
-      authType: data.authType,
-      supportsOAuth2: data.supportsOAuth2,
-      supportsOAuth1a: data.supportsOAuth1a,
-      supportsApiKey: data.supportsApiKey,
-      shortCircuit: isShortCircuitType ? true : false,
-      reason: data.reason,
+      authType: finalAuthType,
+      supportsOAuth2: hasVerifiedOfficialSource ? data.supportsOAuth2 : false,
+      supportsOAuth1a: hasVerifiedOfficialSource ? data.supportsOAuth1a : false,
+      supportsApiKey: hasVerifiedOfficialSource ? data.supportsApiKey : false,
+      shortCircuit: finalShortCircuit,
+      reason: hasVerifiedOfficialSource
+        ? data.reason
+        : `Auth type left as unknown: fetched source excerpt did not pass official-domain verbatim verification. (Model candidate was ${data.authType}.)`,
       evidence,
     });
   } catch (err) {

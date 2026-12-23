@@ -207,13 +207,28 @@ export function detectConflicts(evidence: EvidenceItem[]): ConflictNote[] {
 export interface VerifyParams {
   rawClaims: RawClaimCandidate[];
   pageTextMap: Map<string, string>;
+  sourceTypeByUrl?: Map<string, 'official' | 'third_party'>;
   tracker?: TokenUsageTracker;
   signal?: AbortSignal;
   emit?: (event: SSEEvent) => void;
 }
 
+function lookupSourceType(
+  sourceUrl: string | null,
+  sourceTypeByUrl?: Map<string, 'official' | 'third_party'>
+): 'official' | 'third_party' | null {
+  if (!sourceUrl || !sourceTypeByUrl) return null;
+  if (sourceTypeByUrl.has(sourceUrl)) return sourceTypeByUrl.get(sourceUrl) ?? null;
+  const withoutHash = sourceUrl.split('#')[0];
+  if (sourceTypeByUrl.has(withoutHash)) return sourceTypeByUrl.get(withoutHash) ?? null;
+  const withoutSlash = withoutHash.replace(/\/+$/, '');
+  if (sourceTypeByUrl.has(withoutSlash)) return sourceTypeByUrl.get(withoutSlash) ?? null;
+  if (sourceTypeByUrl.has(`${withoutSlash}/`)) return sourceTypeByUrl.get(`${withoutSlash}/`) ?? null;
+  return null;
+}
+
 export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> {
-  const { rawClaims, pageTextMap } = params;
+  const { rawClaims, pageTextMap, sourceTypeByUrl } = params;
   const now = new Date().toISOString();
 
   const stats: VerifyStats = {
@@ -287,9 +302,13 @@ export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> 
       }
 
       stats.excerptsVerified += 1;
+      const fetchedSourceType = lookupSourceType(validUrl, sourceTypeByUrl);
+      const downgradedFromOfficial =
+        raw.tag === 'OFFICIAL' && fetchedSourceType !== null && fetchedSourceType !== 'official';
+      const effectiveTag = downgradedFromOfficial ? 'THIRD_PARTY' : raw.tag;
       staged.push({
         id,
-        tag: raw.tag,
+        tag: effectiveTag,
         claim: claimText,
         excerpt,
         sourceUrl: validUrl,
@@ -297,10 +316,19 @@ export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> 
         retrievedAt: now,
         verification: {
           excerptMatched: true,
+          ...(downgradedFromOfficial
+            ? {
+                originalTag: 'OFFICIAL' as const,
+                downgradeReason:
+                  'Source URL domain is not in confirmed official domains; downgraded from OFFICIAL to THIRD_PARTY.',
+              }
+            : {}),
           verifiedAt: now,
         },
         reasoning: null,
-        howToVerify: null,
+        howToVerify: downgradedFromOfficial
+          ? `Confirm this claim directly on an official provider documentation domain (source ${validUrl} is third-party).`
+          : null,
       });
     } else {
       stats.nonExcerptItems += 1;

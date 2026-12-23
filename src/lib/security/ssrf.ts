@@ -4,7 +4,7 @@ import type { SafeFetchOptions, SafeFetchResult } from '../interfaces';
 
 export const SAFE_FETCH_USER_AGENT = 'OAuthReadinessAgent/0.1 (+read-only-probe)';
 export const DEFAULT_TIMEOUT_MS = 5_000;
-export const DEFAULT_MAX_BYTES = 2 * 1024 * 1024; // 2 MB
+export const DEFAULT_MAX_BYTES = 3 * 1024 * 1024; // 3 MB
 export const MAX_ALLOWED_REDIRECTS = 5;
 const ALLOWED_PORTS = new Set(['', '80', '443']);
 

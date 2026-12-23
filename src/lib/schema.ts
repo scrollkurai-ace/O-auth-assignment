@@ -483,6 +483,9 @@ export const RunStatsSchema = z.object({
   llmProvider: z.enum(['gemini', 'groq', 'none']).optional(),
   fallbackUsed: z.boolean().optional(),
   searchGrounded: z.boolean().optional(),
+  searchProvider: z.string().optional(),
+  tavilyCreditsUsed: z.number().nonnegative().optional(),
+  searchCacheHits: z.number().int().nonnegative().optional(),
   partial: z.boolean().default(false),
   partialReasons: z.array(z.string()).default([]),
 });

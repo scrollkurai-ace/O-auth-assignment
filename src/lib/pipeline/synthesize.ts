@@ -842,7 +842,7 @@ function buildFallbackGuide(params: {
   const rubric = computeDifficulty(gates, authType, evidenceContext);
   const ladder = buildBaselineLadder(authType, rubric.difficulty, rubric.rated, anchorIds, portalUrl);
   const runState: RunState =
-    (research?.pagesRead ?? 0) === 0 && !classification.shortCircuit ? 'failed' : 'partial';
+    (research?.pagesRead ?? 0) === 0 ? 'failed' : 'partial';
 
   const composioIds = evidence.filter((e) => e.id.startsWith('composio-')).map((e) => e.id);
   const managedAuthCheck = {
@@ -1098,7 +1098,10 @@ export async function synthesizeGuide(params: SynthesizeParams): Promise<Guide> 
     modelUsed: tracker.getModelsUsed().length > 0 ? tracker.getModelsUsed().join(', ') : null,
     llmProvider: tracker.getPrimaryProvider(),
     fallbackUsed: tracker.fallbackUsed,
-    searchGrounded: tracker.searchGrounded,
+    searchGrounded: Boolean(research?.searchGrounded || tracker.searchGrounded),
+    searchProvider: research?.searchProvider,
+    tavilyCreditsUsed: research?.tavilyCreditsUsed ?? 0,
+    searchCacheHits: research?.searchCacheHits ?? 0,
     partial: partialReasons.length > 0,
     partialReasons,
   };
@@ -1287,10 +1290,10 @@ export async function synthesizeGuide(params: SynthesizeParams): Promise<Guide> 
       resolved.websiteUrl
     );
     const runState: RunState =
-      partialReasons.length === 0 && rubric.rated
-        ? 'complete'
-        : (research?.pagesRead ?? 0) === 0 && !classification.shortCircuit
-          ? 'failed'
+      (research?.pagesRead ?? 0) === 0
+        ? 'failed'
+        : partialReasons.length === 0 && rubric.rated
+          ? 'complete'
           : 'partial';
 
     // Ensure all 4 rungs exist in exact canonical order
@@ -1409,7 +1412,10 @@ export async function synthesizeGuide(params: SynthesizeParams): Promise<Guide> 
       modelUsed: tracker.getModelsUsed().length > 0 ? tracker.getModelsUsed().join(', ') : null,
       llmProvider: tracker.getPrimaryProvider(),
       fallbackUsed: tracker.fallbackUsed,
-      searchGrounded: tracker.searchGrounded,
+      searchGrounded: Boolean(research?.searchGrounded || tracker.searchGrounded),
+      searchProvider: research?.searchProvider,
+      tavilyCreditsUsed: research?.tavilyCreditsUsed ?? 0,
+      searchCacheHits: research?.searchCacheHits ?? 0,
       partial: runState !== 'complete',
       partialReasons:
         runState !== 'complete' && !rubric.rated

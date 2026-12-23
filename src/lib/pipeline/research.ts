@@ -7,12 +7,21 @@ import {
   generateJson,
   getMaxPages,
   isLlmConfigured,
-  isSearchGroundingEnabled,
   sanitizeUntrustedText,
   wrapUntrustedSource,
   type TokenUsageTracker,
 } from './llm';
+import {
+  MAX_SEARCHES_PER_APP,
+  createAppSearchBudget,
+  detectConfiguredSearchProvider,
+  isQuotaErrorMessage,
+  searchWeb,
+  type SearchProviderName,
+} from './search';
 import type { RawClaimCandidate } from './verify';
+
+export const MAX_DOC_FETCH_BYTES = 3 * 1024 * 1024; // 3 MB
 
 export interface FetchedPage {
   url: string;
@@ -32,45 +41,77 @@ export interface ResearchOutput {
   blockedPages: FetchedPage[];
   rawClaims: RawClaimCandidate[];
   pageTextMap: Map<string, string>;
+  sourceTypeByUrl?: Map<string, 'official' | 'third_party'>;
   pagesRead: number;
   pagesBlocked: number;
   discoveredDeveloperPortalUrl: string | null;
   searchQueriesUsed: string[];
+  searchProvider?: SearchProviderName;
+  searchGrounded?: boolean;
+  tavilyCreditsUsed?: number;
+  searchCacheHits?: number;
+  quotaHit?: boolean;
+  usedSeedFallback?: boolean;
   errors?: string[];
 }
 
-const KNOWN_OFFICIAL_DOC_HOSTS = [
+const MULTI_TENANT_SCOPED_DOCS: Array<{
+  docHost: string;
+  pathPrefixes: string[];
+  providerDomains: string[];
+}> = [
+  {
+    docHost: 'learn.microsoft.com',
+    pathPrefixes: ['/en-us/linkedin/', '/linkedin/'],
+    providerDomains: ['linkedin.com'],
+  },
+  {
+    docHost: 'developers.facebook.com',
+    pathPrefixes: ['/docs/instagram', '/documentation/instagram'],
+    providerDomains: ['instagram.com'],
+  },
+  {
+    docHost: 'developers.google.com',
+    pathPrefixes: ['/workspace/gmail', '/gmail/', '/identity/'],
+    providerDomains: ['google.com', 'mail.google.com'],
+  },
+];
+
+const NON_EXCLUSIVE_DOC_HOSTS = new Set([
   'learn.microsoft.com',
   'docs.microsoft.com',
-  'developers.google.com',
-  'cloud.google.com',
-  'support.google.com',
-  'developer.atlassian.com',
-  'developer.salesforce.com',
   'developers.facebook.com',
-  'developers.meta.com',
-  'developer.apple.com',
-  'developer.amazon.com',
-  'developer.linkedin.com',
-  'api.slack.com',
-  'docs.github.com',
-];
+  'developers.google.com',
+]);
 
 export function isOfficialUrl(url: string, officialDomains: string[]): boolean {
   try {
     const parsed = new URL(url);
     const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
-    if (KNOWN_OFFICIAL_DOC_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))) {
-      // Only treat multi-tenant doc portals (like learn.microsoft.com) as official if domain matches or URL path mentions product
-      if (host === 'learn.microsoft.com' || host === 'docs.microsoft.com') {
-        return true;
-      }
-      if (officialDomains.some((d) => host === d || host.endsWith(`.${d}`) || d.includes(host.split('.')[1] ?? '__'))) {
-        return true;
+    const pathname = parsed.pathname.toLowerCase();
+    const cleanedDomains = officialDomains
+      .map((d) => d.toLowerCase().replace(/^www\./, '').trim())
+      .filter(Boolean);
+
+    // Scoped multi-tenant official documentation hosts (never blanket-allow)
+    for (const rule of MULTI_TENANT_SCOPED_DOCS) {
+      if (host === rule.docHost) {
+        const matchesProvider = cleanedDomains.some((d) =>
+          rule.providerDomains.some((pd) => d === pd || d.endsWith(`.${pd}`))
+        );
+        if (matchesProvider && rule.pathPrefixes.some((p) => pathname.startsWith(p))) {
+          return true;
+        }
+        return false;
       }
     }
-    return officialDomains.some((domain) => {
-      const clean = domain.toLowerCase().replace(/^www\./, '');
+
+    if (NON_EXCLUSIVE_DOC_HOSTS.has(host)) {
+      return false;
+    }
+
+    return cleanedDomains.some((clean) => {
+      if (NON_EXCLUSIVE_DOC_HOSTS.has(clean)) return false;
       return host === clean || host.endsWith(`.${clean}`);
     });
   } catch {
@@ -213,6 +254,12 @@ export async function researchApp(params: ResearchParams): Promise<ResearchOutpu
   const searchQueriesUsed: string[] = [];
   const errors: string[] = [];
   let discoveredDeveloperPortalUrl: string | null = safeUrl(resolved.developerPortalUrl);
+  let searchProvider: SearchProviderName = detectConfiguredSearchProvider();
+  let searchGrounded = false;
+  let tavilyCreditsUsed = 0;
+  let searchCacheHits = 0;
+  let quotaHit = false;
+  let usedSeedFallback = false;
 
   const pushCandidate = (raw: string | null | undefined, hintType?: 'official' | 'third_party') => {
     const valid = safeUrl(raw);
@@ -222,67 +269,86 @@ export async function researchApp(params: ResearchParams): Promise<ResearchOutpu
     seenUrls.add(key);
     const inferredType = isOfficialUrl(valid, resolved.officialDomains)
       ? 'official'
-      : hintType ?? 'third_party';
+      : hintType === 'official'
+        ? 'third_party'
+        : hintType ?? 'third_party';
     candidateUrls.push({ url: valid, sourceType: inferredType });
   };
 
-  for (const u of resolved.apiDocsUrls) pushCandidate(u, 'official');
-  pushCandidate(resolved.developerPortalUrl, 'official');
+  // 1. Run decoupled web search FIRST (basic search, max 5 searches per app, cached)
+  // Snippets are NEVER stored as evidence; we fetch pages and verify excerpts verbatim.
+  if (!params.signal?.aborted) {
+    const searchBudget = createAppSearchBudget(MAX_SEARCHES_PER_APP);
+    const queries = params.shortCircuitMode
+      ? [`${resolved.canonicalName} official API documentation authentication`]
+      : [
+          `${resolved.canonicalName} official OAuth 2.0 developer documentation`,
+          `${resolved.canonicalName} OAuth app review verification scopes rate limits token lifetime`,
+          `${resolved.canonicalName} OAuth app registration redirect URI`,
+        ];
 
-  // Use Gemini + Google Search grounding to discover high-signal official & community URLs
-  if (isLlmConfigured() && isSearchGroundingEnabled() && !params.signal?.aborted) {
-    try {
+    for (let qi = 0; qi < queries.length; qi += 1) {
+      if (params.signal?.aborted || !searchBudget.canSearch()) break;
+      // Only run the 3rd query if we still have fewer than 3 official URLs
+      const currentOfficialCount = candidateUrls.filter((c) => c.sourceType === 'official').length;
+      if (qi >= 2 && currentOfficialCount >= 3) break;
+
+      const q = queries[qi];
       params.emit?.({
         type: 'stage_progress',
         stage: 'research',
-        message: `Searching official docs & community reports for ${resolved.canonicalName}...`,
+        message: `Searching official docs via ${searchProvider} (${qi + 1}/${queries.length}) for ${resolved.canonicalName}...`,
         timestamp: new Date().toISOString(),
       });
 
-      const queryFocus = params.shortCircuitMode
-        ? 'official API authentication overview (API key / token / partner access / no public API)'
-        : 'official OAuth 2.0 docs, app registration, scopes, app review/verification, security assessment, rate limits, token lifetimes, pricing, marketplace listing rules, and community forum/GitHub reports of review delays or blockers';
-
-      const discovery = await generateJson({
-        prompt: [
-          `Find real, public HTTP(S) documentation URLs for "${resolved.canonicalName}" (${resolved.officialDomains.join(', ') || 'domain unknown'}).`,
-          `Use-case context: ${useCase.label}.`,
-          `Target topics: ${queryFocus}.`,
-          `Return up to ${Math.min(maxPages, 6)} officialUrls (prioritize docs/developer portals covering auth, scopes, verification/review, token lifetimes, rate limits, and pricing) and up to ${params.shortCircuitMode ? 1 : 2} communityUrls (Stack Overflow, GitHub issues, provider forums reporting real blockers/wait times).`,
-          `Only return real URLs from search results; never invent paths.`,
-          `Output JSON:`,
-          `{ "officialUrls": string[], "communityUrls": string[], "developerPortalUrl": string | null, "searchQueries": string[] }`,
-        ].join('\n'),
-        useSearchGrounding: true,
-        schema: UrlDiscoverySchema,
-        timeoutMs: 16_000,
-        temperature: 0,
-        tracker: params.tracker,
+      const searchRes = await searchWeb(q, {
+        maxResults: Math.min(maxPages, 5),
+        budget: searchBudget,
         signal: params.signal,
+        tracker: params.tracker,
       });
-
-      for (const u of discovery.data.officialUrls) pushCandidate(u, 'official');
-      for (const u of discovery.data.communityUrls) pushCandidate(u, 'third_party');
-      // Also incorporate grounding chunk web URIs if we still need URLs
-      for (const g of discovery.groundingSources) {
-        if (candidateUrls.length >= maxPages + 4) break;
-        pushCandidate(g.url);
+      searchProvider = searchRes.provider;
+      if (searchRes.grounded) searchGrounded = true;
+      searchQueriesUsed.push(...searchRes.queries);
+      if (searchRes.quotaExceeded) {
+        quotaHit = true;
       }
-      const portal = safeUrl(discovery.data.developerPortalUrl);
-      if (portal) discoveredDeveloperPortalUrl = portal;
-      searchQueriesUsed.push(...discovery.data.searchQueries, ...discovery.searchQueries);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message.slice(0, 160) : 'discovery error';
-      errors.push(`URL discovery failed: ${msg}`);
-      params.emit?.({
-        type: 'stage_progress',
-        stage: 'research',
-        message: `Doc discovery failed safely (${msg.slice(0, 90)}); continuing with known official URLs only.`,
-        timestamp: new Date().toISOString(),
-      });
+      if (searchRes.error) {
+        errors.push(`Search (${searchRes.provider}): ${searchRes.error}`);
+        params.emit?.({
+          type: 'stage_progress',
+          stage: 'research',
+          message: searchRes.quotaExceeded
+            ? `Search provider hit quota (${searchRes.provider}); stopping further searches.`
+            : `Search unavailable (${searchRes.provider}); checking seed fallback URLs if available.`,
+          timestamp: new Date().toISOString(),
+        });
+        break;
+      }
+      for (const hit of searchRes.hits) {
+        const official = isOfficialUrl(hit.url, resolved.officialDomains);
+        pushCandidate(hit.url, official ? 'official' : 'third_party');
+        if (official && !discoveredDeveloperPortalUrl) {
+          discoveredDeveloperPortalUrl = hit.url;
+        }
+      }
     }
-  } else if (!isSearchGroundingEnabled() && candidateUrls.length === 0) {
-    errors.push('Search grounding is disabled and no official developer docs URL was supplied for this app.');
+    tavilyCreditsUsed = searchBudget.creditsUsed;
+    searchCacheHits = searchBudget.cacheHits;
+  }
+
+  // 2. Fallback: only use seed/resolved docsHint URLs when search produced no/insufficient official URLs
+  const officialFromSearch = candidateUrls.filter((c) => c.sourceType === 'official').length;
+  if (officialFromSearch === 0) {
+    const fallbackSeeds = Array.from(
+      new Set([...resolved.apiDocsUrls, resolved.developerPortalUrl].filter((u): u is string => Boolean(u)))
+    );
+    if (fallbackSeeds.length > 0) {
+      usedSeedFallback = true;
+      for (const u of fallbackSeeds) {
+        pushCandidate(u, isOfficialUrl(u, resolved.officialDomains) ? 'official' : 'third_party');
+      }
+    }
   }
 
   // Do NOT fall back to fetching a bare consumer homepage as "official developer docs"
@@ -299,13 +365,17 @@ export async function researchApp(params: ResearchParams): Promise<ResearchOutpu
   const pages: FetchedPage[] = [];
   const blockedPages: FetchedPage[] = [];
   const pageTextMap = new Map<string, string>();
+  const sourceTypeByUrl = new Map<string, 'official' | 'third_party'>();
   const extraLinksQueue: Array<{ url: string; sourceType: 'official' }> = [];
 
   const fetchOne = async (target: { url: string; sourceType: 'official' | 'third_party' }) => {
     if (params.signal?.aborted) return;
-    const res = await safeFetch(target.url, { timeoutMs: 8_000, maxBytes: 512 * 1024 });
+    const res = await safeFetch(target.url, { timeoutMs: 10_000, maxBytes: MAX_DOC_FETCH_BYTES });
     const finalUrl = safeUrl(res.finalUrl) ?? target.url;
-    const sourceType = isOfficialUrl(finalUrl, resolved.officialDomains) ? 'official' : target.sourceType;
+    // Strictly re-verify final URL after redirects: ONLY confirmed official domains produce OFFICIAL
+    const sourceType: 'official' | 'third_party' = isOfficialUrl(finalUrl, resolved.officialDomains)
+      ? 'official'
+      : 'third_party';
     const title = res.text ? extractHtmlTitle(res.text) ?? new URL(finalUrl).hostname : new URL(finalUrl).hostname;
 
     if (!res.ok) {
@@ -412,6 +482,10 @@ export async function researchApp(params: ResearchParams): Promise<ResearchOutpu
     pageTextMap.set(finalUrl, normalizedText);
     pageTextMap.set(target.url.split('#')[0], normalizedText);
     pageTextMap.set(finalUrl.split('#')[0], normalizedText);
+    sourceTypeByUrl.set(target.url, sourceType);
+    sourceTypeByUrl.set(finalUrl, sourceType);
+    sourceTypeByUrl.set(target.url.split('#')[0], sourceType);
+    sourceTypeByUrl.set(finalUrl.split('#')[0], sourceType);
 
     if (sourceType === 'official' && ordered.length + extraLinksQueue.length < maxPages) {
       for (const link of extractSameOriginDocLinks(res.text, finalUrl, 3)) {
@@ -527,6 +601,7 @@ export async function researchApp(params: ResearchParams): Promise<ResearchOutpu
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message.slice(0, 160) : 'claim extraction error';
+      if (isQuotaErrorMessage(msg)) quotaHit = true;
       errors.push(`Claim extraction failed: ${msg}`);
     }
   }
@@ -536,10 +611,17 @@ export async function researchApp(params: ResearchParams): Promise<ResearchOutpu
     blockedPages,
     rawClaims,
     pageTextMap,
+    sourceTypeByUrl,
     pagesRead: pages.length,
     pagesBlocked: blockedPages.length,
     discoveredDeveloperPortalUrl,
     searchQueriesUsed: Array.from(new Set(searchQueriesUsed)).slice(0, 10),
+    searchProvider,
+    searchGrounded,
+    tavilyCreditsUsed,
+    searchCacheHits,
+    quotaHit,
+    usedSeedFallback,
     errors,
   };
 }

@@ -33,8 +33,21 @@ describe('Phase 2E: Composio API v3 composio_managed_auth_schemes check', () => 
     expect(res.evidence[0].tag).toBe('UNKNOWN');
   });
 
+  it('returns Unknown without calling the network when COMPOSIO_API_KEY does not start with ak_', async () => {
+    process.env.COMPOSIO_API_KEY = 'ck_legacy_not_platform_key';
+    let called = false;
+    const mockFetch: SafeFetchFn = async (url) => {
+      called = true;
+      return { ok: true, status: 200, finalUrl: url, contentType: 'application/json', text: '{}', bytesRead: 2, redirectChain: [] };
+    };
+    const res = await checkComposio('Gmail', 'gmail', undefined, mockFetch);
+    expect(called).toBe(false);
+    expect(res.check.status).toBe('unknown');
+    expect(res.evidence[0].tag).toBe('UNKNOWN');
+  });
+
   it('returns Unknown on HTTP 401/500 or non-matching slug (e.g. plaid_mcp vs plaid)', async () => {
-    process.env.COMPOSIO_API_KEY = 'comp_test_fake_key_12345';
+    process.env.COMPOSIO_API_KEY = 'ak_test_fake_key_12345';
 
     const authErrFetch: SafeFetchFn = async (url) => ({
       ok: false,
@@ -68,7 +81,7 @@ describe('Phase 2E: Composio API v3 composio_managed_auth_schemes check', () => 
   });
 
   it('returns Unknown when composio_managed_auth_schemes field is absent', async () => {
-    process.env.COMPOSIO_API_KEY = 'comp_test_fake_key_12345';
+    process.env.COMPOSIO_API_KEY = 'ak_test_fake_key_12345';
     const missingFieldFetch: SafeFetchFn = async (url) => ({
       ok: true,
       status: 200,
@@ -84,7 +97,7 @@ describe('Phase 2E: Composio API v3 composio_managed_auth_schemes check', () => 
   });
 
   it('returns not_available when exact slug has empty or non-OAuth managed auth schemes', async () => {
-    process.env.COMPOSIO_API_KEY = 'comp_test_fake_key_12345';
+    process.env.COMPOSIO_API_KEY = 'ak_test_fake_key_12345';
     const emptyFetch: SafeFetchFn = async (url) => ({
       ok: true,
       status: 200,
@@ -101,10 +114,10 @@ describe('Phase 2E: Composio API v3 composio_managed_auth_schemes check', () => 
   });
 
   it('returns available with TESTED probe when exact slug includes OAUTH2', async () => {
-    process.env.COMPOSIO_API_KEY = 'comp_test_fake_key_12345';
+    process.env.COMPOSIO_API_KEY = 'ak_test_fake_key_12345';
     const okFetch: SafeFetchFn = async (url, opts) => {
-      expect(url).toBe('https://backend.composio.dev/api/v3/toolkits/gmail');
-      expect(opts?.headers?.['x-api-key']).toBe('comp_test_fake_key_12345');
+      expect(url).toBe('https://backend.composio.dev/api/v3.1/toolkits/gmail');
+      expect(opts?.headers?.['x-api-key']).toBe('ak_test_fake_key_12345');
       return {
         ok: true,
         status: 200,

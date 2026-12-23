@@ -86,11 +86,27 @@ export function resolveEffectiveProvenance(
   return 'agent_generated';
 }
 
+export function isQuotaFailedGuide(guide: Guide): boolean {
+  const runState = guide.verdictCard.runState ?? (guide.verificationLedger.stats.partial ? 'partial' : 'complete');
+  if (runState !== 'failed') return false;
+  const text = [
+    ...guide.verificationLedger.stats.partialReasons,
+    guide.verdictCard.biggestBlocker,
+    guide.verdictCard.summary,
+  ].join(' ');
+  return /\b429\b|RESOURCE_EXHAUSTED|quota\s+exceeded|rate.?limit|exceeded\s+your\s+current\s+quota/i.test(
+    text
+  );
+}
+
 /**
  * Prevents partial, failed, or unrated runs from ever overwriting an existing
- * rated/complete guide in storage.
+ * rated/complete guide in storage, and never caches quota-failed runs.
  */
 export function shouldOverwriteGuide(existing: Guide | null, incoming: Guide): boolean {
+  if (isQuotaFailedGuide(incoming)) {
+    return false;
+  }
   if (!existing) return true;
   const existingGood = isGuideRated(existing) && (existing.verdictCard.runState ?? 'complete') === 'complete';
   const incomingGood = isGuideRated(incoming) && (incoming.verdictCard.runState ?? 'complete') === 'complete';
@@ -295,6 +311,11 @@ export async function saveGuide(guide: Guide): Promise<void> {
   const supabase = getSupabaseAdmin();
   if (!supabase) {
     throw new Error('Supabase is not configured (missing SUPABASE_SERVICE_ROLE_KEY).');
+  }
+
+  // Never cache a quota-failed run as a guide
+  if (isQuotaFailedGuide(validated)) {
+    return;
   }
 
   // Protect existing rated/complete guide from being overwritten by a failed/partial/unrated run

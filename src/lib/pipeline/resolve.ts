@@ -91,9 +91,17 @@ function matchSeedApp(query: string, slugHint: string | undefined, seeds: SeedAp
   return null;
 }
 
+const MULTI_TENANT_DOC_HOSTS = new Set([
+  'learn.microsoft.com',
+  'docs.microsoft.com',
+  'developers.facebook.com',
+  'developers.google.com',
+]);
+
 function buildSeedResolveResult(query: string, seed: SeedApp): ResolveResult {
   const websiteDomain = normalizeDomain(seed.website);
-  const docsDomain = seed.docsHint ? normalizeDomain(seed.docsHint) : null;
+  const rawDocsDomain = seed.docsHint ? normalizeDomain(seed.docsHint) : null;
+  const docsDomain = rawDocsDomain && !MULTI_TENANT_DOC_HOSTS.has(rawDocsDomain) ? rawDocsDomain : null;
   const officialDomains = Array.from(
     new Set([websiteDomain, docsDomain].filter((d): d is string => Boolean(d)))
   );
@@ -117,7 +125,8 @@ function buildSeedResolveResult(query: string, seed: SeedApp): ResolveResult {
 function buildCandidateResolveResult(query: string, candidate: AmbiguityCandidate): ResolveResult {
   const domain = normalizeDomain(candidate.officialDomain);
   const safeDocs = safeUrl(candidate.apiDocsUrl);
-  const docsDomain = safeDocs ? normalizeDomain(safeDocs) : null;
+  const rawDocsDomain = safeDocs ? normalizeDomain(safeDocs) : null;
+  const docsDomain = rawDocsDomain && !MULTI_TENANT_DOC_HOSTS.has(rawDocsDomain) ? rawDocsDomain : null;
   const officialDomains = Array.from(
     new Set([domain, docsDomain].filter((d): d is string => Boolean(d)))
   );

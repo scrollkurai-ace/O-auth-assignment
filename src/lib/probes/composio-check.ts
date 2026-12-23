@@ -4,7 +4,7 @@ import { redactSecrets } from '../security/redact';
 import { safeFetch } from '../security/ssrf';
 
 export const COMPOSIO_MANAGED_AUTH_DOCS_URL = 'https://docs.composio.dev/toolkits/managed-auth';
-export const COMPOSIO_API_V3_TOOLKITS_URL = 'https://backend.composio.dev/api/v3/toolkits';
+export const COMPOSIO_API_V3_TOOLKITS_URL = 'https://backend.composio.dev/api/v3.1/toolkits';
 
 const GENERAL_PROS = [
   'Faster initial time to ship when Composio exposes a pre-registered OAuth app for this toolkit.',
@@ -87,7 +87,7 @@ function buildUnknownResult(params: {
     responseSummary: redactSecrets(note).slice(0, 300),
     findings: {
       status: 'unknown',
-      source: 'composio_api_v3',
+      source: 'composio_api_v3.1',
       slugRequested: safeSlug || null,
       reason: redactSecrets(reason).slice(0, 200),
     },
@@ -103,7 +103,7 @@ function buildUnknownResult(params: {
       claim: `Composio managed-auth availability for ${appName} is unknown: ${note}`,
       excerpt: null,
       sourceUrl: COMPOSIO_MANAGED_AUTH_DOCS_URL,
-      sourceTitle: 'Composio Managed Auth API v3',
+      sourceTitle: 'Composio Managed Auth API v3.1',
       retrievedAt: checkedAt,
       probe,
       reasoning: null,
@@ -128,8 +128,8 @@ function buildUnknownResult(params: {
 }
 
 /**
- * Checks Composio managed OAuth availability via the authoritative API v3 endpoint
- * (`GET https://backend.composio.dev/api/v3/toolkits/{slug}`) inspecting
+ * Checks Composio managed OAuth availability via the authoritative API v3.1 endpoint
+ * (`GET https://backend.composio.dev/api/v3.1/toolkits/{slug}`) inspecting
  * `composio_managed_auth_schemes`.
  *
  * Returns `status: 'unknown'` (`tag: 'UNKNOWN'`) whenever COMPOSIO_API_KEY is unset,
@@ -168,6 +168,17 @@ export async function checkComposio(
       apiUrl,
       checkedAt,
       reason: 'COMPOSIO_API_KEY is not configured on the server',
+      statusCode: null,
+      latencyMs: null,
+    });
+  }
+  if (!apiKey.startsWith('ak_')) {
+    return buildUnknownResult({
+      appName,
+      safeSlug,
+      apiUrl,
+      checkedAt,
+      reason: 'COMPOSIO_API_KEY is not a Platform project key (expected ak_ prefix)',
       statusCode: null,
       latencyMs: null,
     });
@@ -265,13 +276,13 @@ export async function checkComposio(
   let managedAuthNote: string;
   if (oauthSchemes.length > 0) {
     status = 'available';
-    managedAuthNote = `Composio API v3 confirmed composio_managed_auth_schemes=[${schemes.join(', ')}] for exact toolkit slug "${returnedSlug}". Verify current scopes, branding, and rate limits before production use.`;
+    managedAuthNote = `Composio API v3.1 confirmed composio_managed_auth_schemes=[${schemes.join(', ')}] for exact toolkit slug "${returnedSlug}". Verify current scopes, branding, and rate limits before production use.`;
   } else {
     status = 'not_available';
     managedAuthNote =
       schemes.length > 0
-        ? `Composio API v3 returned composio_managed_auth_schemes=[${schemes.join(', ')}] for "${returnedSlug}", with no managed OAuth scheme.`
-        : `Composio API v3 returned an empty composio_managed_auth_schemes list for "${returnedSlug}"; no Composio-managed OAuth app is listed.`;
+        ? `Composio API v3.1 returned composio_managed_auth_schemes=[${schemes.join(', ')}] for "${returnedSlug}", with no managed OAuth scheme.`
+        : `Composio API v3.1 returned an empty composio_managed_auth_schemes list for "${returnedSlug}"; no Composio-managed OAuth app is listed.`;
   }
 
   const probe: ProbeRecord = {
@@ -283,7 +294,7 @@ export async function checkComposio(
     responseSummary: managedAuthNote.slice(0, 300),
     findings: {
       status,
-      source: 'composio_api_v3',
+      source: 'composio_api_v3.1',
       toolkitSlug: returnedSlug,
       composioManagedAuthSchemes: schemes,
     },
@@ -296,10 +307,10 @@ export async function checkComposio(
     {
       id: evidenceId,
       tag: 'TESTED',
-      claim: `Composio API v3 check for ${appName} (${returnedSlug}) returned "${status}": ${managedAuthNote}`,
+      claim: `Composio API v3.1 check for ${appName} (${returnedSlug}) returned "${status}": ${managedAuthNote}`,
       excerpt: JSON.stringify({ slug: returnedSlug, composio_managed_auth_schemes: schemes }),
       sourceUrl: apiUrl,
-      sourceTitle: 'Composio Managed Auth API v3',
+      sourceTitle: 'Composio Managed Auth API v3.1',
       retrievedAt: checkedAt,
       probe,
       reasoning: null,
