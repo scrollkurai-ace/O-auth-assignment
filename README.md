@@ -152,6 +152,7 @@ flowchart LR
 
 - **Supabase still contains the pre-fix 101 snapshot:** `79` older rows render `Not rated` until regenerated against a live key/quota budget (backed up at `data/backups/supabase-backup-2026-12-22.json`, gitignored).
 - **Free-tier LLM TPM limits:** Gemini grounded search returns `429` on free-tier keys (`GEMINI_USE_SEARCH_GROUNDING=false`), and Groq on-demand `openai/gpt-oss-120b` enforces `8,000 TPM`, so multi-batch extraction + synthesis can hit `429` inside the 45s deadline.
+- **Free-tier daily quotas:** Live generation uses free-tier daily quotas; when they run out, a run returns a partial guide if any official claim was verified, otherwise a Retry message.
 - **JS-only / login-walled docs:** Providers whose developer docs require JS execution or sign-in (e.g., QuickBooks `developer.intuit.com`) are flagged honestly in `pagesBlocked` and `Not rated`.
 - **In-memory per-IP rate limiting:** `rate-limit.ts` is process-local; `usage_limits` in Supabase enforces the global daily live-run cap.
 - **Real OAuth console submissions intentionally unperformed:** See [`VERIFICATION.md`](VERIFICATION.md) for the reviewer's marked section to log real OAuth app setup attempts.
