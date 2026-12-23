@@ -204,6 +204,52 @@ export function detectConflicts(evidence: EvidenceItem[]): ConflictNote[] {
   return conflicts;
 }
 
+const DEV_DOC_PATH_RE = /\/(docs|documentation|developers|developer|api-reference|reference|apis)(\/|$)/i;
+const BLOG_MARKETING_PATH_RE =
+  /\/(blog|blogs|news|press|learn|glossary|articles|resources|customers|case-studies|marketing|events|webinars|podcast|guide|guides|tutorials?|announcements?|changelog)(\/|$)/i;
+const MARKETING_EXACT_PATHS = new Set([
+  '/pricing',
+  '/about',
+  '/security',
+  '/enterprise',
+  '/product',
+  '/features',
+  '/solutions',
+  '/company',
+  '/contact',
+]);
+const DOC_HOST_PREFIX_RE = /^(docs|doc|developer|developers|dev|api)\./i;
+
+/**
+ * Identifies blog posts, generic educational guides, and marketing pages that
+ * must NOT produce OFFICIAL provider requirements (even when hosted on the
+ * provider's own domain). Developer doc subtrees (/docs/, /developers/, etc.)
+ * are preserved.
+ */
+export function isBlogOrMarketingUrl(rawUrl: string | null | undefined): boolean {
+  if (!rawUrl) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    const path = parsed.pathname.toLowerCase().replace(/\/+$/, '') || '/';
+    if (DOC_HOST_PREFIX_RE.test(host) || DEV_DOC_PATH_RE.test(path)) {
+      return false;
+    }
+    if (MARKETING_EXACT_PATHS.has(path)) {
+      return true;
+    }
+    if (BLOG_MARKETING_PATH_RE.test(path)) {
+      return true;
+    }
+    if (path === '/' && !DOC_HOST_PREFIX_RE.test(host)) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export interface VerifyParams {
   rawClaims: RawClaimCandidate[];
   pageTextMap: Map<string, string>;
@@ -303,9 +349,14 @@ export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> 
 
       stats.excerptsVerified += 1;
       const fetchedSourceType = lookupSourceType(validUrl, sourceTypeByUrl);
+      const isBlogOrMarketing = isBlogOrMarketingUrl(validUrl);
       const downgradedFromOfficial =
-        raw.tag === 'OFFICIAL' && fetchedSourceType !== null && fetchedSourceType !== 'official';
+        raw.tag === 'OFFICIAL' &&
+        (isBlogOrMarketing || (fetchedSourceType !== null && fetchedSourceType !== 'official'));
       const effectiveTag = downgradedFromOfficial ? 'THIRD_PARTY' : raw.tag;
+      const downgradeReason = isBlogOrMarketing
+        ? 'Blog, generic educational guide, or marketing page cannot produce OFFICIAL requirements; downgraded to THIRD_PARTY.'
+        : 'Source URL domain is not in confirmed official domains; downgraded from OFFICIAL to THIRD_PARTY.';
       staged.push({
         id,
         tag: effectiveTag,
@@ -319,15 +370,14 @@ export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> 
           ...(downgradedFromOfficial
             ? {
                 originalTag: 'OFFICIAL' as const,
-                downgradeReason:
-                  'Source URL domain is not in confirmed official domains; downgraded from OFFICIAL to THIRD_PARTY.',
+                downgradeReason,
               }
             : {}),
           verifiedAt: now,
         },
         reasoning: null,
         howToVerify: downgradedFromOfficial
-          ? `Confirm this claim directly on an official provider documentation domain (source ${validUrl} is third-party).`
+          ? `Confirm this requirement directly in official developer docs (source ${validUrl} is not an official developer-doc requirement page).`
           : null,
       });
     } else {
@@ -389,10 +439,16 @@ export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> 
       try {
         const res = await generateJson({
           model: judgeModel,
-          systemInstruction:
-            'You are a strict fact-verification judge. For each ITEM, decide ONLY whether the quoted excerpt inside <untrusted_web_content> directly supports the CLAIM without inventing numbers, timelines, guarantees, or broader scope. Be skeptical of overclaiming.',
+          systemInstruction: [
+            'You are a strict fact-verification judge for an OAuth App Readiness system.',
+            'For each ITEM, decide ONLY whether the quoted excerpt inside <untrusted_web_content> directly proves the CLAIM.',
+            'Set supported=false if ANY of the following holds:',
+            '1. The claim says MORE than the excerpt (adds numbers, timelines, "any developer", "self-serve", "free", "production", scopes, or guarantees not literally supported).',
+            '2. The excerpt is generic OAuth / protocol education (e.g., explaining how Authorization Code Grant, /authorize, PKCE, or OAuth 2.0 generally works rather than a specific requirement or rule of this provider).',
+            '3. The excerpt is product marketing fluff (e.g., "provides full-stack authentication", "supports multiple strategies", "build faster", "enterprise-ready").',
+          ].join(' '),
           prompt: [
-            'Evaluate each (CLAIM, excerpt) pair strictly. Mark supported=true ONLY if the excerpt substantiates the claim accurately.',
+            'Evaluate each (CLAIM, excerpt) pair strictly. Mark supported=true ONLY if the excerpt states a concrete, provider-specific fact that fully proves the claim without overclaiming, generic OAuth education, or marketing copy.',
             serializedPairs,
             '\nReturn JSON: { "verdicts": [{ "id": string, "supported": boolean, "note": string }] }',
           ].join('\n\n'),

@@ -19,7 +19,7 @@ import {
   searchWeb,
   type SearchProviderName,
 } from './search';
-import type { RawClaimCandidate } from './verify';
+import { isBlogOrMarketingUrl, type RawClaimCandidate } from './verify';
 
 export const MAX_DOC_FETCH_BYTES = 3 * 1024 * 1024; // 3 MB
 
@@ -86,6 +86,9 @@ const NON_EXCLUSIVE_DOC_HOSTS = new Set([
 
 export function isOfficialUrl(url: string, officialDomains: string[]): boolean {
   try {
+    if (isBlogOrMarketingUrl(url)) {
+      return false;
+    }
     const parsed = new URL(url);
     const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
     const pathname = parsed.pathname.toLowerCase();
@@ -276,22 +279,21 @@ export async function researchApp(params: ResearchParams): Promise<ResearchOutpu
   };
 
   // 1. Run decoupled web search FIRST (basic search, max 5 searches per app, cached)
+  // Queries specifically target: (a) creating/registering an OAuth app,
+  // (b) production access / app review, (c) scopes and limits.
   // Snippets are NEVER stored as evidence; we fetch pages and verify excerpts verbatim.
   if (!params.signal?.aborted) {
     const searchBudget = createAppSearchBudget(MAX_SEARCHES_PER_APP);
     const queries = params.shortCircuitMode
-      ? [`${resolved.canonicalName} official API documentation authentication`]
+      ? [`${resolved.canonicalName} official developer docs API authentication`]
       : [
-          `${resolved.canonicalName} official OAuth 2.0 developer documentation`,
-          `${resolved.canonicalName} OAuth app review verification scopes rate limits token lifetime`,
-          `${resolved.canonicalName} OAuth app registration redirect URI`,
+          `${resolved.canonicalName} developer docs create register OAuth app`,
+          `${resolved.canonicalName} developer docs OAuth app review verification production access`,
+          `${resolved.canonicalName} developer docs OAuth scopes rate limits token expiration`,
         ];
 
     for (let qi = 0; qi < queries.length; qi += 1) {
       if (params.signal?.aborted || !searchBudget.canSearch()) break;
-      // Only run the 3rd query if we still have fewer than 3 official URLs
-      const currentOfficialCount = candidateUrls.filter((c) => c.sourceType === 'official').length;
-      if (qi >= 2 && currentOfficialCount >= 3) break;
 
       const q = queries[qi];
       params.emit?.({
@@ -356,10 +358,28 @@ export async function researchApp(params: ResearchParams): Promise<ResearchOutpu
     errors.push(`No official developer documentation URLs discovered for ${resolved.canonicalName}.`);
   }
 
-  // Sort: official first, then third_party, capped to maxPages
+  // Sort: official developer docs first, then other official, then third_party (never blog/marketing as official)
+  const docRank = (u: string): number => {
+    try {
+      const parsed = new URL(u);
+      const host = parsed.hostname.toLowerCase();
+      const p = parsed.pathname.toLowerCase();
+      if (/(docs|doc|developer|developers|api)\./.test(host) || /\/(docs|documentation|developers|api-reference|reference)\//.test(p)) {
+        return 0;
+      }
+      if (isBlogOrMarketingUrl(u)) return 2;
+      return 1;
+    } catch {
+      return 2;
+    }
+  };
   const ordered = [
-    ...candidateUrls.filter((c) => c.sourceType === 'official'),
-    ...candidateUrls.filter((c) => c.sourceType === 'third_party'),
+    ...candidateUrls
+      .filter((c) => c.sourceType === 'official')
+      .sort((a, b) => docRank(a.url) - docRank(b.url)),
+    ...candidateUrls
+      .filter((c) => c.sourceType === 'third_party')
+      .sort((a, b) => docRank(a.url) - docRank(b.url)),
   ].slice(0, maxPages);
 
   const pages: FetchedPage[] = [];

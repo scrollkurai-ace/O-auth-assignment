@@ -278,21 +278,48 @@ export async function classifyApp(params: ClassifyParams): Promise<ClassifyResul
     }
 
     // Require at least one verbatim-matched OFFICIAL excerpt on a confirmed official domain
-    const hasVerifiedOfficialSource = evidence.some(
+    const officialVerified = evidence.filter(
       (e) => e.tag === 'OFFICIAL' && e.verification?.excerptMatched === true
     );
-    const finalAuthType = hasVerifiedOfficialSource ? data.authType : 'unknown';
-    const finalShortCircuit = hasVerifiedOfficialSource && isShortCircuitType;
+    const hasVerifiedOfficialSource = officialVerified.length > 0;
+
+    // api_key_only MUST have an excerpt explicitly supporting API-key/token authentication;
+    // failing to find OAuth is NOT proof of api_key_only!
+    const apiKeyProofRe =
+      /\b(api[- ]?keys?\s+only|only\s+(?:supports?|uses?|accepts?)\s+(?:an?\s+)?(?:api[- ]?keys?|bearer\s+tokens?|server\s+tokens?)|does\s+not\s+support\s+oauth|no\s+oauth|authenticate(?:s|d)?\s+(?:api\s+)?requests?\s+(?:with|using)\s+(?:an?\s+)?(?:api[- ]?key|secret\s+key|bearer\s+token|server\s+token)|uses?\s+(?:an?\s+)?api[- ]?key\s+to\s+authenticate|x-api-key)\b/i;
+    const oauthSignalRe =
+      /\b(oauth\s*2(?:\.0|\.1)?|authorization_code|authorization\s+endpoint|token\s+endpoint|pkce|redirect_uri|dynamic\s+client\s+registration)\b/i;
+    const hasExplicitApiKeyOnlyExcerpt = officialVerified.some((e) =>
+      apiKeyProofRe.test(`${e.claim} ${e.excerpt ?? ''}`)
+    );
+    const snippetsMentionOAuth = fetchedSnippets.some((s) => oauthSignalRe.test(s.text));
+
+    let finalAuthType = hasVerifiedOfficialSource ? data.authType : 'unknown';
+    let finalReason = hasVerifiedOfficialSource
+      ? data.reason
+      : `Auth type left as unknown: fetched source excerpt did not pass official-domain verbatim verification. (Model candidate was ${data.authType}.)`;
+
+    if (finalAuthType === 'api_key_only') {
+      if (!hasExplicitApiKeyOnlyExcerpt) {
+        finalAuthType = 'unknown';
+        finalReason =
+          'Auth type left as unknown: failing to find OAuth is not proof of api_key_only, and no verified official excerpt explicitly confirmed API-key-only authentication.';
+      } else if (snippetsMentionOAuth) {
+        finalAuthType = 'unknown';
+        finalReason =
+          'Auth type left as unknown: fetched official docs mention both API-key authentication and OAuth/PKCE flows; conflicting signals require full OAuth research.';
+      }
+    }
+
+    const finalShortCircuit = finalAuthType !== 'unknown' && hasVerifiedOfficialSource && isShortCircuitType;
 
     return ClassifyResultSchema.parse({
       authType: finalAuthType,
-      supportsOAuth2: hasVerifiedOfficialSource ? data.supportsOAuth2 : false,
-      supportsOAuth1a: hasVerifiedOfficialSource ? data.supportsOAuth1a : false,
-      supportsApiKey: hasVerifiedOfficialSource ? data.supportsApiKey : false,
+      supportsOAuth2: finalAuthType !== 'unknown' ? data.supportsOAuth2 : false,
+      supportsOAuth1a: finalAuthType !== 'unknown' ? data.supportsOAuth1a : false,
+      supportsApiKey: finalAuthType !== 'unknown' ? data.supportsApiKey : false,
       shortCircuit: finalShortCircuit,
-      reason: hasVerifiedOfficialSource
-        ? data.reason
-        : `Auth type left as unknown: fetched source excerpt did not pass official-domain verbatim verification. (Model candidate was ${data.authType}.)`,
+      reason: finalReason,
       evidence,
     });
   } catch (err) {

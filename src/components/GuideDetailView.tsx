@@ -286,6 +286,14 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
       ])
     ).filter(Boolean);
 
+    const verifiedFacts = guide.evidence.filter(
+      (e) =>
+        e.tag === 'OFFICIAL' &&
+        e.verification?.excerptMatched === true &&
+        e.verification?.judgeSupported !== false
+    );
+    const officialLinks = guide.sources.filter((s) => s.type === 'official' && safeUrl(s.url));
+
     return (
       <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 pb-14 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -417,6 +425,81 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
                 </p>
               </div>
             </div>
+
+            {/* Verified facts collected so far (even when overall guide is Not rated) */}
+            <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+              <h2 className="font-semibold text-emerald-950 dark:text-emerald-200">
+                Verified facts from official docs ({verifiedFacts.length})
+              </h2>
+              {verifiedFacts.length > 0 ? (
+                <ul className="mt-2.5 space-y-2.5">
+                  {verifiedFacts.slice(0, 8).map((fact) => {
+                    const href = safeUrl(fact.sourceUrl);
+                    return (
+                      <li
+                        key={fact.id}
+                        className="rounded-lg border border-emerald-200/70 bg-white/90 p-3 dark:border-white/10 dark:bg-[#11141D]"
+                      >
+                        <p className="font-medium text-slate-900 dark:text-slate-100">
+                          {fact.claim}
+                        </p>
+                        {fact.excerpt && (
+                          <blockquote className="mt-1.5 border-l-2 border-emerald-400 pl-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                            {fact.excerpt}
+                          </blockquote>
+                        )}
+                        {href && (
+                          <a
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                          >
+                            {href}
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          </a>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="mt-1.5 text-slate-600 dark:text-slate-300">
+                  No verified official excerpts were recorded during this run.
+                </p>
+              )}
+            </div>
+
+            {/* Official links discovered */}
+            {officialLinks.length > 0 && (
+              <div className="rounded-xl border border-slate-200/80 bg-white p-4 dark:border-white/10 dark:bg-[#161B27]">
+                <h2 className="font-semibold text-slate-900 dark:text-slate-100">
+                  Official links fetched ({officialLinks.length})
+                </h2>
+                <ul className="mt-2 space-y-1.5">
+                  {officialLinks.slice(0, 8).map((src) => {
+                    const href = safeUrl(src.url);
+                    if (!href) return null;
+                    return (
+                      <li key={src.url} className="flex flex-wrap items-center justify-between gap-2">
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-w-0 items-center gap-1 truncate font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                        >
+                          <span className="truncate">{src.title || href}</span>
+                          <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        </a>
+                        <span className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+                          {src.excerptCount} excerpt(s)
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
           </div>
         </section>
 
