@@ -4,7 +4,7 @@ An engineering research and verification tool that answers one question honestly
 
 The agent resolves an app, classifies its auth model (short-circuiting non-OAuth APIs only when backed by an official excerpt), searches official docs via Tavily (decoupled from LLM extraction), fetches pages through an SSRF-hardened fetcher (3 MB cap), verifies every extracted excerpt deterministically in code plus a strict LLM claim judge, runs read-only OAuth/OIDC and Composio API v3.1 checks, judges every rubric gate against its verbatim `OFFICIAL` excerpt alone, scores difficulty deterministically in code (`Not rated`, `At least <level>`, or exact tier), and streams a shareable readiness guide.
 
-> **Live URL:** `https://o-auth-assignment.vercel.app/` (local working tree updates pending approval to push and deploy).
+> **Live app:** https://o-auth-assignment.vercel.app/
 
 ---
 
