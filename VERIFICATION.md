@@ -4,7 +4,7 @@ This document tracks factual verification of claims produced for the OAuth App R
 
 - **Legend (`Verdict`)**: `Confirmed` | `Corrected` | `Unverifiable`
 - **Honesty & Provenance Policy:**
-  - The **5 audited demo guides** (`gmail`, `slack`, `github`, `linkedin`, `postmark`) are marked `label = 'human_reviewed'` in Supabase **solely for their public documentation, verbatim excerpt checks (49/49 matched), live read-only probes, and pre-login portal redirects**: authenticated post-login portal UI screens were intentionally NOT entered per hard-stop rules.
+  - The **5 demo guides** (`gmail`, `slack`, `github`, `linkedin`, `postmark`) were audited by agents against public documentation and read-only probes. They have not had a full human review and display as Agent Generated. My own hands-on test is in Section 7.
   - All **95 batch-generated guides** remain labeled `agent_generated`.
   - No walkthroughs, probe logs, errors, or numbers below are staged or fabricated.
 
@@ -157,17 +157,21 @@ All `101` Supabase guide rows (`100` seed + live `dub` run) and `490` unique URL
 
 ---
 
-## 7. Reviewer's Real OAuth Setup Attempts (Fill In After Manual Testing)
+## 7. My Real OAuth Setup Attempts
 
 <!-- REAL_OAUTH_SETUP_ATTEMPTS_START -->
-*Status: Pending manual reviewer testing. No authenticated portal actions, account creations, or app review submissions were performed by the agent.*
+### GitHub OAuth App: tested by me on 23 Dec 2026
 
-| App | Reviewer Name | Date (YYYY-MM-DD) | Rung Reached (`L1`/`L2`/`L3`/`L4`) | Actual Time Spent | Console / Review Friction Observed | Notes vs. Guide Output |
-| --- | --- | --- | --- | --- | --- | --- |
-| Gmail | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
-| Slack | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
-| GitHub | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
-| LinkedIn | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
-| Postmark | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
-| _Other app_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+- Result: success
+- Done: registered an OAuth App, authorized my own account with read:user,
+  exchanged the code for a token, and read my username from the GitHub API
+- Time taken: about 10 minutes (registration and authorization only)
+- Observed: the redirect included an "iss" parameter along with code and state
+- My mistake: I first sent the whole redirect URL as the code and got
+  bad_verification_code. A new authorization with only the code succeeded.
+- Cleanup: test app deleted
+- Not tested: PKCE, outside users, organization approval, rate limits,
+  app integration code
+
+Gmail, Slack, LinkedIn and Postmark: no real setup attempted.
 <!-- REAL_OAUTH_SETUP_ATTEMPTS_END -->
