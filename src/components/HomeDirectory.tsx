@@ -21,6 +21,7 @@ import {
   type Guide,
   type UseCaseContext,
 } from '@/lib/schema';
+import { getEffectiveDisplayAuthType } from '@/lib/rubric';
 import { cn, formatDateShort, safeUrl } from '@/lib/utils';
 import { ConceptStrip } from './ConceptStrip';
 import { LiveGenerationPanel } from './LiveGenerationPanel';
@@ -39,10 +40,10 @@ interface HomeDirectoryProps {
 type StatusFilter = 'all' | 'rated' | 'partial_unrated' | 'not_yet_investigated';
 
 const EXAMPLE_CHIPS = [
-  { name: 'Linear', slug: 'linear', hint: 'OAuth 2.0' },
-  { name: 'Airtable', slug: 'airtable', hint: 'PKCE / DCR' },
-  { name: 'Calendly', slug: 'calendly', hint: 'OAuth / OIDC' },
-  { name: 'Resend', slug: 'resend', hint: 'API + OAuth' },
+  { name: 'Resend', slug: 'resend', hint: 'Live check' },
+  { name: 'Instagram', slug: 'instagram', hint: 'Live check' },
+  { name: 'Linear', slug: 'linear', hint: 'Live check' },
+  { name: 'Clerk', slug: 'clerk', hint: 'Unseeded' },
 ] as const;
 
 const DOT_COLORS: Record<string, string> = {
@@ -262,7 +263,7 @@ export function HomeDirectory({ initialData }: HomeDirectoryProps) {
         status: guide.provenance === 'human_verified' && guide.reviewedBy && guide.reviewedAt
           ? 'human_verified'
           : 'agent_generated',
-        authType: guide.verdictCard.authType,
+        authType: getEffectiveDisplayAuthType(guide),
         difficulty: guide.verdictCard.rated ? guide.verdictCard.difficulty : null,
         rated: Boolean(guide.verdictCard.rated && guide.verdictCard.difficulty),
         partial: Boolean(guide.verificationLedger.stats.partial),

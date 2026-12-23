@@ -682,3 +682,75 @@ export function isGuideRated(guide: Guide): boolean {
   const officialClaims = guide.evidence.filter((e) => e.tag === 'OFFICIAL').length;
   return officialClaims > 0;
 }
+
+const OFFICIAL_AUTH_EVIDENCE_RE =
+  /\b(oauth|oidc|openid|authorization code|pkce|client_id|authorize|api[- ]key|bearer token|server[- ]token|x-[a-z-]+token|no public api|partner[- ]only)\b/i;
+
+/**
+ * Returns true when a guide contains at least one verified OFFICIAL excerpt
+ * directly supporting its authentication mechanism.
+ */
+export function hasOfficialAuthSupport(guide: Guide): boolean {
+  if (guide.verdictCard.authType === 'unknown') return false;
+  return guide.evidence.some(
+    (e) =>
+      e.tag === 'OFFICIAL' &&
+      Boolean(e.excerpt && e.excerpt.trim().length > 0) &&
+      e.verification?.excerptMatched !== false &&
+      e.verification?.judgeSupported !== false &&
+      OFFICIAL_AUTH_EVIDENCE_RE.test(`${e.claim} ${e.excerpt ?? ''}`)
+  );
+}
+
+/**
+ * Returns the authType to display in directory rows, guide headers, and metadata.
+ * Unrated guides show "unknown" unless a verified OFFICIAL excerpt supports authType.
+ */
+export function getEffectiveDisplayAuthType(guide: Guide): AuthType {
+  if (guide.verdictCard.authType === 'unknown') return 'unknown';
+  if (isGuideRated(guide)) return guide.verdictCard.authType;
+  return hasOfficialAuthSupport(guide) ? guide.verdictCard.authType : 'unknown';
+}
+
+/**
+ * Builds page title and OpenGraph/Twitter metadata using the exact same
+ * rated/Not rated and effective auth logic as the rendered guide page body.
+ */
+export function buildGuideMetadata(
+  guide: Guide | null,
+  slug: string,
+  seedName?: string | null
+): {
+  title: string;
+  description: string;
+  openGraph: { title: string; description: string };
+  twitter: { card: 'summary'; title: string; description: string };
+} {
+  if (guide) {
+    const rated = isGuideRated(guide);
+    const ratingLabel = rated
+      ? formatDifficultyLabel(guide.verdictCard.difficulty, Boolean(guide.verdictCard.isLowerBound))
+      : 'Not rated';
+    const authType = getEffectiveDisplayAuthType(guide);
+    const title = `${guide.appName}: ${ratingLabel} (${authType})`;
+    const description = rated
+      ? guide.verdictCard.summary
+      : `${guide.appName} is Not rated (${authType}). Insufficient verified official evidence was collected to issue a rating.`;
+    return {
+      title,
+      description,
+      openGraph: { title, description },
+      twitter: { card: 'summary', title, description },
+    };
+  }
+
+  const name = seedName ?? slug.replace(/-/g, ' ');
+  const title = `${name}: Not Yet Investigated`;
+  const description = `Run live OAuth readiness research and verification probes for ${name}.`;
+  return {
+    title,
+    description,
+    openGraph: { title, description },
+    twitter: { card: 'summary', title, description },
+  };
+}

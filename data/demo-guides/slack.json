@@ -203,11 +203,11 @@
     ],
     "timeModel": {
       "handsOnEffort": {
-        "min": null,
-        "max": null,
-        "unit": null,
-        "display": "Not published by Slack",
-        "basis": "Official Slack docs do not publish setup effort estimates; internal single-workspace installs take only OAuth app setup + callback wiring, while Marketplace listing adds adoption & compliance work.",
+        "min": 4,
+        "max": 12,
+        "unit": "hours",
+        "display": "4-12 hours (Our estimate, not from the provider)",
+        "basis": "Our estimate (not from the provider): covers Slack app creation, configuring bot/user scopes and redirect URLs, wiring v2 token exchange with irreversible rotation, and preparing Marketplace guidelines copy. Excludes onboarding 10 active workspaces and Slack review wait time.",
         "published": false,
         "claimIds": [
           "sl-u1"

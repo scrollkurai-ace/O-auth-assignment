@@ -36,7 +36,12 @@ import {
   type EvidenceItem,
   type Guide,
 } from '@/lib/schema';
-import { evaluateForUseCase, formatDifficultyLabel, GATE_LABELS } from '@/lib/rubric';
+import {
+  evaluateForUseCase,
+  formatDifficultyLabel,
+  GATE_LABELS,
+  getEffectiveDisplayAuthType,
+} from '@/lib/rubric';
 import { guideToCodingAgentInstructions, guideToMarkdown } from '@/lib/markdown';
 import { cn, formatDateShort, safeUrl, sanitizeDisplayMessage } from '@/lib/utils';
 import { CopyButton } from './CopyButton';
@@ -238,7 +243,8 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
   const v = guide.verdictCard;
   const prov = PROVENANCE_STYLES[guide.provenance];
   const diffStyle = getDifficultyStyle(evaluation.rubric.difficulty ?? undefined);
-  const authMeta = getAuthTypeMeta(v.authType);
+  const effectiveAuthType = getEffectiveDisplayAuthType(guide);
+  const authMeta = getAuthTypeMeta(effectiveAuthType);
   const managedStyle = MANAGED_AUTH_STYLES[guide.managedAuthCheck.status];
   const isNonOAuthShortCircuit =
     v.shortCircuited ||

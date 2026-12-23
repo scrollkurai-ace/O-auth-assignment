@@ -187,11 +187,11 @@
     ],
     "timeModel": {
       "handsOnEffort": {
-        "min": null,
-        "max": null,
-        "unit": null,
-        "display": "Not published by Postmark (API header auth only)",
-        "basis": "Short-circuited: no OAuth app setup exists. Effort consists only of reading a Server/Account API token header.",
+        "min": 15,
+        "max": 45,
+        "unit": "minutes",
+        "display": "15-45 minutes (Our estimate, not from the provider)",
+        "basis": "Our estimate (not from the provider): covers generating a Postmark Server or Account API token, configuring X-Postmark-Server-Token in server env/secrets, and verifying a test API call. Excludes Postmark account outbound approval review.",
         "published": false,
         "claimIds": [
           "pm-o1"

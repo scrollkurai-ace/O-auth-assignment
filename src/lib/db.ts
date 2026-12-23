@@ -2,7 +2,7 @@ import 'server-only';
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js';
 import fs from 'node:fs';
 import path from 'node:path';
-import { isGuideRated } from './rubric';
+import { getEffectiveDisplayAuthType, isGuideRated } from './rubric';
 import {
   GuideSchema,
   SeedAppSchema,
@@ -397,7 +397,7 @@ export async function listStoredGuides(): Promise<StoredGuideSummary[]> {
       useCaseKey: String(row.use_case || clean.useCaseKey),
       appName: clean.appName,
       domain: (row.domain ? String(row.domain) : null) || extractDomain(clean),
-      authType: clean.verdictCard.authType,
+      authType: getEffectiveDisplayAuthType(clean),
       difficulty: rated ? clean.verdictCard.difficulty : null,
       provenance: resolveEffectiveProvenance(String(row.label), clean),
       reviewedBy: clean.reviewedBy ?? null,
@@ -503,7 +503,7 @@ export function listDemoGuideFiles(): StoredGuideSummary[] {
           useCaseKey: g.useCaseKey,
           appName: g.appName,
           domain: extractDomain(g),
-          authType: g.verdictCard.authType,
+          authType: getEffectiveDisplayAuthType(g),
           difficulty: rated ? g.verdictCard.difficulty : null,
           provenance: resolveEffectiveProvenance(
             g.provenance === 'human_verified' ? 'human_reviewed' : 'agent_generated',

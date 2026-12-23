@@ -206,11 +206,11 @@
     ],
     "timeModel": {
       "handsOnEffort": {
-        "min": null,
-        "max": null,
-        "unit": null,
-        "display": "Not published by LinkedIn",
-        "basis": "Microsoft Learn LinkedIn docs do not publish setup hours; self-serve Products add in minutes, while vetted Marketing/Community Management applications require forms + screencast prep.",
+        "min": 4,
+        "max": 16,
+        "unit": "hours",
+        "display": "4-16 hours (Our estimate, not from the provider)",
+        "basis": "Our estimate (not from the provider): 1-2 hours for developer app setup and self-serve Products (Sign In / Share); up to 16 hours including business verification paperwork, form answers, and recording a screencast for vetted Products. Excludes LinkedIn review wait time.",
         "published": false,
         "claimIds": [
           "li-u1"
