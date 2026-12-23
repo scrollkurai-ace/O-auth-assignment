@@ -11,6 +11,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { isExcerptMatchedNotJudged } from '@/lib/rubric';
 import type { EvidenceItem, EvidenceTag } from '@/lib/schema';
 import { cn, formatDateShort, safeUrl } from '@/lib/utils';
 import { EVIDENCE_STYLES } from './ui-tokens';
@@ -176,7 +177,7 @@ export function EvidenceBadge({ item, compact = false }: EvidenceBadgeProps) {
                         Substring {item.verification.excerptMatched ? 'matched' : 'mismatch'}
                       </span>
                     )}
-                    {typeof item.verification.judgeSupported === 'boolean' && (
+                    {typeof item.verification.judgeSupported === 'boolean' ? (
                       <span
                         className={cn(
                           'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium',
@@ -192,7 +193,12 @@ export function EvidenceBadge({ item, compact = false }: EvidenceBadgeProps) {
                         )}
                         Judge {item.verification.judgeSupported ? 'supported' : 'flagged/downgraded'}
                       </span>
-                    )}
+                    ) : isExcerptMatchedNotJudged(item) ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                        <AlertTriangle className="h-3 w-3" />
+                        excerpt matched, not judged
+                      </span>
+                    ) : null}
                     {item.verification.originalTag && item.verification.originalTag !== item.tag && (
                       <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[10.5px] text-amber-900">
                         Downgraded from {item.verification.originalTag}

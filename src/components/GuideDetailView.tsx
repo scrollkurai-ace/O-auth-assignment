@@ -41,6 +41,8 @@ import {
   formatDifficultyLabel,
   GATE_LABELS,
   getEffectiveDisplayAuthType,
+  getRatingDisplayLabel,
+  isExcerptMatchedNotJudged,
 } from '@/lib/rubric';
 import { guideToCodingAgentInstructions, guideToMarkdown } from '@/lib/markdown';
 import { cn, formatDateShort, safeUrl, sanitizeDisplayMessage } from '@/lib/utils';
@@ -351,7 +353,7 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
                 {guide.appName}
               </h1>
               <span className="rounded-full border border-slate-300 bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-semibold text-slate-700 dark:border-white/15 dark:bg-white/10 dark:text-slate-200">
-                Not rated
+                {getRatingDisplayLabel(guide)}
               </span>
               <span className="rounded-full border border-amber-300 bg-white px-2.5 py-0.5 font-mono text-[11px] font-medium text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300">
                 Run state: {v.runState === 'failed' ? 'Failed' : 'Partial'}
@@ -451,9 +453,16 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
                         key={fact.id}
                         className="rounded-lg border border-emerald-200/70 bg-white/90 p-3 dark:border-white/10 dark:bg-[#11141D]"
                       >
-                        <p className="font-medium text-slate-900 dark:text-slate-100">
-                          {fact.claim}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-medium text-slate-900 dark:text-slate-100">
+                            {fact.claim}
+                          </p>
+                          {isExcerptMatchedNotJudged(fact) && (
+                            <span className="rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-700 dark:border-white/15 dark:bg-white/10 dark:text-slate-300">
+                              excerpt matched, not judged
+                            </span>
+                          )}
+                        </div>
                         {fact.excerpt && (
                           <blockquote className="mt-1.5 border-l-2 border-emerald-400 pl-2.5 font-mono text-[11px] text-slate-600 dark:text-slate-300">
                             {fact.excerpt}

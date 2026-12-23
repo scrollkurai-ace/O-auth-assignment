@@ -35,6 +35,7 @@ export interface VerifyResult {
   evidence: EvidenceItem[];
   conflicts: ConflictNote[];
   stats: VerifyStats;
+  quotaHit?: boolean;
 }
 
 const UNAMBIGUOUS_CONTRACTIONS: Array<[RegExp, string]> = [
@@ -424,7 +425,8 @@ export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> 
     }
   }
 
-  // Step 2: Lightweight LLM judge: ONLY (claim, excerpt), zero page/URL context
+  // Step 2: Lightweight LLM judge in ONE single batch when possible (saves free-tier requests)
+  let quotaHit = false;
   const judgeTargets = staged.filter(
     (item) =>
       (item.tag === 'OFFICIAL' || item.tag === 'THIRD_PARTY') &&
@@ -435,7 +437,7 @@ export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> 
 
   if (judgeTargets.length > 0 && isLlmConfigured() && !params.signal?.aborted) {
     const judgeModel = getJudgeModel();
-    const BATCH_SIZE = 16;
+    const BATCH_SIZE = 32;
 
     for (let offset = 0; offset < judgeTargets.length; offset += BATCH_SIZE) {
       const batch = judgeTargets.slice(offset, offset + BATCH_SIZE);
@@ -530,11 +532,14 @@ export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> 
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message.slice(0, 120) : 'judge unavailable';
+        if (/\b429\b|RESOURCE_EXHAUSTED|quota\s+exceeded|rate.?limit/i.test(msg)) {
+          quotaHit = true;
+        }
         stats.judgeSkipped += batch.length;
         for (const item of batch) {
           item.verification = {
             ...item.verification,
-            judgeNote: `Judge check skipped (${msg}); deterministic excerpt match still passed.`,
+            judgeNote: `Judge check skipped (${msg}); excerpt matched, not judged.`,
           };
         }
       }
@@ -565,5 +570,6 @@ export async function verifyClaims(params: VerifyParams): Promise<VerifyResult> 
     evidence: staged,
     conflicts,
     stats,
+    quotaHit,
   };
 }

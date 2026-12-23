@@ -1,6 +1,6 @@
 import type { Guide } from './schema';
 import { CONCEPT_DEFINITIONS } from './schema';
-import { GATE_LABELS, formatDifficultyLabel } from './rubric';
+import { GATE_LABELS, formatDifficultyLabel, getRatingDisplayLabel, isExcerptMatchedNotJudged } from './rubric';
 import { stripLongDashes } from './utils';
 
 export function guideToMarkdown(guide: Guide): string {
@@ -15,7 +15,7 @@ export function guideToMarkdown(guide: Guide): string {
 
   lines.push('## Verdict Card');
   lines.push('');
-  lines.push(`- **Difficulty:** **${formatDifficultyLabel(v.difficulty, v.isLowerBound)}**`);
+  lines.push(`- **Difficulty:** **${getRatingDisplayLabel(guide)}**`);
   lines.push(`- **Auth Type:** \`${v.authType}\`${v.shortCircuited ? ' (short-circuited)' : ''}`);
   lines.push(`- **Triggered Gates:** ${v.triggeredGates.length ? v.triggeredGates.map((g) => GATE_LABELS[g]).join(', ') : 'None'}`);
   if (v.unknownGates && v.unknownGates.length > 0) {
@@ -137,7 +137,8 @@ export function guideToMarkdown(guide: Guide): string {
   lines.push('## Sources & Evidence');
   lines.push('');
   for (const e of guide.evidence) {
-    lines.push(`- \`${e.id}\` **[${e.tag}]** ${e.claim}${e.sourceUrl ? ` (${e.sourceUrl})` : ''}`);
+    const judgeLabel = isExcerptMatchedNotJudged(e) ? ' *(excerpt matched, not judged)*' : '';
+    lines.push(`- \`${e.id}\` **[${e.tag}]**${judgeLabel} ${e.claim}${e.sourceUrl ? ` (${e.sourceUrl})` : ''}`);
     if (e.excerpt) {
       lines.push(`  > "${e.excerpt}"`);
     }

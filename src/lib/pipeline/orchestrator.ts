@@ -306,7 +306,14 @@ export async function runPipeline(params: RunPipelineParams): Promise<Guide | nu
 
     // If initial classification had no fetched source pages (e.g., unseen app with no docsHint),
     // re-classify using the pages discovered and fetched by researchApp() (zero extra fetches).
-    if (classification.authType === 'unknown' && research && research.pages.length > 0 && !signal.aborted) {
+    // Skip when quota was already hit to avoid wasting free-tier LLM calls.
+    if (
+      classification.authType === 'unknown' &&
+      research &&
+      research.pages.length > 0 &&
+      !research.quotaHit &&
+      !signal.aborted
+    ) {
       try {
         const prefetchedSnippets = research.pages
           .filter((p) => p.sourceType === 'official')
@@ -402,15 +409,26 @@ export async function runPipeline(params: RunPipelineParams): Promise<Guide | nu
       timestamp: new Date().toISOString(),
     });
 
-    // Step 3 rule: If search or LLM hit quota OR claim extraction failed on both providers,
-    // NEVER save as a guide and surface a clear Retry error.
+    // Free-tier rule:
+    // - If 429 hit AFTER >= 1 OFFICIAL excerpt was verified, save the code-only partial guide
+    //   (shouldOverwriteGuide protects any rated or more complete existing guide) and give a shareable link.
+    // - If extraction failed on both providers OR 429 hit with ZERO verified OFFICIAL excerpts,
+    //   do NOT cache as a guide and emit a clear Retry error.
     const quotaHit =
       Boolean(research?.quotaHit) ||
+      Boolean(verified?.quotaHit) ||
       partialReasons.some((r) => isQuotaErrorMessage(r)) ||
       guide.verificationLedger.stats.partialReasons.some((r) => isQuotaErrorMessage(r));
+    const hasVerifiedOfficial = guide.evidence.some(
+      (e) =>
+        e.tag === 'OFFICIAL' &&
+        e.verification?.excerptMatched === true &&
+        typeof e.excerpt === 'string' &&
+        e.excerpt.trim().length > 0
+    );
     const extractionFailed = Boolean(research?.extractionFailed);
     const shouldSkipCacheForQuota =
-      quotaHit && (guide.verdictCard.runState === 'failed' || !guide.verdictCard.rated);
+      quotaHit && !hasVerifiedOfficial && (guide.verdictCard.runState === 'failed' || !guide.verdictCard.rated);
     const shouldSkipCacheForFailure = shouldSkipCacheForQuota || extractionFailed;
 
     if (shouldSkipCacheForFailure) {

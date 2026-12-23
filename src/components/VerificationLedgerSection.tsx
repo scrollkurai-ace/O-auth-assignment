@@ -14,6 +14,7 @@ import {
   ShieldAlert,
   XCircle,
 } from 'lucide-react';
+import { isExcerptMatchedNotJudged } from '@/lib/rubric';
 import type { EvidenceItem, EvidenceTag, Guide, GuideSource } from '@/lib/schema';
 import { cn, formatDateShort, formatDuration, safeUrl, sanitizeDisplayMessage } from '@/lib/utils';
 import { EvidenceBadge } from './EvidenceBadge';
@@ -706,7 +707,7 @@ export function VerificationLedgerSection({
                 ? st.judgeSupported > 0
                   ? `${st.judgeSupported}/${st.claimsExtracted} judge-confirmed`
                   : st.excerptsVerified > 0
-                    ? `${st.excerptsVerified}/${st.claimsExtracted} excerpt-matched (judge not run)`
+                    ? `${st.excerptsVerified}/${st.claimsExtracted} excerpt matched, not judged`
                     : `${st.claimsExtracted} claims (unverified)`
                 : `${evidence.length} items`}
             </span>
@@ -791,7 +792,14 @@ export function VerificationLedgerSection({
               return (
                 <div key={item.id} className="space-y-1.5 px-4 py-3 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <EvidenceBadge item={item} />
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <EvidenceBadge item={item} />
+                      {isExcerptMatchedNotJudged(item) && (
+                        <span className="rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-700">
+                          excerpt matched, not judged
+                        </span>
+                      )}
+                    </div>
                     <span className="font-mono text-[10.5px] text-slate-400">
                       {formatDateShort(item.retrievedAt)}
                     </span>

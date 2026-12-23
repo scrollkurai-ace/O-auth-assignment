@@ -1159,6 +1159,7 @@ function buildFallbackGuide(params: {
   stats: RunStats;
   fallbackClaimId: string;
   partialReasons: string[];
+  quotaLimited?: boolean;
 }): Guide {
   const {
     resolved,
@@ -1172,6 +1173,7 @@ function buildFallbackGuide(params: {
     stats,
     fallbackClaimId,
     partialReasons,
+    quotaLimited = false,
   } = params;
 
   const now = new Date().toISOString();
@@ -1234,7 +1236,20 @@ function buildFallbackGuide(params: {
   const rubric = computeDifficulty(gates, authType, evidenceContext);
   const ladder = buildBaselineLadder(authType, rubric.difficulty, rubric.rated, anchorIds, portalUrl);
   const runState: RunState =
-    (research?.pagesRead ?? 0) === 0 || Boolean(research?.extractionFailed) ? 'failed' : 'partial';
+    (research?.pagesRead ?? 0) === 0 || Boolean(research?.extractionFailed)
+      ? 'failed'
+      : 'partial';
+  const effectiveMissingEvidence = quotaLimited
+    ? Array.from(
+        new Set([
+          'Not rated (quota limit reached): HTTP 429 stopped automated synthesis and gate judging',
+          ...rubric.missingEvidence,
+        ])
+      )
+    : rubric.missingEvidence;
+  const effectivePartialReasons = quotaLimited
+    ? Array.from(new Set(['Not rated (quota limit reached)', ...partialReasons]))
+    : partialReasons;
 
   const composioIds = evidence.filter((e) => e.id.startsWith('composio-')).map((e) => e.id);
   const managedAuthCheck = {
@@ -1301,10 +1316,17 @@ function buildFallbackGuide(params: {
       unknownGates: rubric.unknownGates ?? [],
       score: rubric.score,
       triggeredGates: rubric.triggeredGates,
-      missingEvidence: rubric.missingEvidence,
+      missingEvidence: effectiveMissingEvidence,
       scoringRationale: [
+        ...(quotaLimited
+          ? [
+              'Not rated (quota limit reached): partial guide built strictly in code with zero additional LLM calls after verified OFFICIAL excerpts were collected.',
+            ]
+          : []),
         ...rubric.rationale,
-        ...(partialReasons.length > 0 ? [`Run status (${runState}): ${partialReasons.join('; ')}`] : []),
+        ...(effectivePartialReasons.length > 0
+          ? [`Run status (${runState}): ${effectivePartialReasons.join('; ')}`]
+          : []),
       ],
       gates,
       gateEvidence,
@@ -1320,21 +1342,25 @@ function buildFallbackGuide(params: {
         claimIds: [],
       },
       biggestBlocker:
-        research?.extractionFailed
-          ? `Claim extraction failed on both LLM providers (${research.extractionError ?? 'request failed'}).`
-          : !rubric.rated
-            ? partialReasons[0] ?? 'Insufficient verified official documentation to rate this provider.'
-            : authType === 'no_public_api'
-              ? 'No confirmed public API for external integration.'
-              : authType === 'partner_only'
-                ? 'Partner/contract approval required before accessing API.'
-                : 'Incomplete automated verification: confirm review/verification gates manually in the developer portal.',
+        quotaLimited
+          ? 'Not rated (quota limit reached): HTTP 429 stopped automated synthesis and gate judging after verified official excerpts were collected.'
+          : research?.extractionFailed
+            ? `Claim extraction failed on both LLM providers (${research.extractionError ?? 'request failed'}).`
+            : !rubric.rated
+              ? effectivePartialReasons[0] ?? 'Insufficient verified official documentation to rate this provider.'
+              : authType === 'no_public_api'
+                ? 'No confirmed public API for external integration.'
+                : authType === 'partner_only'
+                  ? 'Partner/contract approval required before accessing API.'
+                  : 'Incomplete automated verification: confirm review/verification gates manually in the developer portal.',
       nextAction:
-        research?.extractionFailed
-          ? 'Wait briefly and click Retry Live to re-run claim extraction. This failed run was not saved as a guide.'
-          : portalUrl
-            ? `Retry live research or review official documentation at ${portalUrl}.`
-            : `Locate the official ${resolved.canonicalName} developer documentation URL and retry live research.`,
+        quotaLimited
+          ? 'Wait for the LLM free-tier quota limit to reset, then click Retry Live to finish synthesis and gate judging. Verified excerpts and probe results collected so far are preserved below.'
+          : research?.extractionFailed
+            ? 'Wait briefly and click Retry Live to re-run claim extraction. This failed run was not saved as a guide.'
+            : portalUrl
+              ? `Retry live research or review official documentation at ${portalUrl}.`
+              : `Locate the official ${resolved.canonicalName} developer documentation URL and retry live research.`,
       lastChecked: now,
       summary: classification.reason,
       claimIds: anchorIds,
@@ -1383,14 +1409,14 @@ function buildFallbackGuide(params: {
       openQuestions: [
         'Exact review wait timeline, if any, was not verified in official documentation.',
         'Token expiry, refresh rotation, and production rate limits should be confirmed in the provider portal.',
-        ...partialReasons,
+        ...effectivePartialReasons,
       ],
       conflicts,
       uncitedFlags: [],
       stats: {
         ...stats,
         partial: true,
-        partialReasons,
+        partialReasons: effectivePartialReasons,
       },
     },
     sources: buildSources(research, probeOutput, composioResult, evidence),
@@ -1503,6 +1529,44 @@ export async function synthesizeGuide(params: SynthesizeParams): Promise<Guide> 
     partial: partialReasons.length > 0,
     partialReasons,
   };
+
+  // Free-tier 429 guard: if a 429 / quota limit occurred AFTER at least one OFFICIAL
+  // excerpt was verified, build the partial guide strictly in code with ZERO further LLM calls.
+  const hasVerifiedOfficial = evidence.some(
+    (e) =>
+      e.tag === 'OFFICIAL' &&
+      e.verification?.excerptMatched === true &&
+      typeof e.excerpt === 'string' &&
+      e.excerpt.trim().length > 0
+  );
+  const quotaLimitHit =
+    Boolean(research?.quotaHit) ||
+    Boolean(verified?.quotaHit) ||
+    partialReasons.some((r) => /\b429\b|RESOURCE_EXHAUSTED|quota\s+exceeded|rate.?limit|quota\s+limit/i.test(r));
+
+  if (quotaLimitHit && hasVerifiedOfficial && !research?.extractionFailed) {
+    const reasons = Array.from(
+      new Set([
+        'Not rated (quota limit reached)',
+        ...partialReasons,
+        'LLM returned HTTP 429 after verified OFFICIAL excerpts were collected; built partial guide in code with no further LLM calls.',
+      ])
+    );
+    return buildFallbackGuide({
+      resolved,
+      classification,
+      useCase,
+      research,
+      probeOutput,
+      composioResult,
+      evidence,
+      conflicts,
+      stats,
+      fallbackClaimId: actualFallbackId,
+      partialReasons: reasons,
+      quotaLimited: true,
+    });
+  }
 
   // If LLM is unconfigured or aborted, produce honest deterministic partial guide
   if (!isLlmConfigured() || signal?.aborted) {

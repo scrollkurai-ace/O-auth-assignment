@@ -6,7 +6,9 @@ import {
   DEFAULT_GROQ_MODEL,
   GROQ_CHAT_COMPLETIONS_URL,
   buildJsonRepairPrompt,
+  extractGeminiRetryDelayMs,
   extractHttpStatus,
+  isDailyQuotaError,
   isTransientLlmError,
   parseRetryAfterMs,
   safeZodToJsonSchema,
@@ -422,6 +424,15 @@ export interface LlmCallOptions {
 
 let cachedClient: GoogleGenAI | null = null;
 let cachedKey: string | null = null;
+let geminiDailyExhaustedUntilMs = 0;
+
+export function _resetQuotaCooldownsForTests(): void {
+  geminiDailyExhaustedUntilMs = 0;
+}
+
+export function isGeminiDailyCooldownActive(): boolean {
+  return Date.now() < geminiDailyExhaustedUntilMs;
+}
 
 function getClient(): GoogleGenAI {
   const apiKey = getGeminiApiKey();
@@ -544,6 +555,8 @@ async function callGroqFallback(opts: LlmCallOptions): Promise<LlmResult> {
     body.response_format = { type: 'json_object' };
   }
 
+  const groqTimeoutMs = opts.timeoutMs ?? 20_000;
+  const groqStartedAt = Date.now();
   try {
     const parsed = await withTransientRetry(
       async () => {
@@ -558,7 +571,11 @@ async function callGroqFallback(opts: LlmCallOptions): Promise<LlmResult> {
         });
         const raw = await res.text();
         if (!res.ok) {
-          const retryAfterMs = parseRetryAfterMs(res.headers.get('retry-after'), 8_000);
+          // Parse uncapped Retry-After so withTransientRetry can bail immediately if it exceeds remaining budget
+          const retryAfterMs = parseRetryAfterMs(
+            res.headers.get('retry-after'),
+            Number.MAX_SAFE_INTEGER
+          );
           const err = new Error(
             `Groq HTTP ${res.status}: ${sanitizeProviderError(raw)}`
           ) as Error & { status?: number; retryAfterMs?: number | null };
@@ -572,7 +589,12 @@ async function callGroqFallback(opts: LlmCallOptions): Promise<LlmResult> {
           usage?: { prompt_tokens?: number; completion_tokens?: number };
         };
       },
-      { maxRetries: 2, maxDelayMs: 6_000, signal }
+      {
+        maxRetries: 2,
+        maxDelayMs: 6_000,
+        remainingBudgetMs: Math.max(0, groqTimeoutMs - (Date.now() - groqStartedAt) - 3_000),
+        signal,
+      }
     );
     const inputTokens = parsed.usage?.prompt_tokens ?? 0;
     const outputTokens = parsed.usage?.completion_tokens ?? 0;
@@ -604,7 +626,8 @@ async function callGroqFallback(opts: LlmCallOptions): Promise<LlmResult> {
 }
 
 export async function generateText(opts: LlmCallOptions): Promise<LlmResult> {
-  if (!getGeminiApiKey() && getGroqApiKey()) {
+  // Skip straight to Groq when Gemini is unset OR already known to be on daily-quota cooldown
+  if ((!getGeminiApiKey() || isGeminiDailyCooldownActive()) && getGroqApiKey()) {
     return callGroqFallback(opts);
   }
 
@@ -612,6 +635,7 @@ export async function generateText(opts: LlmCallOptions): Promise<LlmResult> {
   const client = getClient();
   const wantGrounding = Boolean(opts.useSearchGrounding && isSearchGroundingEnabled());
   const timeoutMs = opts.timeoutMs ?? (wantGrounding ? 22_000 : 15_000);
+  const startedAt = Date.now();
   const { signal, cleanup, didTimeout } = combineAbortSignals(opts.signal, timeoutMs);
 
   const systemParts = [UNTRUSTED_DATA_SYSTEM_RULE];
@@ -645,7 +669,12 @@ export async function generateText(opts: LlmCallOptions): Promise<LlmResult> {
             contents: opts.prompt,
             config: cfg,
           }),
-        { maxRetries: 2, maxDelayMs: 6_000, signal }
+        {
+          maxRetries: 1,
+          maxDelayMs: 6_000,
+          remainingBudgetMs: Math.max(0, timeoutMs - (Date.now() - startedAt) - 3_000),
+          signal,
+        }
       );
 
     let response;
@@ -689,6 +718,11 @@ export async function generateText(opts: LlmCallOptions): Promise<LlmResult> {
       searchQueries: grounding.queries,
     };
   } catch (err) {
+    if (isDailyQuotaError(err)) {
+      const retryDelay = extractGeminiRetryDelayMs(err);
+      const cooldownMs = Math.min(retryDelay ?? 10 * 60_000, 15 * 60_000);
+      geminiDailyExhaustedUntilMs = Date.now() + Math.max(60_000, cooldownMs);
+    }
     if (isRetryableOnGroq(err, didTimeout()) && getGroqApiKey() && !opts.signal?.aborted) {
       cleanup();
       return callGroqFallback(opts);

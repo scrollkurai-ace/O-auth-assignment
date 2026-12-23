@@ -712,6 +712,35 @@ export function getEffectiveDisplayAuthType(guide: Guide): AuthType {
   return hasOfficialAuthSupport(guide) ? guide.verdictCard.authType : 'unknown';
 }
 
+export function isExcerptMatchedNotJudged(item: {
+  verification?: { excerptMatched?: boolean; judgeSupported?: boolean };
+}): boolean {
+  return (
+    item.verification?.excerptMatched === true &&
+    typeof item.verification?.judgeSupported !== 'boolean'
+  );
+}
+
+export function isQuotaLimitedGuide(guide: Guide): boolean {
+  if (isGuideRated(guide)) return false;
+  const text = [
+    ...guide.verificationLedger.stats.partialReasons,
+    guide.verdictCard.biggestBlocker,
+    ...guide.verdictCard.missingEvidence,
+  ].join(' ');
+  return /quota limit reached/i.test(text);
+}
+
+export function getRatingDisplayLabel(guide: Guide): string {
+  if (isGuideRated(guide)) {
+    return formatDifficultyLabel(
+      guide.verdictCard.difficulty,
+      Boolean(guide.verdictCard.isLowerBound)
+    );
+  }
+  return isQuotaLimitedGuide(guide) ? 'Not rated (quota limit reached)' : 'Not rated';
+}
+
 /**
  * Builds page title and OpenGraph/Twitter metadata using the exact same
  * rated/Not rated and effective auth logic as the rendered guide page body.
@@ -728,14 +757,12 @@ export function buildGuideMetadata(
 } {
   if (guide) {
     const rated = isGuideRated(guide);
-    const ratingLabel = rated
-      ? formatDifficultyLabel(guide.verdictCard.difficulty, Boolean(guide.verdictCard.isLowerBound))
-      : 'Not rated';
+    const ratingLabel = getRatingDisplayLabel(guide);
     const authType = getEffectiveDisplayAuthType(guide);
     const title = `${guide.appName}: ${ratingLabel} (${authType})`;
     const description = rated
       ? guide.verdictCard.summary
-      : `${guide.appName} is Not rated (${authType}). Insufficient verified official evidence was collected to issue a rating.`;
+      : `${guide.appName} is ${ratingLabel} (${authType}). Insufficient verified official evidence was collected to issue a rating.`;
     return {
       title,
       description,

@@ -110,18 +110,66 @@ export function isExtractionFailedGuide(guide: Guide): boolean {
   return /claim extraction failed|extraction failed on both/i.test(text);
 }
 
+function countVerifiedOfficialClaims(guide: Guide): number {
+  return guide.evidence.filter(
+    (e) => e.tag === 'OFFICIAL' && e.verification?.excerptMatched !== false
+  ).length;
+}
+
+function countJudgeConfirmedOfficial(guide: Guide): number {
+  return guide.evidence.filter(
+    (e) => e.tag === 'OFFICIAL' && e.verification?.judgeSupported === true
+  ).length;
+}
+
+/**
+ * Returns true if `existing` is strictly more complete than `incoming`.
+ */
+function isMoreCompleteGuide(existing: Guide, incoming: Guide): boolean {
+  const existingOfficial = countVerifiedOfficialClaims(existing);
+  const incomingOfficial = countVerifiedOfficialClaims(incoming);
+  if (existingOfficial !== incomingOfficial) return existingOfficial > incomingOfficial;
+
+  const existingJudged = countJudgeConfirmedOfficial(existing);
+  const incomingJudged = countJudgeConfirmedOfficial(incoming);
+  if (existingJudged !== incomingJudged) return existingJudged > incomingJudged;
+
+  const existingPages = existing.verificationLedger.stats.pagesRead;
+  const incomingPages = incoming.verificationLedger.stats.pagesRead;
+  if (existingPages !== incomingPages) return existingPages > incomingPages;
+
+  return false;
+}
+
 /**
  * Prevents partial, failed, or unrated runs from ever overwriting an existing
- * rated/complete guide in storage, and never caches quota-failed or extraction-failed runs.
+ * rated or more complete guide in storage, and never caches quota-failed
+ * (zero verified OFFICIAL claims) or extraction-failed runs.
  */
 export function shouldOverwriteGuide(existing: Guide | null, incoming: Guide): boolean {
   if (isQuotaFailedGuide(incoming) || isExtractionFailedGuide(incoming)) {
     return false;
   }
   if (!existing) return true;
-  const existingGood = isGuideRated(existing) && (existing.verdictCard.runState ?? 'complete') === 'complete';
-  const incomingGood = isGuideRated(incoming) && (incoming.verdictCard.runState ?? 'complete') === 'complete';
+  const existingState =
+    existing.verdictCard.runState ?? (existing.verificationLedger.stats.partial ? 'partial' : 'complete');
+  const incomingState =
+    incoming.verdictCard.runState ?? (incoming.verificationLedger.stats.partial ? 'partial' : 'complete');
+  const existingRated = isGuideRated(existing);
+  const incomingRated = isGuideRated(incoming);
+  const existingGood = existingRated && existingState === 'complete';
+  const incomingGood = incomingRated && incomingState === 'complete';
+
+  // Never overwrite a rated/complete guide with a partial, failed, or unrated guide
   if (existingGood && !incomingGood) {
+    return false;
+  }
+  // Never overwrite any rated guide with an unrated guide
+  if (existingRated && !incomingRated) {
+    return false;
+  }
+  // Never overwrite a more complete guide with a partial/unrated guide
+  if ((incomingState !== 'complete' || !incomingRated) && isMoreCompleteGuide(existing, incoming)) {
     return false;
   }
   return true;
