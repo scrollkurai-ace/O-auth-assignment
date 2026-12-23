@@ -20,10 +20,20 @@ export interface RatingEvidenceContext {
 export interface RubricResult {
   difficulty: DifficultyTier | null;
   rated: boolean;
+  isLowerBound?: boolean;
+  unknownGates?: GateKey[];
   triggeredGates: GateKey[];
   rationale: string[];
   missingEvidence: string[];
   score: number | null;
+}
+
+export function formatDifficultyLabel(
+  difficulty: DifficultyTier | null | undefined,
+  isLowerBound = false
+): string {
+  if (!difficulty) return 'Not rated';
+  return isLowerBound ? `At least ${difficulty}` : difficulty;
 }
 
 export const GATE_LABELS: Record<GateKey, string> = {
@@ -53,11 +63,14 @@ const ALL_GATE_KEYS: GateKey[] = [
 function unratedResult(
   rationale: string[],
   missingEvidence: string[],
-  triggeredGates: GateKey[] = []
+  triggeredGates: GateKey[] = [],
+  unknownGates: GateKey[] = []
 ): RubricResult {
   return {
     difficulty: null,
     rated: false,
+    isLowerBound: false,
+    unknownGates,
     triggeredGates,
     rationale,
     missingEvidence,
@@ -69,8 +82,12 @@ function unratedResult(
  * Deterministic scoring rubric.
  * Always computed in code from explicit tri-state gates (true | false | null),
  * authType, and verified official evidence coverage.
- * Returns difficulty=null ("Not rated") whenever evidence is missing or ambiguous.
- * Score 0 NEVER maps to "Easy" without verified official evidence confirming all gates.
+ * Returns difficulty=null ("Not rated") whenever registration/production evidence
+ * is missing or when zero friction gates are confirmed and any gate remains unknown.
+ * When registration and production path are proven with confirmed friction gates
+ * (Moderate or Hard) while other gates remain unknown, returns a lower-bound rating
+ * (`isLowerBound: true`, rendered as "At least <level>") and lists all unknown gates.
+ * An unknown gate NEVER makes an app look easier.
  */
 export function computeDifficulty(
   gates: BooleanGates,
@@ -80,6 +97,7 @@ export function computeDifficulty(
   const triggeredGates: GateKey[] = [];
   const rationale: string[] = [];
   const missingEvidence: string[] = [];
+  const unknownGates = ALL_GATE_KEYS.filter((g) => gates[g] === null);
 
   if (gates.no_public_access === true) triggeredGates.push('no_public_access');
   if (gates.partner_or_contract_gate === true) triggeredGates.push('partner_or_contract_gate');
@@ -95,7 +113,7 @@ export function computeDifficulty(
   if (authType === 'unknown') {
     missingEvidence.push('Authentication mechanism (OAuth 2.0, OAuth 1.0a, API key, partner-only, or no public API)');
     rationale.push('Not rated: authentication mechanism could not be verified from official docs or discovery probes.');
-    return unratedResult(rationale, missingEvidence, triggeredGates);
+    return unratedResult(rationale, missingEvidence, triggeredGates, unknownGates);
   }
 
   if (evidenceContext) {
@@ -122,7 +140,7 @@ export function computeDifficulty(
       rationale.push(
         `Not rated: insufficient verified official evidence (${missingEvidence.join('; ')}).`
       );
-      return unratedResult(rationale, missingEvidence, triggeredGates);
+      return unratedResult(rationale, missingEvidence, triggeredGates, unknownGates);
     }
   }
 
@@ -144,7 +162,16 @@ export function computeDifficulty(
       triggeredGates.push('no_public_access');
     }
     rationale.push('Gated: no_public_access or authType=no_public_api blocks external authorization.');
-    return { difficulty: 'Gated', rated: true, triggeredGates, rationale, missingEvidence, score };
+    return {
+      difficulty: 'Gated',
+      rated: true,
+      isLowerBound: false,
+      unknownGates,
+      triggeredGates,
+      rationale,
+      missingEvidence,
+      score,
+    };
   }
 
   if (gates.partner_or_contract_gate === true || authType === 'partner_only') {
@@ -152,19 +179,37 @@ export function computeDifficulty(
       triggeredGates.push('partner_or_contract_gate');
     }
     rationale.push('Gated: partner_or_contract_gate or authType=partner_only requires approval/contract before access.');
-    return { difficulty: 'Gated', rated: true, triggeredGates, rationale, missingEvidence, score };
+    return {
+      difficulty: 'Gated',
+      rated: true,
+      isLowerBound: false,
+      unknownGates,
+      triggeredGates,
+      rationale,
+      missingEvidence,
+      score,
+    };
   }
 
   if (gates.self_serve_signup === null) {
     missingEvidence.push('Confirmed self-serve signup availability');
     rationale.push('Not rated: self_serve_signup is unknown (never treated as Gated or Easy).');
-    return unratedResult(rationale, missingEvidence, triggeredGates);
+    return unratedResult(rationale, missingEvidence, triggeredGates, unknownGates);
   }
 
   if (gates.self_serve_signup === false) {
     rationale.push('self_serve_signup is false: cannot register a Provider OAuth App via self-serve portal.');
     rationale.push('Gated: confirmed self_serve_signup is unavailable, blocking independent setup.');
-    return { difficulty: 'Gated', rated: true, triggeredGates, rationale, missingEvidence, score };
+    return {
+      difficulty: 'Gated',
+      rated: true,
+      isLowerBound: false,
+      unknownGates,
+      triggeredGates,
+      rationale,
+      missingEvidence,
+      score,
+    };
   }
 
   const heavyReviewCombo =
@@ -173,13 +218,35 @@ export function computeDifficulty(
     gates.domain_or_business_verification === true;
 
   if (gates.security_assessment === true || heavyReviewCombo) {
+    const isLowerBound = unknownGates.length > 0;
+    if (isLowerBound) {
+      missingEvidence.push(
+        ...unknownGates.map((g) => `${GATE_LABELS[g]} (unknown; could raise tier)`)
+      );
+    }
     if (gates.security_assessment === true) {
-      rationale.push('Hard: security_assessment (e.g., CASA / third-party audit) is required.');
+      rationale.push(
+        `${isLowerBound ? 'At least Hard' : 'Hard'}: security_assessment (e.g., CASA / third-party audit) is required.`
+      );
     }
     if (heavyReviewCombo) {
-      rationale.push('Hard: combined manual_review + demo_video + domain_or_business_verification review stack.');
+      rationale.push(
+        `${isLowerBound ? 'At least Hard' : 'Hard'}: combined manual_review + demo_video + domain_or_business_verification review stack.`
+      );
     }
-    return { difficulty: 'Hard', rated: true, triggeredGates, rationale, missingEvidence, score };
+    if (isLowerBound) {
+      rationale.push(`Lower-bound rating: unknown gates remain (${unknownGates.join(', ')}).`);
+    }
+    return {
+      difficulty: 'Hard',
+      rated: true,
+      isLowerBound,
+      unknownGates,
+      triggeredGates,
+      rationale,
+      missingEvidence,
+      score,
+    };
   }
 
   const moderateGates: GateKey[] = [
@@ -191,8 +258,27 @@ export function computeDifficulty(
   ];
   const hitModerate = moderateGates.filter((g) => gates[g] === true);
   if (hitModerate.length > 0) {
-    rationale.push(`Moderate: friction gates active (${hitModerate.join(', ')}).`);
-    return { difficulty: 'Moderate', rated: true, triggeredGates, rationale, missingEvidence, score };
+    const isLowerBound = unknownGates.length > 0;
+    if (isLowerBound) {
+      missingEvidence.push(
+        ...unknownGates.map((g) => `${GATE_LABELS[g]} (unknown; could raise tier)`)
+      );
+    }
+    rationale.push(
+      `${isLowerBound ? 'At least Moderate' : 'Moderate'}: friction gates active (${hitModerate.join(', ')})${
+        isLowerBound ? `; unknown gates remain (${unknownGates.join(', ')}).` : '.'
+      }`
+    );
+    return {
+      difficulty: 'Moderate',
+      rated: true,
+      isLowerBound,
+      unknownGates,
+      triggeredGates,
+      rationale,
+      missingEvidence,
+      score,
+    };
   }
 
   if (authType === 'api_key_only') {
@@ -202,24 +288,48 @@ export function computeDifficulty(
     if (unknownBlockers.length > 0) {
       missingEvidence.push(...unknownBlockers.map((g) => `${GATE_LABELS[g]} status`));
       rationale.push('Not rated: could not confirm absence of public/partner gates for API-key provider.');
-      return unratedResult(rationale, missingEvidence, triggeredGates);
+      return unratedResult(rationale, missingEvidence, triggeredGates, unknownGates);
+    }
+    if (unknownGates.length > 0) {
+      missingEvidence.push(...unknownGates.map((g) => `${GATE_LABELS[g]} (confirmed true/false)`));
+      rationale.push(
+        `Not rated: cannot assign Instant when gates remain unknown (${unknownGates.join(', ')}).`
+      );
+      return unratedResult(rationale, missingEvidence, triggeredGates, unknownGates);
     }
     rationale.push('Instant: self_serve_signup=true, confirmed zero review/verification gates, and API-key-only auth.');
-    return { difficulty: 'Instant', rated: true, triggeredGates, rationale, missingEvidence, score };
+    return {
+      difficulty: 'Instant',
+      rated: true,
+      isLowerBound: false,
+      unknownGates: [],
+      triggeredGates,
+      rationale,
+      missingEvidence,
+      score,
+    };
   }
 
   // Never let unknown gates silently fall through to Easy (score 0)
-  const unknownGates = ALL_GATE_KEYS.filter((g) => gates[g] === null);
   if (unknownGates.length > 0) {
     missingEvidence.push(...unknownGates.map((g) => `${GATE_LABELS[g]} (confirmed true/false)`));
     rationale.push(
       `Not rated: cannot assign Easy when gates remain unknown (${unknownGates.join(', ')}).`
     );
-    return unratedResult(rationale, missingEvidence, triggeredGates);
+    return unratedResult(rationale, missingEvidence, triggeredGates, unknownGates);
   }
 
   rationale.push('Easy: self_serve_signup=true with all verification, review, audit, and partner gates confirmed false.');
-  return { difficulty: 'Easy', rated: true, triggeredGates, rationale, missingEvidence, score };
+  return {
+    difficulty: 'Easy',
+    rated: true,
+    isLowerBound: false,
+    unknownGates: [],
+    triggeredGates,
+    rationale,
+    missingEvidence,
+    score,
+  };
 }
 
 /**

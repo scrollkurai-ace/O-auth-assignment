@@ -131,3 +131,43 @@ All `101` Supabase guide rows (`100` seed + live `dub` run) and `490` unique URL
 | **All 100 legacy rows** | Non-excerpt Unicode em/en-dashes | `139` non-excerpt `\u2014`/`\u2013` characters persisted inside Supabase rows | Normalized via `stripLongDashesDeep()` (preserving verbatim `excerpt` strings) and re-validated via `GuideSchema.parse()` | `scripts/apply-step-fixes.ts` (`100` rows updated) |
 
 *Note on `hubspot` & `linear` & `stripe` & `airtable`*: Live docs verified `HTTP 200` (`stripe` Connect OAuth, `linear` OAuth 2.0 + PKCE, `airtable` S256 PKCE, `hubspot` redirects `/docs/api/oauth-quickstart-guide` to `/docs/apps/legacy-apps/authentication/oauth-quickstart-guide`). Consoles hit login walls cleanly (`dashboard.stripe.com`, `airtable.com/login`, `app.notion.com`), and `linear.app/settings/api` hit a bot check where execution stopped immediately.
+
+---
+
+## 6. Post-Audit Trust Fixes, Groq 413 Fix & 101-Guide Render Check (2026-12-23)
+
+- **Supabase 101-guide read-only render audit (`data/backups/audit-101-render.json`):**
+  - `101` total rows checked directly via read-only `SELECT`.
+  - `22` render rated (`Instant`: 3, `Easy`: 10, `Moderate`: 4, `Hard`: 4, `Gated`: 1). All `22` have `OFFICIAL` evidence and `pagesRead > 0`.
+  - `79` render `Not rated` (previously stored ungrounded difficulty strings).
+  - **`0`** guides render rated without `OFFICIAL` evidence.
+  - Demo 5 (`gmail`, `slack`, `github`, `linkedin`, `postmark`) all SSR-render cleanly with rating, steps, drafts, and Verification Ledger (`reviewedBy` and `reviewedAt` remain `null`, so effective provenance renders `agent_generated` until supplied by a human reviewer).
+- **Instagram `ev-3` root cause & fix:**
+  - `step6` failed deterministic excerpt matching because the live page text used `"You’re required to connect your app to a business that has completed Business Verification before you can publish your app."` while the extractor emitted `"You are required..."`.
+  - General fix in `normalizeForMatch()` (`src/lib/pipeline/verify.ts`): strip inline markdown backticks and normalize unambiguous English contractions while still rejecting altered words/numbers.
+  - Result in `step7` (`data/backups/step7/instagram.json`): `excerptsFailed` dropped from `1` to `0`, and `domain_or_business_verification = true` (`ev-3`) and `manual_review = true` (`ev-1`) were both confirmed. `instagram` rendered `Not rated` solely because `self_serve_signup` was left `unknown` instead of inferring it from the 15-app cap.
+- **Groq HTTP 413 fix & forced-Groq dry run (`data/backups/step8-groq/`):**
+  - Added verbatim relevance-based passage compaction (`selectRelevantPassages()` + `compactPromptForGroq()` in `src/lib/pipeline/llm.ts`) and 2-page / `<= 9,600`-char batching in `src/lib/pipeline/research.ts`.
+  - When extraction fails on both providers, `runState` is `failed`, a clear Retry error is emitted, and `orchestrator.ts` / `db.ts` refuse to save the run as a guide.
+  - Forced-Groq (`GEMINI_API_KEY` unset, `openai/gpt-oss-120b`) dry runs:
+    - `clerk`: `pagesRead: 8`, `claimsExtracted: 8`, `excerptsVerified: 7`, `excerptsFailed: 0`, `judgeSupported: 3`, `judgeRejected: 4`, `0` HTTP 413 errors.
+    - `linear`: `pagesRead: 8`, `claimsExtracted: 8`, `excerptsVerified: 7`, `excerptsFailed: 0`, `judgeSupported: 7`, `judgeRejected: 0`, `authType: "oauth2"`, `0` HTTP 413 errors.
+    - Both hit Groq free-tier `8,000 TPM` `429` + 45s timeout during subsequent batches/synthesis, so both honestly stayed `partial` / `Not rated`.
+- **Secret scan:** `98` tracked files and full git history checked against `.env.local` secret values: `0` real secret values found. Only synthetic unit-test fixtures matched regexes (`tests/composio-check.test.ts`, `tests/redact.test.ts`, `tests/tavily-search.test.ts`).
+
+---
+
+## 7. Reviewer's Real OAuth Setup Attempts (Fill In After Manual Testing)
+
+<!-- REAL_OAUTH_SETUP_ATTEMPTS_START -->
+*Status: Pending manual reviewer testing. No authenticated portal actions, account creations, or app review submissions were performed by the agent.*
+
+| App | Reviewer Name | Date (YYYY-MM-DD) | Rung Reached (`L1`/`L2`/`L3`/`L4`) | Actual Time Spent | Console / Review Friction Observed | Notes vs. Guide Output |
+| --- | --- | --- | --- | --- | --- | --- |
+| Gmail | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+| Slack | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+| GitHub | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+| LinkedIn | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+| Postmark | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+| _Other app_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+<!-- REAL_OAUTH_SETUP_ATTEMPTS_END -->

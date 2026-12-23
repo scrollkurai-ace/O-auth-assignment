@@ -36,7 +36,7 @@ import {
   type EvidenceItem,
   type Guide,
 } from '@/lib/schema';
-import { evaluateForUseCase, GATE_LABELS } from '@/lib/rubric';
+import { evaluateForUseCase, formatDifficultyLabel, GATE_LABELS } from '@/lib/rubric';
 import { guideToCodingAgentInstructions, guideToMarkdown } from '@/lib/markdown';
 import { cn, formatDateShort, safeUrl, sanitizeDisplayMessage } from '@/lib/utils';
 import { CopyButton } from './CopyButton';
@@ -263,6 +263,11 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
     v.runState === 'failed' ||
     (guide.verificationLedger.stats.pagesRead === 0 && !v.shortCircuited);
   const isDifficultyUnverified = allRungsBlocked || isPartialGuide || isUnratedGuide;
+  const difficultyLabel = formatDifficultyLabel(
+    evaluation.rubric.difficulty,
+    evaluation.rubric.isLowerBound
+  );
+  const unknownGatesList = evaluation.rubric.unknownGates ?? [];
 
   const isBareConsumerUrl = (url: string | null): boolean => {
     if (!url) return false;
@@ -569,7 +574,7 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
                       : `${diffStyle.bg} ${diffStyle.text} ${diffStyle.border}`
                   )}
                 >
-                  {isDifficultyUnverified ? 'Unverified' : evaluation.rubric.difficulty}
+                  {isDifficultyUnverified ? 'Unverified' : difficultyLabel}
                 </span>
                 {totalStepCount > 0 && (
                   <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-medium tabular-nums text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
@@ -739,12 +744,18 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
                     diffStyle.ring
                   )}
                 >
-                  {evaluation.rubric.difficulty ?? 'Not rated'}
+                  {difficultyLabel}
                 </span>
                 {isDifficultyUnverified && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300">
                     <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                     {isPartialGuide ? 'Unverified (partial run)' : 'Incomplete (all rungs blocked)'}
+                  </span>
+                )}
+                {!isDifficultyUnverified && evaluation.rubric.isLowerBound && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300">
+                    <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                    Lower bound ({unknownGatesList.length} unknown gate{unknownGatesList.length === 1 ? '' : 's'})
                   </span>
                 )}
                 <span
@@ -787,6 +798,21 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
                   ))
                 )}
               </div>
+              {evaluation.rubric.isLowerBound && unknownGatesList.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                    Unknown gates (could raise tier):
+                  </span>
+                  {unknownGatesList.map((gate) => (
+                    <span
+                      key={gate}
+                      className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200"
+                    >
+                      {GATE_LABELS[gate]}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="flex shrink-0 flex-col items-start gap-2 text-xs text-slate-500 lg:items-end dark:text-slate-400">
@@ -979,7 +1005,7 @@ export function GuideDetailView({ initialGuide, source: initialSource }: GuideDe
                 <ShieldCheck className="h-4 w-4 text-slate-500" aria-hidden="true" />
                 <span>Deterministic Scoring Rubric Trace</span>
                 <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[10.5px] text-slate-600 ring-1 ring-inset ring-slate-200">
-                  Tier: {evaluation.rubric.difficulty ?? 'Not rated'} · Score: {evaluation.rubric.score ?? 'N/A'}
+                  Tier: {difficultyLabel} · Score: {evaluation.rubric.score ?? 'N/A'}
                 </span>
               </span>
               {rationaleExpanded ? (

@@ -99,12 +99,23 @@ export function isQuotaFailedGuide(guide: Guide): boolean {
   );
 }
 
+export function isExtractionFailedGuide(guide: Guide): boolean {
+  const runState = guide.verdictCard.runState ?? (guide.verificationLedger.stats.partial ? 'partial' : 'complete');
+  if (runState !== 'failed') return false;
+  const text = [
+    ...guide.verificationLedger.stats.partialReasons,
+    guide.verdictCard.biggestBlocker,
+    guide.verdictCard.summary,
+  ].join(' ');
+  return /claim extraction failed|extraction failed on both/i.test(text);
+}
+
 /**
  * Prevents partial, failed, or unrated runs from ever overwriting an existing
- * rated/complete guide in storage, and never caches quota-failed runs.
+ * rated/complete guide in storage, and never caches quota-failed or extraction-failed runs.
  */
 export function shouldOverwriteGuide(existing: Guide | null, incoming: Guide): boolean {
-  if (isQuotaFailedGuide(incoming)) {
+  if (isQuotaFailedGuide(incoming) || isExtractionFailedGuide(incoming)) {
     return false;
   }
   if (!existing) return true;
@@ -313,8 +324,8 @@ export async function saveGuide(guide: Guide): Promise<void> {
     throw new Error('Supabase is not configured (missing SUPABASE_SERVICE_ROLE_KEY).');
   }
 
-  // Never cache a quota-failed run as a guide
-  if (isQuotaFailedGuide(validated)) {
+  // Never cache a quota-failed or extraction-failed run as a guide
+  if (isQuotaFailedGuide(validated) || isExtractionFailedGuide(validated)) {
     return;
   }
 

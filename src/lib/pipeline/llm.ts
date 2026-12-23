@@ -19,6 +19,141 @@ export { DEFAULT_GEMINI_MODEL, DEFAULT_GEMINI_JUDGE_MODEL, DEFAULT_GROQ_MODEL };
 export const DEFAULT_PIPELINE_MAX_DURATION_MS = 45_000;
 export const DEFAULT_PIPELINE_MAX_PAGES = 8;
 export const DEFAULT_PIPELINE_MAX_OUTPUT_TOKENS = 8_192;
+export const GROQ_MAX_PROMPT_CHARS = 14_000;
+export const GROQ_MAX_OUTPUT_TOKENS = 2_500;
+
+const PASSAGE_HIGH_REG_RE =
+  /\b(register|registration|pre-registration|dynamic client|dcr|create (?:an? |the )?(?:oauth )?app|creating (?:an? |the )?(?:oauth )?app|oauth_applications|oauth\/register|self[- ]serve|unauthenticated|developer portal|dashboard)\b/i;
+const PASSAGE_HIGH_REVIEW_RE =
+  /\b(app review|manual review|business verification|domain verification|verified business|brand verification|publish(?:ing)?|production|advanced access|casa|security assessment|penetration test|demo video|partner|contract|waitlist|invite[- ]only|approval)\b/i;
+const PASSAGE_MED_SCOPE_RE =
+  /\b(scope|permission|rate limit|quota|token|expires?|lifetime|ttl|refresh|pkce|authorization code|oauth\/authorize|oauth\/token|free tier|free plan|free account|paid plan|pricing|admin consent|all app users|any app user|external users?|third[- ]party clients)\b/i;
+const PASSAGE_LOW_AUTH_RE = /\b(oauth|oidc|api key|bearer|client_id|redirect)\b/i;
+
+/**
+ * Selects the most relevant lines/passages for OAuth readiness (registration,
+ * review/verification, scopes/limits/tokens) while keeping every line 100%
+ * verbatim so excerpt substring verification continues to pass cleanly.
+ */
+export function selectRelevantPassages(rawText: string, maxChars: number): string {
+  if (!rawText || maxChars <= 0) return '';
+  if (rawText.length <= maxChars) return rawText;
+
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+  if (lines.length === 0) return '';
+
+  const scored = lines.map((line, index) => {
+    let score = 0;
+    if (PASSAGE_HIGH_REG_RE.test(line)) score += 5;
+    if (PASSAGE_HIGH_REVIEW_RE.test(line)) score += 4;
+    if (PASSAGE_MED_SCOPE_RE.test(line)) score += 3;
+    if (PASSAGE_LOW_AUTH_RE.test(line)) score += 1;
+    if (index === 0) score += 2;
+    return { index, line, score };
+  });
+
+  // Sort by relevance descending, then earlier document position
+  const ranked = [...scored].sort((a, b) => b.score - a.score || a.index - b.index);
+  const picked = new Set<number>();
+  let used = 0;
+
+  for (const item of ranked) {
+    if (picked.has(item.index)) continue;
+    const cost = item.line.length + (picked.size > 0 ? 1 : 0);
+    if (used + cost <= maxChars) {
+      picked.add(item.index);
+      used += cost;
+      // Pull immediate next line for high-signal headings/tables when budget permits
+      if (item.score >= 4 && item.index + 1 < lines.length && !picked.has(item.index + 1)) {
+        const nextLine = lines[item.index + 1];
+        if (used + nextLine.length + 1 <= maxChars) {
+          picked.add(item.index + 1);
+          used += nextLine.length + 1;
+        }
+      }
+    }
+    if (used >= maxChars - 40) break;
+  }
+
+  if (picked.size === 0) {
+    return lines[0].slice(0, maxChars);
+  }
+
+  return Array.from(picked)
+    .sort((a, b) => a - b)
+    .map((i) => lines[i])
+    .join('\n');
+}
+
+/**
+ * Compacts oversized prompts (primarily <untrusted_web_content> blocks) to fit
+ * Groq's lower per-request TPM limit while preserving instructions and keeping
+ * every selected documentation line verbatim.
+ */
+export function compactPromptForGroq(
+  prompt: string,
+  maxChars = GROQ_MAX_PROMPT_CHARS
+): string {
+  if (!prompt || prompt.length <= maxChars) return prompt;
+
+  const blockRe = /(<untrusted_web_content\b[^>]*>)([\s\S]*?)(<\/untrusted_web_content>)/gi;
+  const blocks: Array<{
+    fullStart: number;
+    fullEnd: number;
+    open: string;
+    body: string;
+    close: string;
+  }> = [];
+  let match: RegExpExecArray | null;
+  while ((match = blockRe.exec(prompt)) !== null) {
+    blocks.push({
+      fullStart: match.index,
+      fullEnd: match.index + match[0].length,
+      open: match[1],
+      body: match[2].trim(),
+      close: match[3],
+    });
+  }
+
+  if (blocks.length === 0) {
+    return selectRelevantPassages(prompt, maxChars);
+  }
+
+  let fixedOverhead = prompt.length;
+  for (const b of blocks) {
+    fixedOverhead -= b.body.length;
+  }
+  const availableBodyBudget = Math.max(800, maxChars - fixedOverhead);
+  const maxBlocksThatFit = Math.max(1, Math.min(blocks.length, Math.floor(availableBodyBudget / 500)));
+  const perBlockBudget = Math.max(400, Math.floor(availableBodyBudget / maxBlocksThatFit));
+
+  // Keep official blocks ahead of third-party blocks when dropping excess blocks
+  const prioritized = blocks
+    .map((b, idx) => ({ idx, isOfficial: /type="official"/i.test(b.open) }))
+    .sort((a, b) => Number(b.isOfficial) - Number(a.isOfficial) || a.idx - b.idx)
+    .slice(0, maxBlocksThatFit);
+  const keepSet = new Set(prioritized.map((x) => x.idx));
+
+  let result = '';
+  let cursor = 0;
+  for (let i = 0; i < blocks.length; i += 1) {
+    const b = blocks[i];
+    result += prompt.slice(cursor, b.fullStart);
+    if (keepSet.has(i)) {
+      const compactBody = selectRelevantPassages(b.body, perBlockBudget);
+      result += `${b.open}\n${compactBody}\n${b.close}`;
+    } else {
+      result += `${b.open}\n[omitted to fit provider request-size limit]\n${b.close}`;
+    }
+    cursor = b.fullEnd;
+  }
+  result += prompt.slice(cursor);
+
+  return result.length <= maxChars + 500 ? result : result.slice(0, maxChars);
+}
 
 /**
  * Conservative USD per 1M token pricing estimates used ONLY for telemetry display.
@@ -390,16 +525,19 @@ async function callGroqFallback(opts: LlmCallOptions): Promise<LlmResult> {
       content: 'Return ONLY a valid JSON object matching the requested schema.',
     });
   }
-  messages.push({ role: 'user', content: opts.prompt });
+  const promptWasCompacted = opts.prompt.length > GROQ_MAX_PROMPT_CHARS;
+  const groqPrompt = compactPromptForGroq(opts.prompt, GROQ_MAX_PROMPT_CHARS);
+  messages.push({ role: 'user', content: groqPrompt });
 
+  const maxTokensCap = promptWasCompacted ? GROQ_MAX_OUTPUT_TOKENS : 4_096;
   const body: Record<string, unknown> = {
     model,
     messages,
     temperature: opts.temperature ?? 0.1,
-    // Groq on-demand models often enforce 8,000 TPM limits; capping at 4,096 prevents instant 429s
+    // Groq on-demand models enforce tight TPM limits (e.g. 8,000 TPM); keep input + output safely under limit
     max_tokens: Math.min(
       Math.max(opts.maxOutputTokens ?? getMaxOutputTokens(), expectJson ? 512 : 32),
-      4096
+      maxTokensCap
     ),
   };
   if (expectJson) {

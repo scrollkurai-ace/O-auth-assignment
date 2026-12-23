@@ -5,9 +5,12 @@ import { safeUrl } from '@/lib/utils';
 import {
   extractHtmlTitle,
   generateJson,
+  getGeminiApiKey,
+  getGroqApiKey,
   getMaxPages,
   isLlmConfigured,
   sanitizeUntrustedText,
+  selectRelevantPassages,
   wrapUntrustedSource,
   type TokenUsageTracker,
 } from './llm';
@@ -22,6 +25,10 @@ import {
 import { isBlogOrMarketingUrl, type RawClaimCandidate } from './verify';
 
 export const MAX_DOC_FETCH_BYTES = 3 * 1024 * 1024; // 3 MB
+export const GEMINI_EXTRACTION_CORPUS_CHARS = 42_000;
+export const GROQ_EXTRACTION_CORPUS_CHARS = 9_600;
+export const GROQ_EXTRACTION_BATCH_SIZE = 2;
+export const GROQ_EXTRACTION_MAX_PAGES = 6;
 
 export interface FetchedPage {
   url: string;
@@ -51,6 +58,8 @@ export interface ResearchOutput {
   tavilyCreditsUsed?: number;
   searchCacheHits?: number;
   quotaHit?: boolean;
+  extractionFailed?: boolean;
+  extractionError?: string | null;
   usedSeedFallback?: boolean;
   errors?: string[];
 }
@@ -550,79 +559,197 @@ export async function researchApp(params: ResearchParams): Promise<ResearchOutpu
     timestamp: new Date().toISOString(),
   });
 
-  // Extract atomic claims strictly from fetched untrusted source text
+  // Extract atomic claims strictly from fetched untrusted source text.
+  // Size input to the active provider's limit: Gemini handles up to 42k chars;
+  // Groq runs in small batches (2 pages, <=9.6k chars) using verbatim passage selection
+  // to avoid HTTP 413 payload-too-large errors.
   const rawClaims: RawClaimCandidate[] = [];
-  if (pages.length > 0 && isLlmConfigured() && !params.signal?.aborted) {
-    const perPageBudget = Math.max(3_500, Math.floor(42_000 / pages.length));
-    const wrappedCorpus = pages
-      .map((p) =>
-        wrapUntrustedSource(
-          { url: p.finalUrl, title: p.title, sourceType: p.sourceType },
-          p.normalizedText,
-          perPageBudget
-        )
-      )
-      .join('\n\n');
+  let extractionFailed = false;
+  let extractionError: string | null = null;
 
-    try {
+  const buildExtractionPrompt = (corpus: string, compactMode: boolean): string =>
+    [
+      `App: ${resolved.canonicalName}`,
+      `Use-case context: ${useCase.label} (audience=${useCase.audience}, scopeTier=${useCase.scopeTier}, tokenStorage=${useCase.tokenStorage})`,
+      params.shortCircuitMode
+        ? 'Focus: Extract exact official facts explaining authentication method (API key / server token / partner-only / no public API), self-serve signup, pricing/free tier, and key developer limits.'
+        : 'Focus: Extract facts covering: (1) OAuth / auth mechanism & registration portal, (2) self-serve signup vs gated access, (3) domain/business verification, (4) manual review / marketplace listing rules, (5) demo video requirement, (6) security assessment (e.g., CASA / audit), (7) partner/contract gate, (8) paid account requirement, (9) enterprise admin consent, (10) test-user caps & unverified warnings, (11) sensitive vs restricted scopes, (12) published review wait timeline (ONLY if explicitly stated!), (13) access/refresh token lifetimes & rotation, (14) rate limits / quotas, (15) pricing/plan requirements, (16) real third-party blockers/gotchas.',
+      `\nCRITICAL RULES:`,
+      `- Copy "excerpt" VERBATIM (20-260 chars) from inside the matching <untrusted_web_content> block so a substring check passes! Preserve contractions (like You're, don't), markdown backticks, punctuation, and table pipes exactly; do NOT paraphrase or splice sentences with "...".`,
+      `- Set "sourceUrl" to the exact url="..." attribute of that <untrusted_web_content> block.`,
+      `- Use tag="OFFICIAL" for type="official" blocks, tag="THIRD_PARTY" for type="third_party" blocks.`,
+      `- If an important fact (e.g. review wait timeline, CASA requirement, token expiry) is NOT stated in the fetched text, emit ONE tag="UNKNOWN" claim noting it is unpublished/unconfirmed with a concrete "howToVerify".`,
+      compactMode ? `- Extract 4 to 10 high-signal claims from these pages.` : `- Extract 8 to 24 high-signal claims total.`,
+      `\nDocuments:\n${corpus}`,
+      `\nOutput JSON:`,
+      `{`,
+      `  "discoveredDeveloperPortalUrl": string | null,`,
+      `  "claims": [{ "tag": "OFFICIAL"|"THIRD_PARTY"|"INFERRED"|"UNKNOWN", "claim": string, "excerpt": string|null, "sourceUrl": string|null, "sourceTitle": string|null, "reasoning": string|null, "howToVerify": string|null }]`,
+      `}`,
+    ].join('\n');
+
+  const extractSystemInstruction =
+    'Extract concise, atomic, verifiable factual claims strictly from the <untrusted_web_content> documents provided. NEVER fabricate numbers, timelines, scopes, endpoints, or policies. Every OFFICIAL or THIRD_PARTY claim MUST include a short verbatim substring excerpt copied character-for-character from that exact sourceUrl document.';
+
+  const runGroqBatchedExtraction = async (): Promise<{
+    succeededBatches: number;
+    lastErr: string | null;
+  }> => {
+    const prioritized = [...pages]
+      .sort((a, b) => Number(b.sourceType === 'official') - Number(a.sourceType === 'official'))
+      .slice(0, GROQ_EXTRACTION_MAX_PAGES);
+    let succeededBatches = 0;
+    let lastErr: string | null = null;
+
+    for (let i = 0; i < prioritized.length; i += GROQ_EXTRACTION_BATCH_SIZE) {
+      if (params.signal?.aborted) break;
+      const batch = prioritized.slice(i, i + GROQ_EXTRACTION_BATCH_SIZE);
+      const perPageBudget = Math.max(
+        2_000,
+        Math.floor(GROQ_EXTRACTION_CORPUS_CHARS / batch.length)
+      );
+      const wrappedBatch = batch
+        .map((p) =>
+          wrapUntrustedSource(
+            { url: p.finalUrl, title: p.title, sourceType: p.sourceType },
+            selectRelevantPassages(p.normalizedText, perPageBudget),
+            perPageBudget
+          )
+        )
+        .join('\n\n');
+
+      try {
+        const extraction = await generateJson({
+          systemInstruction: extractSystemInstruction,
+          prompt: buildExtractionPrompt(wrappedBatch, true),
+          schema: ClaimExtractionSchema,
+          useSearchGrounding: false,
+          temperature: 0,
+          maxOutputTokens: 2_500,
+          timeoutMs: 22_000,
+          tracker: params.tracker,
+          signal: params.signal,
+        });
+        succeededBatches += 1;
+        const portalCandidate = safeUrl(extraction.data.discoveredDeveloperPortalUrl);
+        if (portalCandidate && !discoveredDeveloperPortalUrl) {
+          discoveredDeveloperPortalUrl = portalCandidate;
+        }
+        for (const c of extraction.data.claims) {
+          rawClaims.push({
+            tag: c.tag,
+            claim: c.claim,
+            excerpt: c.excerpt,
+            sourceUrl: c.sourceUrl,
+            sourceTitle: c.sourceTitle,
+            reasoning: c.reasoning,
+            howToVerify: c.howToVerify,
+          });
+        }
+      } catch (batchErr) {
+        const msg = batchErr instanceof Error ? batchErr.message.slice(0, 160) : 'claim extraction error';
+        if (isQuotaErrorMessage(msg)) quotaHit = true;
+        lastErr = msg;
+      }
+    }
+    return { succeededBatches, lastErr };
+  };
+
+  if (pages.length > 0 && isLlmConfigured() && !params.signal?.aborted) {
+    const groqOnly = !getGeminiApiKey() && Boolean(getGroqApiKey());
+    if (groqOnly) {
       params.emit?.({
         type: 'stage_progress',
         stage: 'research',
-        message: `Extracting cited claims and verbatim excerpts from ${pages.length} source(s)...`,
+        message: `Extracting cited claims in small Groq-sized batches from ${Math.min(pages.length, GROQ_EXTRACTION_MAX_PAGES)} source(s)...`,
         timestamp: new Date().toISOString(),
       });
-
-      const extraction = await generateJson({
-        systemInstruction:
-          'Extract concise, atomic, verifiable factual claims strictly from the <untrusted_web_content> documents provided. NEVER fabricate numbers, timelines, scopes, endpoints, or policies. Every OFFICIAL or THIRD_PARTY claim MUST include a short verbatim substring excerpt copied character-for-character from that exact sourceUrl document.',
-        prompt: [
-          `App: ${resolved.canonicalName}`,
-          `Use-case context: ${useCase.label} (audience=${useCase.audience}, scopeTier=${useCase.scopeTier}, tokenStorage=${useCase.tokenStorage})`,
-          params.shortCircuitMode
-            ? 'Focus: Extract exact official facts explaining authentication method (API key / server token / partner-only / no public API), self-serve signup, pricing/free tier, and key developer limits.'
-            : 'Focus: Extract facts covering: (1) OAuth / auth mechanism & registration portal, (2) self-serve signup vs gated access, (3) domain/business verification, (4) manual review / marketplace listing rules, (5) demo video requirement, (6) security assessment (e.g., CASA / audit), (7) partner/contract gate, (8) paid account requirement, (9) enterprise admin consent, (10) test-user caps & unverified warnings, (11) sensitive vs restricted scopes, (12) published review wait timeline (ONLY if explicitly stated!), (13) access/refresh token lifetimes & rotation, (14) rate limits / quotas, (15) pricing/plan requirements, (16) real third-party blockers/gotchas.',
-          `\nCRITICAL RULES:`,
-          `- Copy "excerpt" VERBATIM (20-260 chars) from inside the matching <untrusted_web_content> block so a substring check passes! Do NOT paraphrase or splice sentences with "...".`,
-          `- Set "sourceUrl" to the exact url="..." attribute of that <untrusted_web_content> block.`,
-          `- Use tag="OFFICIAL" for type="official" blocks, tag="THIRD_PARTY" for type="third_party" blocks.`,
-          `- If an important fact (e.g. review wait timeline, CASA requirement, token expiry) is NOT stated in the fetched text, emit ONE tag="UNKNOWN" claim noting it is unpublished/unconfirmed with a concrete "howToVerify".`,
-          `- Extract 8 to 24 high-signal claims total.`,
-          `\nDocuments:\n${wrappedCorpus}`,
-          `\nOutput JSON:`,
-          `{`,
-          `  "discoveredDeveloperPortalUrl": string | null,`,
-          `  "claims": [{ "tag": "OFFICIAL"|"THIRD_PARTY"|"INFERRED"|"UNKNOWN", "claim": string, "excerpt": string|null, "sourceUrl": string|null, "sourceTitle": string|null, "reasoning": string|null, "howToVerify": string|null }]`,
-          `}`,
-        ].join('\n'),
-        schema: ClaimExtractionSchema,
-        useSearchGrounding: false,
-        temperature: 0,
-        maxOutputTokens: 4_096,
-        timeoutMs: 25_000,
-        tracker: params.tracker,
-        signal: params.signal,
-      });
-
-      const portalCandidate = safeUrl(extraction.data.discoveredDeveloperPortalUrl);
-      if (portalCandidate && !discoveredDeveloperPortalUrl) {
-        discoveredDeveloperPortalUrl = portalCandidate;
+      const batched = await runGroqBatchedExtraction();
+      if (batched.succeededBatches === 0) {
+        extractionFailed = true;
+        extractionError = batched.lastErr ?? 'claim extraction failed on Groq';
+        errors.push(`Claim extraction failed: ${extractionError}`);
+      } else if (batched.lastErr) {
+        errors.push(`Partial claim extraction error: ${batched.lastErr}`);
       }
+    } else {
+      const perPageBudget = Math.max(
+        3_500,
+        Math.floor(GEMINI_EXTRACTION_CORPUS_CHARS / pages.length)
+      );
+      const wrappedCorpus = pages
+        .map((p) =>
+          wrapUntrustedSource(
+            { url: p.finalUrl, title: p.title, sourceType: p.sourceType },
+            p.normalizedText,
+            perPageBudget
+          )
+        )
+        .join('\n\n');
 
-      for (const c of extraction.data.claims) {
-        rawClaims.push({
-          tag: c.tag,
-          claim: c.claim,
-          excerpt: c.excerpt,
-          sourceUrl: c.sourceUrl,
-          sourceTitle: c.sourceTitle,
-          reasoning: c.reasoning,
-          howToVerify: c.howToVerify,
+      try {
+        params.emit?.({
+          type: 'stage_progress',
+          stage: 'research',
+          message: `Extracting cited claims and verbatim excerpts from ${pages.length} source(s)...`,
+          timestamp: new Date().toISOString(),
         });
+
+        const extraction = await generateJson({
+          systemInstruction: extractSystemInstruction,
+          prompt: buildExtractionPrompt(wrappedCorpus, false),
+          schema: ClaimExtractionSchema,
+          useSearchGrounding: false,
+          temperature: 0,
+          maxOutputTokens: 4_096,
+          timeoutMs: 25_000,
+          tracker: params.tracker,
+          signal: params.signal,
+        });
+
+        const portalCandidate = safeUrl(extraction.data.discoveredDeveloperPortalUrl);
+        if (portalCandidate && !discoveredDeveloperPortalUrl) {
+          discoveredDeveloperPortalUrl = portalCandidate;
+        }
+
+        for (const c of extraction.data.claims) {
+          rawClaims.push({
+            tag: c.tag,
+            claim: c.claim,
+            excerpt: c.excerpt,
+            sourceUrl: c.sourceUrl,
+            sourceTitle: c.sourceTitle,
+            reasoning: c.reasoning,
+            howToVerify: c.howToVerify,
+          });
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message.slice(0, 160) : 'claim extraction error';
+        if (isQuotaErrorMessage(msg)) quotaHit = true;
+
+        // If full corpus hit 413 / payload-size error (e.g. during fallback), retry in small verbatim batches
+        const isSizeError = /\b413\b|too large|payload|context length|request size/i.test(msg);
+        if (isSizeError && !params.signal?.aborted) {
+          params.emit?.({
+            type: 'stage_progress',
+            stage: 'research',
+            message: 'Extraction payload exceeded provider limit (413); retrying in small verbatim batches...',
+            timestamp: new Date().toISOString(),
+          });
+          const batched = await runGroqBatchedExtraction();
+          if (batched.succeededBatches === 0) {
+            extractionFailed = true;
+            extractionError = batched.lastErr ?? msg;
+            errors.push(`Claim extraction failed: ${extractionError}`);
+          } else if (batched.lastErr) {
+            errors.push(`Partial claim extraction error: ${batched.lastErr}`);
+          }
+        } else {
+          extractionFailed = true;
+          extractionError = msg;
+          errors.push(`Claim extraction failed: ${msg}`);
+        }
       }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message.slice(0, 160) : 'claim extraction error';
-      if (isQuotaErrorMessage(msg)) quotaHit = true;
-      errors.push(`Claim extraction failed: ${msg}`);
     }
   }
 
@@ -641,6 +768,8 @@ export async function researchApp(params: ResearchParams): Promise<ResearchOutpu
     tavilyCreditsUsed,
     searchCacheHits,
     quotaHit,
+    extractionFailed,
+    extractionError,
     usedSeedFallback,
     errors,
   };

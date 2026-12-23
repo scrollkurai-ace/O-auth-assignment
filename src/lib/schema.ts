@@ -339,6 +339,8 @@ export const VerdictCardSchema = z.object({
   runState: RunStateSchema.optional(),
   rated: z.boolean().optional(),
   difficulty: DifficultyTierSchema.nullable(),
+  isLowerBound: z.boolean().default(false).optional(),
+  unknownGates: z.array(GateKeySchema).default([]).optional(),
   score: z.number().nonnegative().nullable().default(null),
   missingEvidence: z.array(z.string()).default([]),
   triggeredGates: z.array(GateKeySchema),

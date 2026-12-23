@@ -1,6 +1,6 @@
 import type { Guide } from './schema';
 import { CONCEPT_DEFINITIONS } from './schema';
-import { GATE_LABELS } from './rubric';
+import { GATE_LABELS, formatDifficultyLabel } from './rubric';
 import { stripLongDashes } from './utils';
 
 export function guideToMarkdown(guide: Guide): string {
@@ -15,9 +15,12 @@ export function guideToMarkdown(guide: Guide): string {
 
   lines.push('## Verdict Card');
   lines.push('');
-  lines.push(`- **Difficulty:** **${v.difficulty ?? 'Not rated'}**`);
+  lines.push(`- **Difficulty:** **${formatDifficultyLabel(v.difficulty, v.isLowerBound)}**`);
   lines.push(`- **Auth Type:** \`${v.authType}\`${v.shortCircuited ? ' (short-circuited)' : ''}`);
   lines.push(`- **Triggered Gates:** ${v.triggeredGates.length ? v.triggeredGates.map((g) => GATE_LABELS[g]).join(', ') : 'None'}`);
+  if (v.unknownGates && v.unknownGates.length > 0) {
+    lines.push(`- **Unknown Gates (could raise tier):** ${v.unknownGates.map((g) => GATE_LABELS[g]).join(', ')}`);
+  }
   lines.push(`- **Hands-on setup effort:** ${v.timeModel.handsOnEffort.display ?? 'Not published'}: *${v.timeModel.handsOnEffort.basis}*`);
   lines.push(`- **Provider review/waiting time:** ${v.timeModel.providerReviewWait.display ?? 'Not published'}: *${v.timeModel.providerReviewWait.basis}*`);
   lines.push(`- **Likely calendar time (with rework):** ${v.timeModel.likelyCalendarTime.display ?? 'Not published'}: *${v.timeModel.likelyCalendarTime.basis}*`);
@@ -156,7 +159,7 @@ export function guideToCodingAgentInstructions(guide: Guide): string {
   lines.push(`# Coding Agent Task: Integrate ${guide.appName} (${v.authType})`);
   lines.push('');
   lines.push(`Target use case: ${guide.useCase.label}`);
-  lines.push(`Overall difficulty: ${v.difficulty ?? 'Not rated'} | Triggered gates: ${v.triggeredGates.join(', ') || 'none'}`);
+  lines.push(`Overall difficulty: ${formatDifficultyLabel(v.difficulty, v.isLowerBound)} | Triggered gates: ${v.triggeredGates.join(', ') || 'none'}${v.unknownGates && v.unknownGates.length > 0 ? ` | Unknown gates: ${v.unknownGates.join(', ')}` : ''}`);
   lines.push(`Biggest blocker: ${v.biggestBlocker}`);
   lines.push('');
   lines.push('## Security Rules (Non-Negotiable)');

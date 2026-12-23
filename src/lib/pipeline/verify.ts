@@ -37,15 +37,37 @@ export interface VerifyResult {
   stats: VerifyStats;
 }
 
+const UNAMBIGUOUS_CONTRACTIONS: Array<[RegExp, string]> = [
+  [/\byou're\b/g, 'you are'],
+  [/\bwe're\b/g, 'we are'],
+  [/\bthey're\b/g, 'they are'],
+  [/\bdon't\b/g, 'do not'],
+  [/\bdoesn't\b/g, 'does not'],
+  [/\bdidn't\b/g, 'did not'],
+  [/\bisn't\b/g, 'is not'],
+  [/\baren't\b/g, 'are not'],
+  [/\bwasn't\b/g, 'was not'],
+  [/\bweren't\b/g, 'were not'],
+  [/\bcan't\b/g, 'cannot'],
+  [/\bwon't\b/g, 'will not'],
+  [/\bhaven't\b/g, 'have not'],
+  [/\bhasn't\b/g, 'has not'],
+  [/\bhadn't\b/g, 'had not'],
+  [/\bshouldn't\b/g, 'should not'],
+  [/\bwouldn't\b/g, 'would not'],
+  [/\bcouldn't\b/g, 'could not'],
+];
+
 /**
  * Deterministic normalization for substring excerpt verification.
- * Handles Unicode NFKC, smart quotes, dashes, NBSP/zero-width chars,
- * whitespace/newline collapse, and lowercase folding while preserving
- * words, numbers, and semantic punctuation so hallucinated text fails.
+ * Handles Unicode NFKC, smart quotes, dashes, inline markdown backticks,
+ * unambiguous English contractions (e.g., "you're" -> "you are"),
+ * NBSP/zero-width chars, whitespace/newline collapse, and lowercase folding
+ * while preserving words, numbers, and semantic punctuation so hallucinated text fails.
  */
 export function normalizeForMatch(text: string): string {
   if (!text) return '';
-  return text
+  let out = text
     .normalize('NFKC')
     .replace(/[\u200B-\u200D\uFEFF]/g, '')
     .replace(/\u00A0/g, ' ')
@@ -53,9 +75,15 @@ export function normalizeForMatch(text: string): string {
     .replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"')
     .replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\u2212]/g, '-')
     .replace(/\u2026/g, '...')
+    .replace(/`/g, '')
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();
+
+  for (const [pattern, replacement] of UNAMBIGUOUS_CONTRACTIONS) {
+    out = out.replace(pattern, replacement);
+  }
+  return out;
 }
 
 const MIN_EXCERPT_LENGTH = 8;

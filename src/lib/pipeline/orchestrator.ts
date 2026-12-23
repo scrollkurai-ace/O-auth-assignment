@@ -402,21 +402,27 @@ export async function runPipeline(params: RunPipelineParams): Promise<Guide | nu
       timestamp: new Date().toISOString(),
     });
 
-    // Step 3 rule: If search or LLM hit quota and run failed/unrated, NEVER cache as a guide.
+    // Step 3 rule: If search or LLM hit quota OR claim extraction failed on both providers,
+    // NEVER save as a guide and surface a clear Retry error.
     const quotaHit =
       Boolean(research?.quotaHit) ||
       partialReasons.some((r) => isQuotaErrorMessage(r)) ||
       guide.verificationLedger.stats.partialReasons.some((r) => isQuotaErrorMessage(r));
+    const extractionFailed = Boolean(research?.extractionFailed);
     const shouldSkipCacheForQuota =
       quotaHit && (guide.verdictCard.runState === 'failed' || !guide.verdictCard.rated);
+    const shouldSkipCacheForFailure = shouldSkipCacheForQuota || extractionFailed;
 
-    if (shouldSkipCacheForQuota) {
-      const quotaMsg =
-        'Search or LLM quota exceeded (HTTP 429). This run was NOT cached as a guide. Wait briefly or check provider quota/keys, then click Retry.';
+    if (shouldSkipCacheForFailure) {
+      const failMsg = extractionFailed
+        ? `Claim extraction failed on both LLM providers (Gemini and Groq)${
+            research?.extractionError ? `: ${redactPotentialSecrets(research.extractionError).slice(0, 140)}` : ''
+          }. This run was NOT saved as a guide. Please wait briefly and click Retry.`
+        : 'Search or LLM quota exceeded (HTTP 429). This run was NOT cached as a guide. Wait briefly or check provider quota/keys, then click Retry.';
       emit({
         type: 'error',
         stage: 'publish',
-        message: quotaMsg,
+        message: failMsg,
         recoverable: false,
         timestamp: new Date().toISOString(),
       });
@@ -431,7 +437,7 @@ export async function runPipeline(params: RunPipelineParams): Promise<Guide | nu
         inputTokens: guide.verificationLedger.stats.inputTokens,
         outputTokens: guide.verificationLedger.stats.outputTokens,
         estimatedCostUsd: guide.verificationLedger.stats.estimatedCostUsd,
-        errorMessage: quotaMsg,
+        errorMessage: failMsg,
       });
       emit({
         type: 'done',

@@ -404,6 +404,398 @@ export function sanitizeDeveloperConsoleUrl(
   }
 }
 
+const GATE_KEYWORDS: Record<GateKey, RegExp> = {
+  self_serve_signup:
+    /\b(register|registration|pre-registration|dynamic client registration|dcr|create (?:an? )?(?:oauth )?app|creating (?:the |an? )?(?:oauth )?app|new (?:oauth )?app|oauth_applications|self[- ]serve|unauthenticated|sign[- ]?up|dashboard modal|developer portal)\b/i,
+  domain_or_business_verification:
+    /\b(business verification|domain verification|verify your domain|verified business|brand verification|meta verified)\b/i,
+  manual_review:
+    /\b(app review|manual review|review process|submit .* review|marketplace review|advanced access|approval process|provider approval)\b/i,
+  demo_video:
+    /\b(demo video|screencast|video walkthrough|record a video|video demonstration)\b/i,
+  security_assessment:
+    /\b(casa|security assessment|penetration test|pen test|third[- ]party audit|soc ?2|\bal[12]\b)\b/i,
+  partner_or_contract_gate:
+    /\b(partner program|partner[- ]only|commercial agreement|enterprise agreement|contact sales|signed contract|invite[- ]only|waitlist|approved partner)\b/i,
+  paid_account_required:
+    /\b(free tier|free plan|free account|paid plan|paid account|subscription required|billing required|credit card required|pricing|monthly quota)\b/i,
+  enterprise_admin_consent:
+    /\b(admin consent|administrator approval|admin approval|workspace admin|tenant admin|org admin|organization admin)\b/i,
+  no_public_access:
+    /\b(all app users|any app user|any user|any developer|external users?|public(?:ly)? (?:available|accessible|oauth|listing|marketplace)|no public api|private api only|internal only|outside your org|third[- ]party clients|multi[- ]tenant|general public)\b/i,
+};
+
+const GATE_CRITERIA: Record<GateKey, string> = {
+  self_serve_signup:
+    'true ONLY if the excerpt directly shows any developer can self-serve register/create an OAuth app/client (portal, CLI, API, or unauthenticated dynamic client registration). Merely saying "<App> supports OAuth", "recommended if building applications", or "developer portal returned HTTP 200" does NOT prove true. false ONLY if the excerpt explicitly states self-serve signup/registration is closed, invite-only, or requires provider/sales approval.',
+  domain_or_business_verification:
+    'true ONLY if the excerpt explicitly requires domain verification, business verification, verified business account, or brand verification (e.g., before publishing or using the app). false ONLY if the excerpt explicitly states no domain/business verification is required.',
+  manual_review:
+    'true ONLY if the excerpt explicitly requires manual app review, submission review, or provider approval before production/public/advanced access. false ONLY if the excerpt explicitly states no manual review or approval is required.',
+  demo_video:
+    'true ONLY if the excerpt explicitly requires a demo video or screencast submission. false ONLY if the excerpt explicitly states no demo video is required.',
+  security_assessment:
+    'true ONLY if the excerpt explicitly requires a formal security assessment/audit (e.g., CASA, pen test, SOC 2). false ONLY if the excerpt explicitly states no security assessment is required.',
+  partner_or_contract_gate:
+    'true ONLY if the excerpt explicitly requires joining a partner program, signing a commercial contract, or contacting sales to obtain API/OAuth access. false ONLY if the excerpt explicitly states no partner program or contract is required.',
+  paid_account_required:
+    'true ONLY if the excerpt explicitly requires a paid plan/subscription/billing to use the API/OAuth or create apps. false ONLY if the excerpt explicitly states a free account/plan/tier is available.',
+  enterprise_admin_consent:
+    'true ONLY if the excerpt explicitly requires workspace/tenant/org admin approval or consent for users to authorize apps. false ONLY if the excerpt explicitly states individual users can authorize without admin consent.',
+  no_public_access:
+    'true ONLY if the excerpt explicitly states there is no public API or external/public access is prohibited. false ONLY if the excerpt explicitly states any/all app users or external public users can authorize in production (e.g., active for all app users after review). Merely saying "<App> supports OAuth", "implements PKCE", or "can act as an OAuth server for third-party clients" does NOT prove false.',
+};
+
+const GENERIC_OAUTH_MENTION_RE =
+  /\b(supports?|implements?|offers?|provides?|uses?)\s+oauth\b|\bcan act as an oauth\b|\brecommended if you(?:'re| are) building applications\b|\boauth\s*2(?:\.0|\.1)?\s+and\s+2\.1\b/i;
+
+const SELF_SERVE_PROOF_RE =
+  /\b(register|registration|pre-registration|dynamic client registration|dcr|unauthenticated|create\s+(?:the\s+|an?\s+)?(?:oauth\s+)?app|creating\s+(?:the\s+|an?\s+)?(?:oauth\s+)?app|new\s+(?:oauth\s+)?app|oauth_applications|self[- ]serve|sign[- ]?up|post\s+\/oauth\/register)\b/i;
+
+const PUBLIC_ACCESS_PROOF_RE =
+  /\b(all\s+(?:app\s+)?users|any\s+(?:app\s+|external\s+)?user|any\s+developer|external\s+users?|public(?:ly)?\s+(?:available|accessible|oauth|listing|marketplace|users?)|multi[- ]tenant|outside\s+(?:your|the)\s+(?:org|organization|workspace)|everyone|general\s+public|active\s+for\s+all)\b/i;
+
+/**
+ * Defense-in-depth deterministic check rejecting generic "supports OAuth"
+ * excerpts that cannot by themselves prove self_serve_signup=true or
+ * no_public_access=false.
+ */
+export function failsGenericGateGuard(
+  gate: GateKey,
+  value: boolean,
+  excerpt: string
+): string | null {
+  if (!excerpt || !excerpt.trim()) {
+    return 'Empty excerpt cannot prove a gate.';
+  }
+  if (gate === 'self_serve_signup' && value === true) {
+    if (GENERIC_OAUTH_MENTION_RE.test(excerpt) && !SELF_SERVE_PROOF_RE.test(excerpt)) {
+      return 'Excerpt only states OAuth is supported/recommended; it does not prove self-serve app registration.';
+    }
+    if (/^portal returned http \d+/i.test(excerpt.trim())) {
+      return 'An HTTP 200 portal reachability probe does not prove self-serve app registration.';
+    }
+  }
+  if (gate === 'no_public_access' && value === false) {
+    if (
+      (GENERIC_OAUTH_MENTION_RE.test(excerpt) || /\bpkce\b/i.test(excerpt)) &&
+      !PUBLIC_ACCESS_PROOF_RE.test(excerpt)
+    ) {
+      return 'Excerpt only mentions OAuth/PKCE support; it does not prove public external users can authorize in production.';
+    }
+  }
+  return null;
+}
+
+function isVerifiedOfficialClaim(e: EvidenceItem): boolean {
+  return (
+    e.tag === 'OFFICIAL' &&
+    e.verification?.excerptMatched === true &&
+    e.verification?.judgeSupported !== false &&
+    typeof e.excerpt === 'string' &&
+    e.excerpt.trim().length > 0
+  );
+}
+
+/**
+ * Ranks and selects candidate verified OFFICIAL claims for a gate, ALWAYS
+ * preferring verified OFFICIAL documentation excerpts over TESTED probes
+ * or non-official claims. Does NOT confirm the gate by itself; the per-gate
+ * excerpt judge must decide whether the excerpt proves true/false.
+ */
+export function selectBestOfficialClaimsForGate(
+  gate: GateKey,
+  assessedClaimIds: string[],
+  evidence: EvidenceItem[]
+): string[] {
+  const byId = new Map<string, EvidenceItem>();
+  for (const e of evidence) byId.set(e.id, e);
+
+  const kw = GATE_KEYWORDS[gate];
+  const scoreItem = (e: EvidenceItem): number => {
+    let score = 0;
+    const excerpt = e.excerpt ?? '';
+    const claim = e.claim ?? '';
+    const urlPath = e.sourceUrl ?? '';
+    if (kw.test(excerpt)) score += 4;
+    if (kw.test(claim)) score += 2;
+    if (kw.test(urlPath)) score += 1;
+    if (gate === 'self_serve_signup' && /\/register(?:\.md|\/|$)/i.test(urlPath)) score += 2;
+    if (gate === 'self_serve_signup' && GENERIC_OAUTH_MENTION_RE.test(excerpt) && !SELF_SERVE_PROOF_RE.test(excerpt)) {
+      score -= 3;
+    }
+    if (gate === 'no_public_access' && GENERIC_OAUTH_MENTION_RE.test(excerpt) && !PUBLIC_ACCESS_PROOF_RE.test(excerpt)) {
+      score -= 3;
+    }
+    return score;
+  };
+
+  const verifiedOfficial = evidence.filter(isVerifiedOfficialClaim);
+  const matchingOfficial = verifiedOfficial
+    .map((e) => ({ e, score: scoreItem(e) }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.e.id);
+
+  const citedOfficial = assessedClaimIds.filter((id) => {
+    const item = byId.get(id);
+    return item ? isVerifiedOfficialClaim(item) : false;
+  });
+
+  // Always prefer verified OFFICIAL claims over probes/non-official items.
+  if (matchingOfficial.length > 0) {
+    const ordered: string[] = [];
+    for (const id of matchingOfficial) {
+      if (!ordered.includes(id)) ordered.push(id);
+    }
+    for (const id of citedOfficial) {
+      if (!ordered.includes(id)) ordered.push(id);
+    }
+    return ordered.slice(0, 3);
+  }
+
+  if (citedOfficial.length > 0) {
+    return Array.from(new Set(citedOfficial)).slice(0, 3);
+  }
+
+  return Array.from(new Set(assessedClaimIds)).slice(0, 3);
+}
+
+const GateJudgeResponseSchema = z.object({
+  verdicts: z.array(
+    z.object({
+      gate: GateKeySchema,
+      proves: z.boolean(),
+      supportingClaimIds: z.array(z.string()).default([]),
+      note: z.string().default(''),
+    })
+  ),
+});
+
+export interface GateJudgeInput {
+  gateEvidence: GateEvidenceMap;
+  evidence: EvidenceItem[];
+  fallbackClaimId: string;
+  tracker?: TokenUsageTracker;
+  signal?: AbortSignal;
+}
+
+export interface GateJudgeOutput {
+  gates: BooleanGates;
+  gateEvidence: GateEvidenceMap;
+  judgeSkipped: boolean;
+}
+
+/**
+ * Strict per-gate verification pass:
+ * 1. Promotes verified OFFICIAL claims ahead of TESTED probes for each gate.
+ * 2. Requires every confirmed/inferred gate with value !== null to be judged
+ *    strictly against its verbatim OFFICIAL excerpt(s) alone:
+ *    "Does this sentence by itself prove this gate is true or false?"
+ * 3. Fails closed (value=null, status='unknown') when an excerpt does not
+ *    prove the gate, or leaves gates[key]=null when the judge is skipped.
+ */
+export async function judgeGateAssessments(input: GateJudgeInput): Promise<GateJudgeOutput> {
+  const { evidence, fallbackClaimId, tracker, signal } = input;
+  const gates: BooleanGates = defaultUnknownGates();
+  const nextEvidence: GateEvidenceMap = { ...input.gateEvidence };
+  const byId = new Map<string, EvidenceItem>();
+  for (const e of evidence) byId.set(e.id, e);
+
+  interface PendingGate {
+    gate: GateKey;
+    value: boolean;
+    officialCandidates: EvidenceItem[];
+    originalNote?: string;
+  }
+
+  const pending: PendingGate[] = [];
+
+  for (const key of GATE_KEYS) {
+    const item = nextEvidence[key];
+    if (!item || item.value === null || item.status === 'unknown') {
+      nextEvidence[key] = {
+        value: null,
+        status: 'unknown',
+        claimIds: item?.claimIds?.length ? item.claimIds : [fallbackClaimId],
+        note: item?.note ?? 'Not confirmed in verified official docs.',
+      };
+      continue;
+    }
+
+    const preferredIds = selectBestOfficialClaimsForGate(key, item.claimIds, evidence);
+    const officialCandidates = preferredIds
+      .map((id) => byId.get(id))
+      .filter((e): e is EvidenceItem => Boolean(e && isVerifiedOfficialClaim(e)));
+
+    if (officialCandidates.length === 0) {
+      // Never confirm a gate without a verified OFFICIAL excerpt (probes cannot confirm gates)
+      const keptIds = preferredIds.length > 0 ? preferredIds : [fallbackClaimId];
+      nextEvidence[key] = {
+        value: null,
+        status: keptIds.some((id) => id !== fallbackClaimId) ? 'inferred' : 'unknown',
+        claimIds: keptIds,
+        note:
+          item.note ??
+          'No verified OFFICIAL excerpt directly backs this gate; excluded from rating.',
+      };
+      continue;
+    }
+
+    // Deterministic guard check before calling LLM judge
+    const surviving: EvidenceItem[] = [];
+    const guardReasons: string[] = [];
+    for (const cand of officialCandidates) {
+      const reason = failsGenericGateGuard(key, item.value, cand.excerpt ?? '');
+      if (reason) {
+        guardReasons.push(`[${cand.id}] ${reason}`);
+      } else {
+        surviving.push(cand);
+      }
+    }
+
+    if (surviving.length === 0) {
+      nextEvidence[key] = {
+        value: null,
+        status: 'unknown',
+        claimIds: [fallbackClaimId],
+        note: `Rejected candidate excerpt(s): ${guardReasons.join(' ')}`,
+      };
+      continue;
+    }
+
+    pending.push({
+      gate: key,
+      value: item.value,
+      officialCandidates: surviving,
+      originalNote: item.note,
+    });
+  }
+
+  if (pending.length === 0) {
+    return { gates, gateEvidence: nextEvidence, judgeSkipped: false };
+  }
+
+  if (!isLlmConfigured() || signal?.aborted) {
+    for (const p of pending) {
+      nextEvidence[p.gate] = {
+        value: null,
+        status: 'inferred',
+        claimIds: p.officialCandidates.map((c) => c.id),
+        note: 'Gate judge skipped (LLM unavailable or deadline reached); not counted toward rating.',
+      };
+    }
+    return { gates, gateEvidence: nextEvidence, judgeSkipped: true };
+  }
+
+  const serialized = pending
+    .map((p) => {
+      const excerptBlocks = p.officialCandidates
+        .map((c) =>
+          wrapUntrustedSource(
+            { url: 'excerpt-only', title: c.id, sourceType: 'official_excerpt' },
+            c.excerpt ?? '',
+            600
+          )
+        )
+        .join('\n');
+      return [
+        `GATE="${p.gate}" PROPOSED_VALUE=${String(p.value)}`,
+        `CRITERION: ${GATE_CRITERIA[p.gate]}`,
+        `EXCERPTS:\n${excerptBlocks}`,
+      ].join('\n');
+    })
+    .join('\n\n---\n\n');
+
+  try {
+    const res = await generateJson({
+      systemInstruction: [
+        'You are a strict per-gate evidence judge for an OAuth App Readiness rubric.',
+        'For each GATE, read ONLY the verbatim excerpt(s) inside <untrusted_web_content> and decide whether the sentence(s) BY THEMSELVES directly prove PROPOSED_VALUE (true or false) according to CRITERION.',
+        'Set proves=false whenever the sentence only hints indirectly, only says the provider "supports OAuth", describes unrelated features, or does not literally establish the exact gate boolean.',
+        'Set proves=true ONLY when the sentence directly proves PROPOSED_VALUE as written. List only the exact title/id strings (e.g. "ev-3") that prove it in supportingClaimIds.',
+      ].join(' '),
+      prompt: [
+        'Evaluate each gate strictly against its excerpt(s) alone:',
+        serialized,
+        '\nReturn JSON: { "verdicts": [{ "gate": GateKey, "proves": boolean, "supportingClaimIds": string[], "note": string }] }',
+      ].join('\n\n'),
+      schema: GateJudgeResponseSchema,
+      useSearchGrounding: false,
+      temperature: 0,
+      maxOutputTokens: 2_048,
+      timeoutMs: 12_000,
+      tracker,
+      signal,
+    });
+
+    const verdictMap = new Map(res.data.verdicts.map((v) => [v.gate, v]));
+    let anySkipped = false;
+
+    for (const p of pending) {
+      const verdict = verdictMap.get(p.gate);
+      if (!verdict) {
+        anySkipped = true;
+        nextEvidence[p.gate] = {
+          value: null,
+          status: 'inferred',
+          claimIds: p.officialCandidates.map((c) => c.id),
+          note: 'Gate judge omitted verdict; not counted toward rating.',
+        };
+        continue;
+      }
+
+      const candidateIds = new Set(p.officialCandidates.map((c) => c.id));
+      const validSupportIds = verdict.supportingClaimIds.filter((id) => candidateIds.has(id));
+      const finalSupportIds =
+        validSupportIds.length > 0
+          ? validSupportIds
+          : verdict.proves
+            ? p.officialCandidates.map((c) => c.id)
+            : [];
+
+      // Re-run deterministic guard on the chosen supporting excerpts
+      const cleanSupportIds = finalSupportIds.filter((id) => {
+        const ev = byId.get(id);
+        return ev ? failsGenericGateGuard(p.gate, p.value, ev.excerpt ?? '') === null : false;
+      });
+
+      if (verdict.proves && cleanSupportIds.length > 0) {
+        gates[p.gate] = p.value;
+        nextEvidence[p.gate] = {
+          value: p.value,
+          status: 'confirmed',
+          claimIds: cleanSupportIds,
+          note: verdict.note || p.originalNote || 'Confirmed directly by verbatim OFFICIAL excerpt.',
+        };
+      } else {
+        const rejectedIds = p.officialCandidates.map((c) => c.id).join(', ');
+        nextEvidence[p.gate] = {
+          value: null,
+          status: 'unknown',
+          claimIds: [fallbackClaimId],
+          note: `Gate judge rejected [${rejectedIds}] for ${p.gate}=${String(p.value)}: ${
+            verdict.note || 'excerpt alone does not prove this gate value.'
+          }`,
+        };
+      }
+    }
+
+    return { gates, gateEvidence: nextEvidence, judgeSkipped: anySkipped };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message.slice(0, 120) : 'gate judge error';
+    for (const p of pending) {
+      nextEvidence[p.gate] = {
+        value: null,
+        status: 'inferred',
+        claimIds: p.officialCandidates.map((c) => c.id),
+        note: `Gate judge skipped (${msg}); not counted toward rating.`,
+      };
+    }
+    return { gates, gateEvidence: nextEvidence, judgeSkipped: true };
+  }
+}
+
 function buildRatingEvidenceContext(
   research: ResearchOutput | null,
   evidence: EvidenceItem[],
@@ -842,7 +1234,7 @@ function buildFallbackGuide(params: {
   const rubric = computeDifficulty(gates, authType, evidenceContext);
   const ladder = buildBaselineLadder(authType, rubric.difficulty, rubric.rated, anchorIds, portalUrl);
   const runState: RunState =
-    (research?.pagesRead ?? 0) === 0 ? 'failed' : 'partial';
+    (research?.pagesRead ?? 0) === 0 || Boolean(research?.extractionFailed) ? 'failed' : 'partial';
 
   const composioIds = evidence.filter((e) => e.id.startsWith('composio-')).map((e) => e.id);
   const managedAuthCheck = {
@@ -905,6 +1297,8 @@ function buildFallbackGuide(params: {
       runState,
       rated: rubric.rated,
       difficulty: rubric.difficulty,
+      isLowerBound: rubric.isLowerBound ?? false,
+      unknownGates: rubric.unknownGates ?? [],
       score: rubric.score,
       triggeredGates: rubric.triggeredGates,
       missingEvidence: rubric.missingEvidence,
@@ -926,17 +1320,21 @@ function buildFallbackGuide(params: {
         claimIds: [],
       },
       biggestBlocker:
-        !rubric.rated
-          ? partialReasons[0] ?? 'Insufficient verified official documentation to rate this provider.'
-          : authType === 'no_public_api'
-            ? 'No confirmed public API for external integration.'
-            : authType === 'partner_only'
-              ? 'Partner/contract approval required before accessing API.'
-              : 'Incomplete automated verification: confirm review/verification gates manually in the developer portal.',
+        research?.extractionFailed
+          ? `Claim extraction failed on both LLM providers (${research.extractionError ?? 'request failed'}).`
+          : !rubric.rated
+            ? partialReasons[0] ?? 'Insufficient verified official documentation to rate this provider.'
+            : authType === 'no_public_api'
+              ? 'No confirmed public API for external integration.'
+              : authType === 'partner_only'
+                ? 'Partner/contract approval required before accessing API.'
+                : 'Incomplete automated verification: confirm review/verification gates manually in the developer portal.',
       nextAction:
-        portalUrl
-          ? `Retry live research or review official documentation at ${portalUrl}.`
-          : `Locate the official ${resolved.canonicalName} developer documentation URL and retry live research.`,
+        research?.extractionFailed
+          ? 'Wait briefly and click Retry Live to re-run claim extraction. This failed run was not saved as a guide.'
+          : portalUrl
+            ? `Retry live research or review official documentation at ${portalUrl}.`
+            : `Locate the official ${resolved.canonicalName} developer documentation URL and retry live research.`,
       lastChecked: now,
       summary: classification.reason,
       claimIds: anchorIds,
@@ -1182,7 +1580,9 @@ export async function synthesizeGuide(params: SynthesizeParams): Promise<Guide> 
         '6. Do NOT emit owner="AGENT_DONE" (code attaches the real executed probe step with ownerProof). Only use "AGENT_CAN_DO" or "YOU".',
         '7. All copy drafts must use [PLACEHOLDERS] and zero real credentials.',
         '8. Do NOT output a difficulty tier: deterministic code computes difficulty strictly from your boolean gateAssessments!',
-        '9. Do NOT use em-dashes or en-dashes in any field; use ASCII "-", ": ", or ", " instead.',
+        '9. For every gateAssessments[gate], cite the BEST verified OFFICIAL claim IDs (never cite a [probe-...] HTTP 200 portal check or generic "supports OAuth" sentence when an OFFICIAL excerpt covers registration, dynamic client registration, review, verification, pricing, or public access).',
+        '10. Do NOT mark self_serve_signup=true or no_public_access=false from a sentence that merely says the app "supports OAuth 2.0" or "is recommended if you are building applications". Set value=null and status="unknown" unless an OFFICIAL excerpt directly proves that exact gate.',
+        '11. Do NOT use em-dashes or en-dashes in any field; use ASCII "-", ": ", or ", " instead.',
       ].join('\n'),
       prompt: [
         `App: ${resolved.canonicalName} (slug: ${resolved.slug})`,
@@ -1239,32 +1639,41 @@ export async function synthesizeGuide(params: SynthesizeParams): Promise<Guide> 
     const sanitizeIds = (ids: string[]): string[] =>
       Array.from(new Set(ids.filter((id) => knownIds.has(id) && id !== fallbackClaimId)));
 
-    // Build BooleanGates + GateEvidenceMap conservatively: default every gate to null (unknown)
-    const gates: BooleanGates = defaultUnknownGates();
-    const gateEvidence: GateEvidenceMap = emptyGateEvidence(actualFallbackId);
+    // Build initial GateEvidenceMap preferring verified OFFICIAL claims over probes
+    const rawGateEvidence: GateEvidenceMap = emptyGateEvidence(actualFallbackId);
 
     for (const key of GATE_KEYS) {
       const assessed = data.gateAssessments[key];
       if (!assessed) continue;
       const validIds = sanitizeIds(assessed.claimIds);
-      const hasOfficialBacking = validIds.some((id) => officialIdSet.has(id));
+      const preferredIds = selectBestOfficialClaimsForGate(key, validIds, evidence);
+      const hasOfficialBacking = preferredIds.some((id) => officialIdSet.has(id));
       const effectiveStatus =
-        assessed.status === 'confirmed' && !hasOfficialBacking
-          ? validIds.length > 0
-            ? 'inferred'
-            : 'unknown'
-          : assessed.status;
-      gateEvidence[key] = {
-        value: assessed.value,
+        assessed.status === 'unknown'
+          ? 'unknown'
+          : assessed.status === 'confirmed' && !hasOfficialBacking
+            ? preferredIds.length > 0
+              ? 'inferred'
+              : 'unknown'
+            : assessed.status;
+      rawGateEvidence[key] = {
+        value: effectiveStatus === 'unknown' ? null : assessed.value,
         status: effectiveStatus,
-        claimIds: validIds.length > 0 ? validIds : [actualFallbackId],
+        claimIds: preferredIds.length > 0 ? preferredIds : [actualFallbackId],
         note: assessed.note,
       };
-      // Only populate boolean gates from confirmed evidence backed by OFFICIAL claims
-      if (effectiveStatus === 'confirmed' && hasOfficialBacking && assessed.value !== null) {
-        gates[key] = assessed.value;
-      }
     }
+
+    // Strict per-gate excerpt verification: judge each proposed gate against its verbatim OFFICIAL excerpt alone
+    const judgedGates = await judgeGateAssessments({
+      gateEvidence: rawGateEvidence,
+      evidence,
+      fallbackClaimId: actualFallbackId,
+      tracker,
+      signal,
+    });
+    const gates: BooleanGates = judgedGates.gates;
+    const gateEvidence: GateEvidenceMap = judgedGates.gateEvidence;
 
     // Enforce hard consistency only when official evidence exists for short-circuit auth types
     if (officialIdSet.size > 0) {
@@ -1290,7 +1699,7 @@ export async function synthesizeGuide(params: SynthesizeParams): Promise<Guide> 
       resolved.websiteUrl
     );
     const runState: RunState =
-      (research?.pagesRead ?? 0) === 0
+      (research?.pagesRead ?? 0) === 0 || Boolean(research?.extractionFailed)
         ? 'failed'
         : partialReasons.length === 0 && rubric.rated
           ? 'complete'
@@ -1444,6 +1853,8 @@ export async function synthesizeGuide(params: SynthesizeParams): Promise<Guide> 
         runState,
         rated: rubric.rated,
         difficulty: rubric.difficulty,
+        isLowerBound: rubric.isLowerBound ?? false,
+        unknownGates: rubric.unknownGates ?? [],
         score: rubric.score,
         triggeredGates: rubric.triggeredGates,
         missingEvidence: rubric.missingEvidence,
@@ -1470,10 +1881,14 @@ export async function synthesizeGuide(params: SynthesizeParams): Promise<Guide> 
           tiers: data.costs?.tiers ?? [],
           claimIds: sanitizeIds(data.costs?.claimIds ?? []),
         },
-        biggestBlocker: rubric.rated
-          ? data.biggestBlocker
-          : `Not rated: ${rubric.missingEvidence.join('; ') || 'insufficient verified official evidence.'}`,
-        nextAction: data.nextAction,
+        biggestBlocker: research?.extractionFailed
+          ? `Claim extraction failed on both LLM providers (${research.extractionError ?? 'request failed'}).`
+          : rubric.rated
+            ? data.biggestBlocker
+            : `Not rated: ${rubric.missingEvidence.join('; ') || 'insufficient verified official evidence.'}`,
+        nextAction: research?.extractionFailed
+          ? 'Wait briefly and click Retry Live to re-run claim extraction. This failed run was not saved as a guide.'
+          : data.nextAction,
         lastChecked: now,
         summary: data.summary,
         claimIds: verdictClaimIds,
